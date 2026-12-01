@@ -1096,6 +1096,33 @@ public class PlayerCultivation {
 
 	public double getPlaceQi() { return placeQi; }
 
+	/**
+	 * Whether one holds a corpse realm's Seat (RealmSeat, the Astral brief's Part G: every gain toward Entering Nirvana counts half, on every
+	 * path), and whether a keeper has barred one's cultivation where one stands. Neither saved: RealmSeat sets them each second from its own
+	 * saved Seats (and the ghost path's mirror with them).
+	 */
+	private boolean seatBound, cultivationBarred;
+
+	public boolean isSeatBound() { return seatBound; }
+
+	public void setSeatBound(boolean bound) {
+		seatBound = bound;
+		netherworld.setSeatBound(bound);
+	}
+
+	public boolean isCultivationBarred() { return cultivationBarred; }
+
+	public void setCultivationBarred(boolean barred) {
+		cultivationBarred = barred;
+		netherworld.setCultivationBarred(barred);
+	}
+
+	/** {@code amount} of a path's gain at {@code rank} as one's Seat and any bar leave it (DemonPath, BodyPath: RealmSeat). */
+	public double seatShare(int rank, double amount) {
+		if (cultivationBarred) return 0;
+		return seatBound && rank == RealmSeat.BOUND_RANK ? amount * RealmSeat.BOUND_SHARE : amount;
+	}
+
 	/** @return true if it changed */
 	public boolean setPlaceQi(double value) {
 		if (Math.abs(placeQi - value) < 1.0e-9) return false;
@@ -1381,6 +1408,9 @@ public class PlayerCultivation {
 	public boolean addCultivation(double amount) {
 		if (mortal) return false; // sealed meridians hold nothing
 		if (isSuppressed()) return false; // the lower realm can't sustain any further growth
+		if (cultivationBarred) return false; // a keeper's ban on its land (RealmSeat)
+		// Bound to a Seat: toward Entering Nirvana every gain counts half (RealmSeat#BOUND_SHARE, the Astral brief's Part G).
+		if (seatBound && realm == Realm.SACRED_VESSEL && stage == Stage.GRAND_PERFECTION) amount *= RealmSeat.BOUND_SHARE;
 		boolean advanced = false;
 		cultivation += Math.max(0, amount);
 		while (cultivation >= cultivationRequired()) {

@@ -22,11 +22,15 @@ public final class FxTextures {
 	public static final ResourceLocation GLOW = tex("glow"), SPARK = tex("spark"), STREAK = tex("streak"), RIBBON = tex("ribbon"),
 			FLOW = tex("flow"), FLAME_BAND = tex("flame_band"), CLOUD = tex("cloud"), PUFF = tex("puff"), RING = tex("ring"), RAYS = tex("rays"),
 			ARRAY_RINGS = tex("array_rings"), ARRAY_CIRCLES = tex("array_circles"), ARRAY_STAR = tex("array_star"), ARRAY_FLAME = tex("array_flame"),
-			ARRAY_CORE = tex("array_core"), SOFT = tex("soft");
+			ARRAY_CORE = tex("array_core"), SOFT = tex("soft"),
+			// Step B2b (the hero's Acts 4 to 7): the vortex, the golden soul's runes and eye, the obsession's signs, petals.
+			SWIRL = tex("swirl"), RUNES = tex("runes"), EYE = tex("eye"), SIGN_LONGEVITY = tex("sign_longevity"), SIGN_FORTUNE = tex("sign_fortune"),
+			SIGN_MERIT = tex("sign_merit"), SIGN_ENLIGHTENMENT = tex("sign_enlightenment"), SIGN_SEAL = tex("sign_seal"), PETAL = tex("petal");
 
 	/** Every one of them (read and given its mipmaps ahead of need: FxLayer#warmUp). */
 	public static final List<ResourceLocation> ALL = List.of(GLOW, SPARK, STREAK, RIBBON, FLOW, FLAME_BAND, CLOUD, PUFF, RING, RAYS, ARRAY_RINGS,
-			ARRAY_CIRCLES, ARRAY_STAR, ARRAY_FLAME, ARRAY_CORE, SOFT);
+			ARRAY_CIRCLES, ARRAY_STAR, ARRAY_FLAME, ARRAY_CORE, SOFT, SWIRL, RUNES, EYE, SIGN_LONGEVITY, SIGN_FORTUNE, SIGN_MERIT,
+			SIGN_ENLIGHTENMENT, SIGN_SEAL, PETAL);
 
 	/** The texture ids given mipmaps (a reload can hand a texture a new id; then it is done again). */
 	private static final Map<ResourceLocation, Integer> MIPPED = new HashMap<>();
@@ -51,6 +55,14 @@ public final class FxTextures {
 			MIPPED.put(texture, id);
 		}
 		RenderSystem.setShaderTexture(0, id);
+	}
+
+	/**
+	 * Someone else's texture (a player's skin, for the golden soul) as the shader's texture 0, left as it is: no mipmaps, its filtering
+	 * untouched, as everything else that draws it expects.
+	 */
+	static void bindAsIs(ResourceLocation texture) {
+		RenderSystem.setShaderTexture(0, Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
 	}
 
 	/** Resources reloaded (F3+T): every texture is given its mipmaps again on its next use. */

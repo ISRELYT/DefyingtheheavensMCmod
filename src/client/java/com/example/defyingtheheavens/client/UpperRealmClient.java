@@ -57,6 +57,7 @@ public final class UpperRealmClient {
 		if (ModDimensions.isImmortalRealm(dimension) || ModDimensions.isImmortalPassage(dimension)) return ImmortalRealmClient.fogFor(dimension);
 		if (ModDimensions.isSmallWorld(dimension)) return SmallWorldClient.FOG;
 		if (ModDimensions.isSecretRealm(dimension)) return SecretRealmClient.fog();
+		if (ModDimensions.isCorpseRealm(dimension)) return CorpseSky.fog();
 		return GreatVoidClient.fogFor(dimension);
 	}
 

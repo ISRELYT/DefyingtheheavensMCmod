@@ -1,0 +1,37 @@
+{
+  "_note": "The hero's short version (step B4; the plan's short beat sheet; the brief §5: 'the blink, threads converge and absorption, pillar, the soul rises and turns gold, blast and white-out, the eye opens, merge, renewal ring and title'): 240 film ticks, 360 of the world's at CinematicTimes.PACE, 18 seconds. A cut of the full film ('from': 'full'): each story stretch [from, to, at] shows the full film from its tick 'at' on, so every shot, effect, overlay, grade and the title are the full film's own at that moment, cut together. Its own clock keeps the takeover, the hand-back, the letterbox, its sounds and the server's moments (the pillar's strike at 80 carving any shaft, the blast at 140 throwing hostiles back). The eye's close-up is the user's cut (2026-11-22): the eyes open on the soul standing above the body, as in the full film.",
+  "realm": "heavenly_being",
+  "version": "short",
+  "from": "full",
+  "length": 240,
+  "blast": 140,
+  "whiteOut": 144,
+  "story": [
+    [0, 15, 55],
+    [15, 80, 125],
+    [80, 110, 240],
+    [110, 132, 403],
+    [132, 140, 520],
+    [140, 178, 528],
+    [178, 190, 626],
+    [190, 205, 655],
+    [205, 215, 710],
+    [215, 240, 735]
+  ],
+  "_story": "0-15 the blink (full 55-70: the face close-up from its first tick, the eyes closing at 57; it opens on shot 3, so the takeover's blend aims at one shot: B4's gate, round 1, had it open at 50, five ticks before shot 2 cut to shot 3); 15-80 threads converging and the absorption (125-190: the threads' last pull, then the push-in as the qi floods in); 80-110 the pillar (240-270: its strike, seen low and wide); 110-132 the soul turning gold (403-425: the fire takes it); 132-140 the star at its fullest and the suck-in (520-528: the silence before the hit); 140-178 the blast and the white-out to its end (528-566: the white-out has cleared at 561, and the aftermath has begun; round 1 cut it at 560, still clearing); 178-190 the soul above the body, its eyes opening (626-638: they open at 630, the obsession's sign forming); 190-205 the soul coming home (655-670: the merge's glow and the aura's rings); 205-215 the renewal racing out (710-720: the ring at its brightest, out past a roof; B4's round 2 found 705-715 caught only its first dim ticks, and under a roof the ring still beneath it); 215-240 the hero shot and the title, handed back over its last 10 (735-760). The whole world eases in over the takeover and out over the hand-back on this clock, as the grade does (HeroFx#storyFade).",
+  "sounds": [
+    {"sound": "defying-the-heavens:cinematic.heavenly_being.music_1", "from": 0, "to": 86, "volume": 0.6, "fadeOut": 6, "music": true},
+    {"sound": "defying-the-heavens:cinematic.heavenly_being.music_2", "from": 80, "to": 146, "volume": 0.6, "fadeOut": 6, "music": true},
+    {"sound": "defying-the-heavens:cinematic.heavenly_being.music_3", "from": 140, "to": 240, "volume": 0.6, "fadeOut": 16, "music": true},
+    {"sound": "minecraft:item.elytra.flying", "from": 6, "to": 14, "volume": 0.25, "pitch": 1.6, "fadeIn": 2, "fadeOut": 4},
+    {"sound": "minecraft:item.elytra.flying", "from": 20, "to": 40, "volume": 0.35, "pitch": 1.2, "fadeIn": 4, "fadeOut": 10},
+    {"sound": "minecraft:block.beacon.activate", "from": 80, "to": 110, "volume": 1.0, "pitch": 0.8, "outside": true, "own": false},
+    {"sound": "minecraft:block.end_portal.spawn", "from": 80, "to": 110, "volume": 0.8, "pitch": 1.2, "fadeOut": 6, "outside": true},
+    {"sound": "minecraft:block.beacon.ambient", "from": 84, "to": 110, "volume": 1.0, "pitch": 0.7, "fadeIn": 6, "fadeOut": 8, "follows": "top", "loop": true, "outside": true, "own": false},
+    {"sound": "minecraft:entity.warden.sonic_boom", "from": 140, "to": 172, "volume": 1.0, "pitch": 0.8, "outside": true},
+    {"sound": "minecraft:entity.generic.explode", "from": 140, "to": 172, "volume": 1.0, "pitch": 0.5, "outside": true},
+    {"sound": "minecraft:entity.lightning_bolt.thunder", "from": 141, "to": 178, "volume": 0.8, "pitch": 0.6, "fadeOut": 8, "outside": true},
+    {"sound": "minecraft:block.fire.ambient", "from": 143, "to": 174, "volume": 0.7, "pitch": 0.7, "fadeIn": 4, "fadeOut": 10, "loop": true}
+  ],
+  "_sounds": "The full film's soundtrack re-cut (step B4): its three pieces each still begin on their big hit (the film's start, the pillar at 80, the blast at 140), each faded out as the next one's hit lands, the last faded over the hand-back. The effects the full film's stretches have, on this clock (the white-out's fire 143-174 is the full film's 531-562); nothing in the 8 ticks before the blast. The thunder, which runs on past the full film's cut, fades out by the end of the white-out's stretch (B4's gate, round 1: cut dead at 172)."
+}

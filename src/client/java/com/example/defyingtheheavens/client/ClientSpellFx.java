@@ -73,6 +73,7 @@ public final class ClientSpellFx {
 			case RIFT_TEAR -> 30;
 			case CAST_SEAL -> 36;
 			case WATER_COLUMN -> 26;
+			case WHITE_BOLT -> 16;
 		};
 	}
 
@@ -196,6 +197,42 @@ public final class ClientSpellFx {
 			VertexConsumer ring = buffers.getBuffer(SpellRender.clear(SpellRender.RIPPLE));
 			SpellRender.disc(ring, pose.last(), size * (0.6f + 2.2f * SpellRender.easeOut(out)), 0.08f, 0, foam, 0.8f * (1 - out), SpellRender.FULL_BRIGHT);
 		}
+	}
+
+	/**
+	 * A keeper's white strike (WHITE_BOLT, {@code size} its width; KeeperPowers, Part G's G2d): from the ground (the point) straight up to the
+	 * realm's lid (the way's end), a wide white bolt, jagged and flickering, and a thin blinding core in it; a flare at its foot. All of it
+	 * at once, fading over its last two thirds.
+	 */
+	private static void whiteBolt(Moment m, PoseStack pose, MultiBufferSource buffers, Quaternionf facing, Vec3 eye, float age, float t, float size) {
+		Vec3 to = m.way().subtract(m.at());
+		float fade = t < 0.33f ? 1 : 1 - (t - 0.33f) / 0.67f;
+		java.util.Random jag = new java.util.Random(m.seed() * 31 + (long) (age / 2)); // the jags shift every other tick: a flicker
+		List<Vec3> line = new ArrayList<>();
+		int segments = 14;
+		for (int i = 0; i <= segments; i++) {
+			double k = i / (double) segments, off = i == 0 || i == segments ? 0 : 0.7 * size;
+			line.add(to.scale(k).add((jag.nextDouble() - 0.5) * off, 0, (jag.nextDouble() - 0.5) * off));
+		}
+		float[] widths = new float[segments + 1], core = new float[segments + 1], alphas = new float[segments + 1];
+		for (int i = 0; i <= segments; i++) {
+			widths[i] = size * (1.0f - 0.35f * i / segments);
+			core[i] = widths[i] * 0.45f;
+			alphas[i] = fade;
+		}
+		// (The first capture, 2026-12-01: by day a flare five widths across at its foot washed the bolt out; the bolt widened, doubled, the
+		// flare halved.)
+		// The glow texture across the ribbon at its middle row (v 0.5: the third capture, 2026-12-01, found v 0, its edge, all but clear: no
+		// bolt drawn at all, only its flare).
+		VertexConsumer glowing = buffers.getBuffer(SpellRender.glow(SpellRender.GLOW));
+		SpellRender.ribbon(glowing, pose.last(), line, widths, eye, new float[] {0.86f, 0.92f, 1.0f}, alphas, 0, 0.5f, SpellRender.FULL_BRIGHT);
+		SpellRender.ribbon(glowing, pose.last(), line, widths, eye, new float[] {0.86f, 0.92f, 1.0f}, alphas, 0, 0.5f, SpellRender.FULL_BRIGHT);
+		SpellRender.ribbon(glowing, pose.last(), line, core, eye, WHITE, alphas, 0, 0.5f, SpellRender.FULL_BRIGHT);
+		// And laid over (not added): by day light added onto a bright sky is the sky.
+		float[] laid = new float[segments + 1];
+		for (int i = 0; i <= segments; i++) laid[i] = fade * 0.9f;
+		SpellRender.ribbon(buffers.getBuffer(SpellRender.clear(SpellRender.GLOW)), pose.last(), line, core, eye, WHITE, laid, 0, 0.5f, SpellRender.FULL_BRIGHT);
+		glow(buffers, pose, facing, Vec3.ZERO.add(0, 0.5, 0), size * 2.2f, WHITE, fade);
 	}
 
 	private static void glow(MultiBufferSource buffers, PoseStack pose, Quaternionf facing, Vec3 at, float size, float[] rgb, float alpha) {
@@ -435,6 +472,7 @@ public final class ClientSpellFx {
 			}
 			case CAST_SEAL -> castSeal(m, pose, buffers, facing, age, t);
 			case WATER_COLUMN -> waterColumn(m, pose, buffers, facing, eye, age, t, size);
+			case WHITE_BOLT -> whiteBolt(m, pose, buffers, facing, eye, age, t, size);
 			case RIFT_TEAR -> {
 				float open = SpellRender.easeOut(Math.min(1, t * 2));
 				pose.pushPose();

@@ -2,6 +2,7 @@ package com.example.defyingtheheavens.client.mixin;
 
 import com.example.defyingtheheavens.client.ClientSoul;
 import com.example.defyingtheheavens.client.SwordFlightClient;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * First person: while riding, the sword is under your feet (look down to see it), not in your hand. A projected soul has no
- * hands to show at all.
+ * hands to show at all. A player's soul playing a puppet shows the puppet's arm.
  */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
@@ -41,7 +42,24 @@ public abstract class ItemInHandRendererMixin {
 	private void dth$soulHasNoHands(float partialTick, PoseStack poseStack, MultiBufferSource.BufferSource buffers, LocalPlayer player, int light,
 									CallbackInfo ci) {
 		// (A player's own soul playing a puppet sees what it holds, as the living do: it uses things now, the user's ask of 2026-11-18. Its
-		// bare arm never shows, the rider unseen: vanilla draws no arm for one who is invisible.)
+		// bare hand is the puppet's own arm, below.)
 		if (ClientSoul.isOut()) ci.cancel();
+	}
+
+	/**
+	 * A player's own soul playing a puppet is kept unseen (PuppetPlayers), and vanilla draws no arm in first person for one who is invisible:
+	 * here its bare hand, and the hands holding a map, are drawn all the same, as the puppet's own arm in place of the player's skin
+	 * (PlayerRendererMixin, ClientPuppetPilot#drawArm; the user, 2026-11-22: "in first person I see my own skin's hand").
+	 */
+	@ModifyExpressionValue(method = "renderArmWithItem",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;isInvisible()Z"))
+	private boolean dth$puppetsArm(boolean invisible) {
+		return invisible && !com.example.defyingtheheavens.client.ClientPuppetPilot.piloting();
+	}
+
+	@ModifyExpressionValue(method = {"renderOneHandedMap", "renderTwoHandedMap"},
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isInvisible()Z"))
+	private boolean dth$puppetsMapHands(boolean invisible) {
+		return invisible && !com.example.defyingtheheavens.client.ClientPuppetPilot.piloting();
 	}
 }

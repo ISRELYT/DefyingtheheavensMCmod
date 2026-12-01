@@ -16,9 +16,10 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 /**
- * The player's own settings for the breakthrough cinematics (the brief §6.10), kept in config/defying-the-heavens-client.json: a stub
- * for step B1 (the file and what it holds; the options screen comes later). Cinematics: full, short or off; camera shake 0-100%;
- * flashes: full or reduced (the white-out a warm glow); reduce motion (no whips, no roll). Written with its defaults the first time.
+ * The player's own settings for the breakthrough cinematics (the brief §6.10), kept in config/defying-the-heavens-client.json and set on
+ * the Hall's Settings tab (CultivationScreen#renderSettings, since step B3; its place the user's pick, 2026-11-22: "In the hall."), each
+ * taking hold at once ({@link #changed}). Cinematics: full, short or off; camera shake 0-100%; flashes: full or reduced (the white-out a
+ * warm glow); reduce motion (no whips, no roll). Written with its defaults the first time; read as the game starts.
  */
 public final class CinematicSettings {
 	public static Cinematics.Pref cinematics = Cinematics.Pref.FULL;
@@ -60,6 +61,16 @@ public final class CinematicSettings {
 		} catch (RuntimeException e) {
 			DefyingTheHeavens.LOGGER.warn("[DTH-CINEMATIC] {}: '{}' is not a value of {}: its default stands", file, o.get(key), key);
 		}
+	}
+
+	/** A setting changed (the Hall's Settings tab): kept in the file at once, and the server told which film to play, if any. */
+	public static void changed() {
+		try {
+			save();
+		} catch (IOException e) {
+			DefyingTheHeavens.LOGGER.warn("[DTH-CINEMATIC] couldn't write {}", file(), e);
+		}
+		CinematicClient.sendPref();
 	}
 
 	public static void save() throws IOException {

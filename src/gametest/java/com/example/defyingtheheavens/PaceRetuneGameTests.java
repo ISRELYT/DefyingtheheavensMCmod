@@ -57,7 +57,10 @@ public class PaceRetuneGameTests implements FabricGameTest {
 		// Immortal one True Immortal; a Mid one with everything Sacred Vessel.
 		double pedestal = CultivationBoost.pedestalBonus(10000), pedestals = 4 * pedestal, clothes = 4 * ClothingTier.IMMORTAL.getMeditationPerPiece();
 		double full = 1 + CultivationBoost.RED_MAT + clothes + pedestals + CultivationBoost.HEIGHT_MAX + CultivationBoost.TRANQUIL;
-		double method = HeavenMethods.FACTOR_CAP, inner = InnerRealm.CULTIVATION_BONUS, stone = 1 + SpiritStoneItem.MEDITATION_BOOST, stele = HeavenMethods.STELE_BONUS;
+		// The land's qi counts by the roots' elements, on average, since 2026-11-23 (the user's rule, and their pick "Average them" told that the
+		// ladder falls): a body holding all five (every Low one, most others) gathers x1 anywhere; only a True Element Root reaches x1.5 (the
+		// scripture's element did, for anyone, before).
+		double method = HeavenMethods.elementFactor(0.2), inner = InnerRealm.CULTIVATION_BONUS, stone = 1 + SpiritStoneItem.MEDITATION_BOOST, stele = HeavenMethods.STELE_BONUS;
 		double low = Physique.Grade.LOW.talent(), matAndInner = (1 + CultivationBoost.RED_MAT) * inner;
 		helper.assertTrue(Physique.Grade.MID.talent() == 5 && Physique.Grade.HIGH.talent() == 24 && Physique.Grade.SUPREME.talent() == 40
 				&& Physique.Grade.IMMORTAL.talent() == 64 && low == 1, "The grades' talents: x1, x5, x24, x40, x64");
@@ -68,13 +71,16 @@ public class PaceRetuneGameTests implements FabricGameTest {
 			helper.assertTrue(at[0] == ladder[i].ordinal(), "A " + grades[i] + " grade on a red mat in the Inner Realm reaches " + ladder[i] + " ("
 					+ Realm.byIndex((int) at[0]) + " " + at[1] + ")");
 		}
-		// A Low talent with everything the lower realms give (and the best Longevity Pills' 400 years): inside Core Formation's Grand Perfection.
+		// A Low talent with everything the lower realms give (and the best Longevity Pills' 400 years): inside Core Formation, short of its Grand
+		// Perfection (inside it until 2026-11-23, with the scripture's x1.5).
 		double[] lowBest = reach(low * method * stele * full * inner * stone, 400);
-		helper.assertTrue(lowBest[0] == Realm.CORE_FORMATION.ordinal() && lowBest[1] >= grandPerfectionFrom() && lowBest[1] < 1,
-				"A Low talent with everything stops inside Core Formation's Grand Perfection (" + Realm.byIndex((int) lowBest[0]) + " " + lowBest[1] + ")");
+		helper.assertTrue(lowBest[0] == Realm.CORE_FORMATION.ordinal() && lowBest[1] > 0.4 && lowBest[1] < grandPerfectionFrom(),
+				"A Low talent with everything stops in Core Formation, short of its Grand Perfection (" + Realm.byIndex((int) lowBest[0]) + " " + lowBest[1] + ")");
 		double[] midBest = reach(Physique.Grade.MID.talent() * method * stele * full * inner * stone, 0);
-		helper.assertTrue(midBest[0] == Realm.SACRED_VESSEL.ordinal(), "A Mid talent with everything reaches Sacred Vessel (" + Realm.byIndex((int) midBest[0]) + ")");
-		// Its road's time: some five hours for an Immortal talent so kitted (clothing's x1.6 to the gathering too); ten before the halving.
+		helper.assertTrue(midBest[0] == Realm.VOID_SHATTERING.ordinal(),
+				"A Mid talent with everything reaches Void Shattering (Sacred Vessel until 2026-11-23) (" + Realm.byIndex((int) midBest[0]) + ")");
+		// Its road's time: some seven and a half hours for an Immortal talent so kitted (clothing's x1.6 to the gathering too); five with the
+		// scripture's x1.5 until 2026-11-23, ten before the halving.
 		double seconds = 0;
 		for (int r = 0; r <= Realm.ENTERING_NIRVANA.ordinal(); r++) {
 			Realm realm = Realm.byIndex(r);
@@ -84,7 +90,7 @@ public class PaceRetuneGameTests implements FabricGameTest {
 			}
 		}
 		double hours = seconds / (Physique.Grade.IMMORTAL.speed() * method * (1 + 4 * ClothingTier.IMMORTAL.getQiGatherPerPiece()) * full * inner) / 3600;
-		helper.assertTrue(hours >= 5 && hours < 5.5, "An Immortal talent so kitted takes five hours to True Immortal (" + hours + ")");
+		helper.assertTrue(hours >= 7.5 && hours < 8.25, "An Immortal talent so kitted takes seven and a half hours to True Immortal (" + hours + ")");
 		helper.succeed();
 	}
 

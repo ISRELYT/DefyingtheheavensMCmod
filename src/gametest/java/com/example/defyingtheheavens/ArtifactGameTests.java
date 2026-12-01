@@ -60,6 +60,15 @@ public class ArtifactGameTests implements FabricGameTest {
 		return p;
 	}
 
+	/**
+	 * Empties the box a test counts the forge's ItemEntities in (2026-11-30). The persistent test world keeps what earlier runs left on a
+	 * plot, and a chunk's entities load after the plot was cleared for the test, so an old run's items could be counted as this one's ("...every
+	 * material" seeing more than 5). The test body runs within one tick: nothing loads between this and the count.
+	 */
+	private static void clearItems(ServerLevel level, BlockPos pos) {
+		level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).forEach(ItemEntity::discard);
+	}
+
 	private static void leave(ServerPlayer... players) {
 		for (ServerPlayer p : players) {
 			if (p != null && p.server.getPlayerList().getPlayer(p.getUUID()) == p) p.server.getPlayerList().remove(p);
@@ -146,6 +155,7 @@ public class ArtifactGameTests implements FabricGameTest {
 		helper.setBlock(FORGE, ModBlocks.ARTIFACT_FORGE);
 		BlockPos pos = helper.absolutePos(FORGE);
 		ArtifactForgeBlockEntity forge = (ArtifactForgeBlockEntity) level.getBlockEntity(pos);
+		clearItems(level, pos);
 		ServerPlayer smith = survivor(helper, "test-forge-smith", Realm.FOUNDATION_BUILDING);
 		try {
 			PlayerCultivation c = CultivationManager.forPlayer(smith);
@@ -200,6 +210,7 @@ public class ArtifactGameTests implements FabricGameTest {
 		helper.setBlock(FORGE, ModBlocks.ARTIFACT_FORGE);
 		BlockPos pos = helper.absolutePos(FORGE);
 		ArtifactForgeBlockEntity forge = (ArtifactForgeBlockEntity) level.getBlockEntity(pos);
+		clearItems(level, pos);
 		ServerPlayer smith = survivor(helper, "test-forge-saver", Realm.QI_REFINING);
 		try {
 			helper.assertTrue(ArtifactForgeBlockEntity.heat(level, pos) == 1.0, "A campfire: plain heat");

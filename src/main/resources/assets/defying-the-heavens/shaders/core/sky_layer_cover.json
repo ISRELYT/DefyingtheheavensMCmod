@@ -1,0 +1,21 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "srcalpha",
+        "dstrgb": "1-srcalpha"
+    },
+    "vertex": "defying-the-heavens:sky_layer",
+    "fragment": "defying-the-heavens:sky_layer_cover",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" },
+        { "name": "Sampler2" }
+    ],
+    "uniforms": [
+        { "name": "Texel", "type": "float", "count": 2, "values": [ 0.001, 0.001 ] }
+    ]
+}

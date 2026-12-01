@@ -115,6 +115,16 @@ final class SkyDome {
 		return lerp(horizon, nadir, smooth(-latitude / 35.0f));
 	}
 
+	/**
+	 * The colour {@link #drawGradient} lays at {@code latitude} degrees up (its rings every 10 degrees, each band's colour run straight
+	 * between them): the sky's own there (DNF: what a planet's unlit side shows by day, the air before it).
+	 */
+	static float[] gradientAt(float latitude, float[] zenith, float[] horizon, float[] nadir, float bandDegrees) {
+		float lat = Mth.clamp(latitude, -90f, 90f);
+		float low = Math.min(80f, (float) Math.floor(lat / 10f) * 10f);
+		return lerp(colorAt(low, zenith, horizon, nadir, bandDegrees), colorAt(low + 10f, zenith, horizon, nadir, bandDegrees), (lat - low) / 10f);
+	}
+
 	private static float smooth(float t) {
 		t = Mth.clamp(t, 0.0f, 1.0f);
 		return t * t * (3 - 2 * t);

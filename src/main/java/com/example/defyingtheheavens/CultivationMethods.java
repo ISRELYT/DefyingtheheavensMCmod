@@ -118,6 +118,9 @@ public final class CultivationMethods {
 		if (realm == null) return null;
 		CultivationMethod method = practised(c, path);
 		if (realm == Realm.FOUR_AXIS) return Component.translatable(ModLang.MSG_AXES_ARE_THE_METHOD);
+		// One the body bars (its roots without its element since 2026-11-23: barredBy), practised from before, gathers nothing.
+		Component barred = barring(c, method);
+		if (barred != null) return barred;
 		if (!hasVolume(c, method, realm)) {
 			if (method == CultivationMethod.QI_CIRCULATION) return knows(c, method)
 					? Component.translatable(ModLang.MSG_HEAVEN_NO_VOLUME, realm.getDisplayName()) : Component.translatable(ModLang.MSG_HEAVEN_NONE_KNOWN);
@@ -154,6 +157,12 @@ public final class CultivationMethods {
 		TwoPaths.Path path = method.path();
 		if (!knows(c, method)) {
 			player.displayClientMessage(Component.translatable(ModLang.MSG_METHOD_UNKNOWN, method.getDisplayName()).withStyle(ChatFormatting.GRAY), true);
+			return false;
+		}
+		// Not one the body bars (its roots without its element: barredBy), though known from before.
+		Component barred = barring(c, method);
+		if (barred != null) {
+			player.displayClientMessage(barred.copy().withStyle(ChatFormatting.GRAY), true);
 			return false;
 		}
 		if (chosen(c, path) == method) return false;
@@ -283,8 +292,8 @@ public final class CultivationMethods {
 	public static Component refusal(PlayerCultivation c, CultivationMethod method) {
 		if (c.isMortal() && method.path() != TwoPaths.Path.BODY) return Component.translatable(ModLang.MSG_HEAVEN_METHOD_MERIDIANS);
 		if (!method.fromManual()) return Component.translatable(ModLang.MSG_METHOD_NOT_TAUGHT, method.getDisplayName());
-		Physique against = barredBy(c, method);
-		if (against != null) return Component.translatable(ModLang.MSG_PHYSIQUE_BARS_METHOD, against.getDisplayName(), method.getDisplayName());
+		Component barred = barring(c, method);
+		if (barred != null) return barred;
 		return switch (method.path()) {
 			case HEAVEN -> HeavenMethods.refusal(c);
 			case GHOST -> null;
@@ -295,16 +304,30 @@ public final class CultivationMethods {
 
 	/**
 	 * The body {@code c} was born with that bars {@code method} (the user's pick, 2026-11-16: "being born with certain physiques limits what methods
-	 * you can cultivate"), or null: roots of fewer than five elements can't cycle all five (Five Elements Cycling); the rest by Physique#bars.
+	 * you can cultivate"), or null: roots of fewer than five elements can't take up a way of all five (Five Elements Cycling, Dao Field
+	 * Attunement: CultivationMethod#wantsAllFive), nor roots without its element a way of one (CultivationMethod#element; the user's rule of
+	 * 2026-11-23: "different methods cannot be accessed if one doesn't have the correct element in their root"); the rest by Physique#bars.
+	 * Barred, a method is neither learned ({@link #refusal}) nor switched to ({@link #practise}), and one practised already gathers nothing
+	 * ({@link #whyNoGain}, {@link #grant}) until another is chosen.
 	 */
 	public static Physique barredBy(PlayerCultivation c, CultivationMethod method) {
-		if (method == CultivationMethod.FIVE_ELEMENTS) {
-			for (QiElement element : QiElement.five()) {
-				if (!c.rootsAllow(element)) return c.hasPhysique(Physique.TRUE_ELEMENT_ROOT) ? Physique.TRUE_ELEMENT_ROOT : Physique.THREE_ELEMENT_ROOTS;
-			}
+		if (method.wantsAllFive()) {
+			for (QiElement element : QiElement.five()) if (!c.rootsAllow(element)) return rootsBody(c);
 		}
+		if (method.element() != null && !c.rootsAllow(method.element())) return rootsBody(c);
 		for (Physique physique : Physique.values()) if (physique.bars(method) && c.hasPhysique(physique)) return physique;
 		return null;
+	}
+
+	/** The body whose roots hold too few elements for a way: a True Element Root, else Three Element Roots (a Myriad Form Body's form too). */
+	private static Physique rootsBody(PlayerCultivation c) {
+		return c.hasPhysique(Physique.TRUE_ELEMENT_ROOT) ? Physique.TRUE_ELEMENT_ROOT : Physique.THREE_ELEMENT_ROOTS;
+	}
+
+	/** Why {@code c}'s body bars {@code method} ({@link #barredBy}), or null if it doesn't. */
+	public static Component barring(PlayerCultivation c, CultivationMethod method) {
+		Physique against = barredBy(c, method);
+		return against == null ? null : Component.translatable(ModLang.MSG_PHYSIQUE_BARS_METHOD, against.getDisplayName(), method.getDisplayName());
 	}
 
 	// --- A gain won its own way ---
@@ -324,6 +347,12 @@ public final class CultivationMethods {
 		PlayerCultivation c = CultivationManager.get(player);
 		Realm realm = realmOf(c, path);
 		if (realm == null || fraction <= 0) return 0;
+		// A way the body bars (its roots without its element: barredBy) wins nothing, though practised from before.
+		Component barred = barring(c, method);
+		if (barred != null) {
+			if (tell) player.displayClientMessage(barred.copy().withStyle(ChatFormatting.GOLD), true);
+			return 0;
+		}
 		if (!hasVolume(c, method, realm)) {
 			if (tell) player.displayClientMessage(Component.translatable(ModLang.MSG_METHOD_NO_VOLUME, method.getDisplayName(), realm.getDisplayName())
 					.withStyle(ChatFormatting.GOLD), true);

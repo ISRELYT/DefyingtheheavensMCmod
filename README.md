@@ -647,8 +647,9 @@ falls or the prey gets 128 blocks away; the hunts aren't saved). Their arts cost
   (the devilish, the Demon Path and demon races, demon beasts, heart demons, the dead), and reach the dead in full.
   **Yellow Emperor's Judgement** (8 s; reach 24/32/40): the sword falls vast out of the sky where you look (10/13/16 times a held one),
   1.5/2.0/2.6 times the strike in golden qi within 4/5/6 blocks, twice on the evil, everyone thrown back.
-- **Sun-Shooting Bow** (from Heavenly Being): a dead sun fell on the **barren or ashen world nearest the Overworld**, on its east-facing
-  side (its land's middle): a crater of basalt and blackstone, magma and fires, a gilded cinder in its middle. Near it (24) the
+- **Sun-Shooting Bow** (from Heavenly Being): a dead sun fell on a **barren or ashen world near the Overworld**: the one that lay
+  nearest it before space became a ball (`LegendSites#deadStarWorld`, so a world made before keeps its crater; in the ball still the
+  nearest in three worlds of four, most often one of Taiyang's own), on its east-facing side (its land's middle): a crater of basalt and blackstone, magma and fires, a gilded cinder in its middle. Near it (24) the
   **Golden Crow** rises (a new beast, `BeastKind#GOLDEN_CROW`, three-legged, black and gold, Heavenly Being Grand Perfection, never born
   wild: `Tier#GUARDIAN`); slay it to draw the bow; leave (40) and it returns to the cinder. Rumours name the world. It **needs no
   arrows**: let go, an arrow of sun qi (a burning spectral arrow, full draw 0.9/1.1/1.4 of the strike, plus 30/40/55% as fire qi).
@@ -839,8 +840,9 @@ speed). **Struggle** (Puppetry >= the puppeteer's, or own realm above the puppet
 a cell per 30 s (halved per rank/realm above, x4 warded); no line left to the heart = free. The puppeteer's page: **Release**/**Control**, **Sever** (free for
 good); the puppeteer away = released, slain = free. **Playing it**: the player rides inside, steering it as a soul steers a possessed
 body (bees fly), left-click its blow, the cast key (C) its art; otherwise living as ever (the user's ask: right-click uses things, E opens
-the pack, digging, picking up and dropping; never sleeps nor rides anything else); untouchable and unseen, no hunger, ageing or
-cultivation (own record sealed, techniques dormant);
+the pack, digging, picking up and dropping; never sleeps nor rides anything else); untouchable and unseen (not drawn to yourself
+either; in first person your hand is the puppet's own arm, a bee's none), what you hold shown in the puppet's hands to everyone, no
+hunger, ageing or cultivation (own record sealed, techniques dormant);
 free: **Its board** (paint with own qi), **Leave it**, **Your puppets** (the list, no seal needed). Wrecked or taken apart, the soul goes on. Seizing a player's own
 puppet body takes 30 s.
 
@@ -1604,8 +1606,9 @@ saves years** where you sit, all four multiplied together (the user's calls, 202
 one never costs extra):
 - **the meditation's boost**: mats, pedestals, height, tranquillity, garments (the percentage told as you sit down), up to about x2.93;
 - **the Inner Realm**: x1.25 while your soul is turned inward (since the retune of 2026-10-27; before, it only sped the gain);
-- **a method** practised: what it makes of the gain, by its element's share of the qi there (x1 at an even fifth, up to x1.5 where it
-  runs thick) and x1.25 beside its Dao Stele, so up to x1.875 (on the ghost path, its stele's x1.25);
+- **a method** practised: what it makes of the gain, by the share of the qi there of your roots' elements, on average (since
+  2026-11-23; the scripture's element before: x1 at an even fifth, so x1 anywhere for roots of all five, up to x1.5 where they run
+  thick) and x1.25 beside its stele, so up to x1.875 (on the ghost path, its stele's x1.25);
 - **a spirit stone** burning in hand: x1.5;
 - **dense qi**, where it is denser than the realm's own place: the Upper Realm's (x10) to a Heavenly Being or below, a rich planet's
   (up to x3) in the Astral Realm, the Nine Nether Peaks (x1.2) to the ghost path. Four Axis is cultivated only in the Upper Realm (its
@@ -1872,7 +1875,10 @@ The realms after Four Axis, Mending); but at Four Axis Grand Perfection,
 where in 30 s Regeneration I heals too little to tell one kit from another, Resistance II is wanted now, as in every realm after
 it (Protection IV and a beacon are the best gear there is, so past Four Axis the body's own might bears the rest). Strikes in the
 same tenth of a second share the bolt drawn (`MIN_BOLT_INTERVAL`), and only one bolt a second lights up the whole sky (the rest
-don't, so a fast storm doesn't strobe). **The only lightning in
+don't, so a fast storm doesn't strobe), and that one only with its first stroke: vanilla's flicker, which strikes a bolt again one
+to three times within the second, draws it again but never lights the sky again (`TribulationLightning#flashesSky`, 2026-11-23:
+B4's review found it lit the sky twice in a second, four swings of the screen's brightness in first person, past the three a
+second the films keep to; the user: "Yes, fix both"). **The only lightning in
 it is the strike that hits you** (the scattered bolts it once threw about for show are gone, the user's call 2026-10-19),
 and the cloud brightens as each one lands. The storm grows with the realm you are breaking into (x1 at Foundation Building,
 45% wider each realm after: `TribulationCloud#stormScale`), and its bolt grows as much **thicker**, a quarter of a realm's
@@ -2104,8 +2110,8 @@ passives the scriptures teach).
 - **Each path's orthodox method** (phase 1's only one; the others below):
   - the heaven path's **Qi Circulation**: its volumes come from its own Method Manuals, one a realm, and from steles and
     teachers (`HeavenMethods#hasVolume`; until 2026-11-16 the scriptures carried them). A heaven scripture is an **Art** now,
-    taught by an Art Manual; Circulation follows the Art you practise, by its element's share of the qi where you sit (The
-    rate, below);
+    taught by an Art Manual; Circulation runs by your roots' elements' share of the qi where you sit, whatever Art you know
+    (since 2026-11-23; by the Art you practised before: The rate, below);
   - the ghost path's **Netherworld Breathing**: its volumes come from its own Method Manuals the same way
     (`GhostMethods#hasVolume`); the ghost foundations are Arts, taught by Art Manuals (the Netherworld Scripture);
   - the Demon Path's **Bloodline Purification**: its blood (above).
@@ -2613,7 +2619,8 @@ The heaven methods are the living's scriptures, cultivated on the qi of the five
 metal, the motes Qi Sense shows). Your cultivation is **its own bar**, as it always was. Since 2026-11-16 a scripture is an
 **Art**, taught whole by its Art Manual, and carries none of Qi Circulation's volumes (those come from Qi Circulation's own
 Method Manuals: Methods, above, and Methods from manuals, at the end); it brings spells and a passive as your cultivation
-climbs, and quickens Circulation where its element runs thick. There are **fifty-five**: one of each element for each realm, Qi
+climbs, while your roots hold its element (since 2026-11-23 one of another element is sealed, and none sets Circulation's pace any
+more). There are **fifty-five**: one of each element for each realm, Qi
 Refining to True Immortal (the twenty-five of the realms after Four Axis since 2026-10-22, the user's ask: their methods then;
 Dao Integration's and Void Shattering's own spells since 2026-10-24, the realms after them still to come). Each has a passive that grows with your cultivation, and teaches its element's **spells** of
 its realm and every realm before it. The dead can't take one up (their meridians belong to the ghost path now), nor a mortal,
@@ -2661,26 +2668,50 @@ learn <id>` teaches one whatever stands in the way, understood as far as the rea
 
 **The rate.** What meditation gathers, every boost to it included (Rings of Power, mats and the other surroundings, Qi
 Harmony, a held spirit stone, a teacher's Insight, Heaven's Favour, the Upper Realm's dense qi, the Inner Realm), goes onto the
-bar x `HeavenMethods#cultivationFactor`, the scripture you practise's:
-- the **element's share** of the qi where you sit (`HeavenMethods#elementFactor`: x0.75 where there is none of it, x1 at an
-  even fifth, up to x1.5 where it runs thick (three fifths or more): forests for wood, seas for water, deserts and the Nether
-  for fire, mountains and caves for earth and metal);
+bar x `HeavenMethods#cultivationFactor`, your **roots'** (since 2026-11-23; the scripture you practised's until then):
+- the share of the qi where you sit of the **elements your roots hold**, on average over them (`HeavenMethods#rootsShare`,
+  `#elementFactor`: x0.75 where there is none of them, x1 at an even fifth, up to x1.5 where they run thick (three fifths or
+  more): forests for wood, seas for water, deserts and the Nether for fire, mountains and caves for earth and metal). Roots of
+  all five (Five Elements Spiritual Roots, and every physique without a root limit) have an even fifth anywhere: x1; Three
+  Elements Roots about x0.86 to x1.1; a True Element Root x0.84 in the wrong lands to x1.5 in its own;
 - x1.25 within 8 blocks of a **stele** that holds the method you practise (`STELE_BONUS`; until 2026-11-16, a Dao Stele of the
   scripture's element);
 - and a **Qi Gathering Pill**'s and cultivator **clothing**'s boost to qi gathering.
 
-With no Qi Circulation volume of your realm, nothing (Methods, above); with no scripture practised, the plain pace (x1, x1.25
-by such a stele). Refined pill and fruit qi goes onto the bar as it is, whatever the scripture, but only while there is a
-volume. While the realm is suppressed (Four Axis in the lower realms), nothing gains. Choose which scripture Circulation
-follows on the Methods tab's **Heaven Path** page (the Ghost Path and Heaven Path buttons at its top switch pages): your
-methods, Qi Circulation's reach among them (and that your realm gathers nothing, if it doesn't), then each scripture known,
-element by element, with what it brings, its arts (all yours to wield, or how many and the next with the stage it opens at),
-and a **Practise** button; the practised element's share here at the top.
+With no Qi Circulation volume of your realm, nothing (Methods, above). Refined pill and fruit qi goes onto the bar as it is,
+but only while there is a volume. While the realm is suppressed (Four Axis in the lower realms), nothing gains. The Methods
+tab's **Heaven Path** page (the Ghost Path and Heaven Path buttons at its top switch pages) shows your methods, Qi
+Circulation's reach among them (and that your realm gathers nothing, if it doesn't), then each scripture known, element by
+element, with what it brings, its arts (all yours to wield, or how many and the next with the stage it opens at, or "Sealed"
+for one whose element your roots don't hold), and a **Practise** button (which art your Mirror Reflection wields; it sets no
+pace); your roots' share of the qi here at the top.
+
+**Roots govern the elements (2026-11-23).** The user: "the element you need to cultivate should be governed by your roots and
+what elements they allow you to cultivate, qi circulation can sustain all 5, however different methods cannot be accessed if
+one doesn't have the correct element in their root. Arts or spells shouldn't govern cultivation speed at all, only methods and
+the players physique/talent and what elements their roots possess", then "You also shouldn't be able to use arts that aren't
+aligned with your elemental root either"; their picks: the roots' elements **on average** ("Average them", told the talent
+ladder falls with it), and the **elemental ways get an element**:
+- **The pace** is the roots' (above); no scripture known or practised changes it.
+- **Arts**: one of an element your roots don't hold is neither learned (as before) nor used: known from before (a body changed
+  by an op, an old save), its arts are sealed off the wheel and its passive and mastery are nothing (`Spell#isKnown`,
+  `HeavenPassives#amount`, `#masters`); a Mirror Reflection takes the practised art only if it is the roots' (`HeavenMethods#practised(PlayerCultivation)`).
+- **Ways of one element** want its root (`CultivationMethod#element`): Spirit Herb Refining wood, Turtle Breath water, Nirvana
+  Rebirth fire, Vessel Nurturing metal (no earth way yet); **ways of all five** want all five (`#wantsAllFive`): Five Elements
+  Cycling, and now Dao Field Attunement. Barred (`CultivationMethods#barredBy`, the roots' body named): not learned from a
+  manual, stele or teacher, not switched to; one practised from before gathers nothing (`#whyNoGain`, `#grant`) and takes no
+  offering, herb or vessel (`FiveElementsCycling#practises` and the like) until another is chosen. Qi Circulation is everyone's;
+  the Demon, ghost and Body ways stay root-free.
+- **The talent ladder falls** with it (`PaceRetuneGameTests`): most bodies hold all five roots, so "everything" brings x1, not
+  the scripture's old x1.5: a Low talent with everything stops in Core Formation's Late stage (its Grand Perfection before), a Mid
+  one in Void Shattering (Sacred Vessel before); High, Supreme and Immortal still reach True Immortal, a kitted Immortal one in
+  some seven and a half hours (five before).
 
 **Learning one.**
 - **Dao Steles** stand on small worn plinths, their heart-stone of their element (moss, prismarine, red nether brick,
-  granite, quartz): about one in every 60 chunks across the Overworld and one in 32 in the Upper Realm. The land picks the
-  element of its look; rarity picks the realm it is carved at (`DaoSteleFeature#WEIGHTS`):
+  granite, quartz): about one in every 240 chunks across the Overworld and one in 128 in the Upper Realm and the Great
+  Void (a quarter as many as before 2026-11-23, when the user asked: "Increase the rarity of steles they are way too
+  common"). The land picks the element of its look; rarity picks the realm it is carved at (`DaoSteleFeature#WEIGHTS`):
 
   | Where | Qi Refining | Foundation Building | Core Formation | Nascent Soul | Heavenly Being | Four Axis | Dao Integration | Void Shattering | Sacred Vessel | Entering Nirvana | True Immortal |
   |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -4137,7 +4168,11 @@ there (since 2026-10-22, the user's ask: its islands rose past 340 and led out i
 everyone there does. Space speed goes by the higher path too.
 
 **Space** (`astral_void`). Nothing in it is a block: the stars and planets are drawn by the client where they truly are, and
-you fly among them. Everyone in space is always flying, **on no qi**, at a speed of their realm: Nascent Soul 0.12 (vanilla
+you fly among them. Everyone in space is always flying, **on no qi**, **where they look** (since 2026-11-24, `client/SpaceFlight`):
+forward goes along your look, up or down as it points, strafing goes level to either side, and jump and sneak still go straight up
+and down, every way as fast as level flight (vanilla's flight moves across by your turn alone, and up and down at about two-thirds
+of its speed across, a third of its sprint), so a star overhead is no harder to reach than one ahead. The speed is your realm's:
+Nascent Soul 0.12 (vanilla
 flying is 0.05), Heavenly Being 0.20, Four Axis 0.32, Dao Integration 0.44, a little more each stage; sprint for twice that. From
 **Void Shattering** on, far swifter (the user's ask, 2026-10-22): Void Shattering 1.2, Sacred Vessel 2.0, Entering Nirvana 3.0, True
 Immortal 6.0, more each stage (to the next star sprinting: Four Axis about two minutes, Void Shattering half a minute, True Immortal
@@ -4151,8 +4186,30 @@ come in bunched, and loading them at every lull cost as much), and no Vestige ri
 quarter** of the lower realms'. A star's heat burns whoever comes within 1.6 times its radius, and its fire consumes those who
 reach it. Anything dropped in space (a death's things too) and any experience let loose there **floats** where it is, slowing
 to a stop, rather than falling into the void below.
-- **The stars and planets.** Star systems lie about 16,000 blocks apart, scattered up and down as well as across (space is as
-  deep as it is wide), each a star with two to seven planets, some with moons (32%) or rings (14%). The Overworld's star,
+- **Space is a ball round home** (the user's ask and pick, 2026-11-24: "Currently all the stars and systems are spread out around
+  you pretty much at eye level, so it looks a bit weird. I want them to be all around you"; `AstralPlanets#ball`). The systems lie
+  all round the home system, above, below and to every side, nearest home first, on a scattered grid in three dimensions 18,400
+  blocks apart with some reaches left empty and every place jittered: neighbours some 14,700 blocks apart (half nearer), as they
+  were across the old flat layout, and the farthest stars about 106,000 blocks from home (they were 239,000). From home half the
+  stars stand 30 degrees or more above or below the horizon, where before nearly all lay within 10 degrees of it. Each system's
+  planets circle its star in a plane of its own, tilted at random; Taiyang's lies flat, as it always has. Taiyang is space's middle,
+  the Overworld beside it as ever, both raised with the rest to Y 170,000, so the ball's lowest point is some 30,000 blocks above the
+  void dimension's sliver (heights checked against vanilla: entities are tracked and saved by their column whatever their height,
+  the server clamps heights only at 20,000,000). **A bound** 140,000 blocks out from Taiyang (some 17,000 past the farthest planet's
+  air) turns a flier back, as space's floor and ceiling did; Vestiges keep inside it. From home the ball puts about twice the planets
+  and four times the small star faces within drawing size, so a body well outside the view (past the screen's corners by 20 degrees
+  and its own size) isn't drawn (`AstralSky#inView`): its mark, its shade on a glare and what its face hides still count.
+  - **The same stars and planets.** Each system is still made from its square of the old flat grid, in the same order, then moved
+    whole into the ball and turned, so every star and planet keeps its size, colour, kind, qi, rings, name and land (each planet's
+    land is kept by its index, never its place). The dead sun's crater stays on the world it was raised on (`LegendSites#deadStar`
+    goes by the old layout's places).
+  - **Worlds from before.** Anyone found in space where the old layout had them (below the ball) is set down at home, where they
+    rose from, with a line saying the heavens shifted; the jump costs no years. A thing left hanging there (a dropped item, a body, a
+    beast) moves with its system to the same place by it when someone first flies over it (`AstralPlanets#fromOldLayout`); a
+    Vestige there is let go, and new ones rise in the new space. Bodies whose owners' ways keep where they are (a clone's, a
+    projected soul's, the inner realm's, a puppet, a soul vessel) are left where they were.
+- **The stars and planets.** Star systems lie about 16,000 blocks apart, each a star with two to seven planets, some with moons
+  (32%) or rings (14%). The Overworld's star,
   Taiyang, has three to five planets besides it. Each planet has a **kind** (verdant, temperate, ocean, desert, mesa, frozen,
   jungle, mushroom, volcanic, ashen, crystal, swamp, barren, blossom, savanna or taiga) and its own numbers within it (how much
   sea, how high its land and mountains, how warm and wet), so planets of one kind still differ; a few verdant ones come out
@@ -4160,27 +4217,141 @@ to a stop, rather than falling into the void below.
 - **How they look.** Each planet is painted from its own land (`PlanetPainter`): the same continents, seas (shallows turquoise,
   the deep dark), ice caps, deserts, forests, mesas' bands, mountains and their relief, lava's glow on the night side, a crystal
   world's glints, under clouds and their shadows, lit by its own star from where that star lies, the terminator warm where the
-  planet has air. Then its air's glow round the rim (lit on its sun's side, all round when the sun is behind it) and its rings,
+  planet has air. **The planets turn** (2026-11-28, `PlanetDay`; below): each is lit by the hour of each place on its land (the
+  `planet_face` shader lights its painted colours and relief as it turns; under a shader pack's own passes, its colours shaded by its
+  star), so its day side sweeps across its land once a day and its night side is where its land has night. Then its air's glow round
+  the rim (lit on its sun's side, all round when the sun is behind it) and its rings,
   lit on either face and dark in its shadow. Textures are painted at the size the planet is seen, up to 2048 by 1024 for the one
-  you're approaching (on threads of their own, sharper ones replacing the first as they're ready). Behind everything, nebulae and
-  the galaxy's band with its dust lanes, and a field of stars. Other systems' suns are points of light, brighter the nearer.
+  you're approaching (on threads of their own, sharper ones replacing the first as they're ready).
+- **The stars** (the user's ask, 2026-11-23: "The stars look a little strange, and their look changes when you get really close to
+  them"; `StarDraw`). A star is one body from a speck to the edge of its heat, only growing and gaining detail as you come near.
+  - **Its size.** Within 8 of its radii a star (and its planets) shows at its true size, and so does the sun of the system you're in,
+    out to its outermost planet (the user's word, 2026-11-24: "no easing inside your own system"). Farther off it eases, smoothly,
+    down to a speck by 40 radii; past your system's reach its sun eases back by twice that reach. The system you're in is the one you're
+    deepest in (your distance from its star over its reach). Systems' reaches overlap over most of the galaxy, so near an outer planet
+    that strays toward a neighbour, the neighbour can be the deeper one, and your own sun stays eased from that planet's orbit (true from
+    its ground): what "your own system" means there waits for the user's word. Where two systems are about as deep, the handover
+    between them is smooth. At their true size every neighbouring sun would fill the sky as a disc 20 to 135 pixels wide, because this
+    realm's suns are vast beside the gaps between them (the easing kept by the user's word). A planet is its true size near it,
+    wherever its star is.
+  - **Speck to face.** Under 1.5 pixels across it is a steady point; up to 6 pixels the point fades as its face and corona come in,
+    the point carrying the face's light so nothing jumps.
+  - **Its face.** A small face is a soft disc. From about 16 pixels across it is a real sphere, drawn as the planets are, so its
+    angle is exact (off the screen's middle it shows the stretch any sphere does there) (the `star_surface` shader). Its body is
+    bright:
+    - white-hot at its heart, warming to gold and orange over its outer part;
+    - faint granulation fixed on it, crawling and growing on screen as you near;
+    - brighter faculae toward the limb;
+    - a slow turn.
+
+    It has no sunspots (the user, 2026-11-23: "Remove the sun spot, make the body of the sun brighter"). A red star has a hot
+    white-pink heart, its orange-red coming in gently from the middle, and fainter cells. Filling the view, a face's light is held
+    under white, so its fall from heart to limb shows even up close.
+  - **Its corona.** It reaches 2.6 times the face's radius at every distance: a soft rim and thin streamers of pale warm light,
+    turning slowly, brighter while the face is small so they show as soon as there is one. Before the face, the point's halo is
+    already in the corona's proportions, so the light round a star keeps one shape from a speck to the limb.
+  - **Every soft light** (the halo, the spikes, the point's heart, the small faces, the prominences, the corona and the glare) is
+    worked out per pixel by the mod's own `star_glow` shader, its faint reaches fading smoothly to nothing. Vanilla's textured shader
+    throws away every pixel under a tenth, so through it each glow ended in a hard rim. The textures stay for a pack's own passes.
+  - **Near it** (within 30 radii), two to four broad, soft arches of glowing gas rise and fall on its limb over 20 to 60 seconds,
+    each fading to nothing at its feet.
+  - **What it hides.** A nearer star's face hides the far stars' points and the planets wholly behind it.
+  - **Its glare** is drawn in screen space round where it shows, never cut off. It grows as the star does and floods within 3 radii.
+    It goes when the star leaves the screen, and dims by the share of its disc a planet hides (an eclipse).
+  - **Its heat.** Within 3 radii the screen's edges warm and shimmer slowly; at 1.6, where its heat burns, they glow.
+  - **Under a shader pack.** Space's sky is drawn again over the pack's finished frame (SkyLayer), with the face's shader. On a
+    planet's ground under a pack, the face is the soft disc instead.
+  - **Seen from a planet's ground,** the planet's own sun is its true size (no easing there), still capped so it never fills the sky;
+    the cap shrinks the whole star.
+- **The sky of space** (the user's ask, 2026-11-23: "The background is a bit much. It's hard to see where the actual stars are and to
+  travel to them"; `AstralSky#backdrop`).
+  - **Calm:** the nebulae at half their old strength, fewer of them with clear black between and darker lanes in them, and the
+    galaxy's band narrower. The first time the sky is painted (a few seconds after you first reach space) it fades in over two
+    seconds.
+  - **The far stars:** 2,000 of the field's 6,500, most a pixel or less across, steady (no air to twinkle through), and none brighter
+    than a sixth of white.
+  - **The stars you could fly to** are steady points never smaller than 3 pixels (up to 4.5 for the nearer ones): a near-white heart
+    and a soft halo in their own colour, which stays round a star's small face as it comes in and hands over to its corona. The
+    nearest six, and the one you look at, wear faint diffraction spikes (four or six), fading in and out as a star joins or leaves
+    them, never switching (the reach of "the nearest six" eases over half a second when a near star turns into its face or back). The
+    galaxy's band lies in a plane of its own, tilted for each world (it ran along the old flat layout's plane while there was one).
+  - **Measured:** the dimmest real star in view outshines the brightest painted point by nearly two times or more (1.9 at the least
+    in AstralCheck's sky measure), where before the painted points outshone the real ones.
+  - **Other systems' planets** come in by their size on screen as you near them, no longer all at once at 12,000 blocks.
+  - **A planet's own night** keeps the rich old sky. So do the Great Void's and the small worlds' skies, which share the painter.
+- **Star Sight and courses** (`StarSight`, `AstralVisits`).
+  - **Star Sight.** Resting your crosshair on a star (within 3°, or on one of a system's planets when you're inside it) for 0.3 s puts
+    a small gold bracket round it. Beside it, out of the middle third of the screen, in the Hall's look:
+    - its name;
+    - how far it is in blocks, and how long it takes at your sprint;
+    - its planets as small diamonds in their kinds' colours, the habitable ones edged in jade;
+    - "Been there" once you've reached its system, "Not been there yet" before.
+
+    A planet shows its kind and qi, and "Landed here" or "Not landed here yet".
+  - **A course.** The course key (**N**, rebindable) on what you're looking at sets it as your course. It keeps a jade bracket, with
+    its name and how far beside it, never in the middle third of the screen (only the bracket goes there): beside the bracket where
+    that's clear, else at the middle third's edge at its height, below Star Sight's panel if they'd meet. Off screen or behind you,
+    a jade mark at the screen's edge points the way. N again clears it. `/astral where` gives the course's distance and the yaw and
+    pitch to face it.
+  - **Arriving** within 5,000 blocks of a star tells its system's name once in the action bar ("The Hanyue system · 4 planets").
+  - **Saved per player:** the systems you've reached and the planets you've landed on.
 - **Vestiges of the Void** hunt there (below).
 
 **The planets' lands** (`astral_surfaces`). Fly into a planet's atmosphere and you come down in its sky, **over the very land
-you flew toward** (the land is the planet's map: once round its equator east to west, pole to pole north to south), the first
-landing harmless. Each planet's land is 960,000 by 480,000 blocks, in a square of its own; the land you're heading for is made
-ready while you approach (you may be held a moment at the edge if it isn't). On the land:
+you flew toward** as the planet has turned by then (the land is the planet's map: once round its equator east to west, pole to pole
+north to south), the first landing harmless; fly up out of it and you come out over where you stood. Each planet's land is 960,000
+by 480,000 blocks, in a square of its own; the land you're heading for is made ready while you approach, by where you'll meet its air
+at the speed you're closing on it (you may be held a moment at the edge if it isn't ready, as when you've hung above it a while: its
+land moves on under you as it turns). On the land:
 - the Overworld's own biomes where they fit (forests, plains, deserts, badlands, jungles, taiga, snowfields and ice spikes,
   swamps, cherry groves, oceans of every warmth, rivers, beaches, peaks), with their trees, flowers, animals, ores, spirit stones,
   qi veins, herbs and Dao steles, and four lands of the realm's own: **volcanic** (basalt, blackstone and magma, lava seas, lava
   rivers, cones with lava standing in their craters), **ashen** (tuff, gravel and ash dunes, dead bushes), **crystal** (calcite
   and amethyst under a violet sky, glowing crystal spires) and **barren** (grey regolith and darker maria, craters great and
   small, no air: a black sky and the stars by day);
+- **worlds of the Overworld's kinds made as the Overworld is** (Phase 5): its own generator, with its caves, aquifers, ores, rivers,
+  hills and biomes, shaped by the planet (its continents, mountain belts and climate, as seen from orbit), each kind leaning to its
+  own: jungle worlds jungle, desert and mesa worlds hot to the poles (a mesa's all badlands), frozen worlds snowbound, taiga worlds
+  cold, swamp worlds flat and wet (mangroves where it's warm), mushroom worlds low mycelium isles in a deep sea, blossom worlds cherry
+  groves and flower forests, verdant, ocean and savanna worlds never so hot as to be desert. A planet whose land was walked before
+  this keeps its old land for good, so nothing you've seen changes. Volcanic, ashen, crystal and barren worlds, and every moon, keep
+  their own land;
 - the planet's **own qi** (`AstralPlanets.Planet#qi`), from a fifth of the lower realms' on barren worlds to up to 3 times on
   crystal and blossom ones (now and then a richer one), never past 3 times (it went to 6, and a rich planet outdid everything
   short of the Upper Realm's ten);
-- its own **sky**: its star rising and setting with the day, sized by how near it is, its sister planets and moons where they truly
-  hang, the stars by night (all day where there is no air), clouds only where there is air;
+- its own **sky**: its star rising and setting by the hour where you stand, sized by how near it is, a sunrise's and a sunset's glow
+  over the east and the west where there is air (since 2026-11-28, as the Overworld's sky has them), its sister planets and moons
+  where they truly hang, the stars by night (all day where there is no air), clouds only where there is air. The land lies on its
+  sphere mirrored, so the sky over it is space's in a mirror, drawn with its faces wound the other way so every globe in it shows
+  the side toward you (the user's word, 2026-11-28: the star looked see-through by day; `AstralClient#bodies`). Where there is air a
+  planet's unlit side is the air before it, the sky's own colour there at every hour (light blue by day, dusky at twilight, dark at
+  night), the stars behind it hidden, and its lit side shows on it, faintly by day, as the Moon's; where it lies on its star's face it's
+  black, an eclipse (`PlanetDraw#planet`, `PlanetDraw.Airlight`).
+  **Under a shader pack** the pack draws the sky and its sun its own way, and its twilight: the mod's stars and nebulae come into it
+  once the night is full (its sun some 6 degrees under, the weather clear), all at once (the pack can't fade them in); the mod's sun
+  isn't drawn (nor a planet standing before it), and the planets' and moons' light is added over the pack's finished sky where it's
+  open (`SkyLayer`; drawn in its sky they came out as dark discs, or as its sky). By the full night each planet hides the mod's stars
+  behind it there, its unlit side the sky where it stands: the dark night high up, the pack's haze and clouds low down (`PlanetDraw#
+  cover`, `sky_layer_cover`); a pack cloud doesn't hide a planet's lit side. An airless world's sky is space's under a pack too: all
+  of it, its sun and planets, laid over the pack's (`SkyLayer`);
+- its own **day and night** (the user's word, 2026-11-28: the planets turn; `PlanetDay`). Every planet and moon turns once a Minecraft
+  day, each from its own start, about an axis square to the way to its star (leaning with its system's plane; home's upright), so its
+  star always stands over its equator and day and night part from pole to pole. The hour is where you stand: noon on the land under
+  its star, midnight on the far side, a tick later for every 40 blocks east (a whole day round its 960,000-block equator), days and
+  nights as long as the Overworld's. The star stands overhead at noon on the equator and lower toward the poles; it rises and sets at
+  the same hours everywhere. Everything that goes by the hour keeps the hour where it is: the light, monsters spawning in the dark,
+  undead burning, beds (sleeping only in the night there, waking with the day there), villagers' days, sect disciples' days, demon
+  packs hunting by night, a haunting ghost's dawn, the heaven rites' hours, daylight detectors, bees keeping to their hives by night
+  (`LevelDayMixin`, `ServerLevelDayMixin`, `ServerPlayerDayMixin`, `DaylightDetectorDayMixin`, `PlayerListDayMixin`).
+  **Sleeping on a planet skips that planet's night** (the user's word, 2026-11-28; `PlanetSleep`): when enough of the players on its
+  land are asleep (the `playersSleepingPercentage` rule, as the Overworld's; the deep sleep of a bed's first hundred ticks), its day goes
+  on to the next sunrise where its first sleeper lies and its sleepers wake. The Overworld's clock, every other planet's day and `/time`
+  are untouched; the nights slept away are the planet's own, kept with the world (`defying-the-heavens_planet_nights.dat`) and sent to
+  every client. With `doDaylightCycle` off its sleepers only wake, as vanilla's. On a server the "x/y players sleeping" count is each
+  planet's, shown to its own players. Rain isn't cleared by it (a planet's weather is the Overworld's), so only a night is slept away
+  (rain's earlier dusk counts, as vanilla's): in a thunderstorm by day sleepers only wake, or one could sleep day after day away.
+  Asked from no place on it (`/time`, the level's own tick) the hour is the Overworld's. The Overworld seen from space turns too, its
+  home side at the Overworld's own hour, and rising out of it you come out over its lit side by day and its night side by night;
 - **flight costs no qi** anywhere in the Astral Realm, so nobody is stranded on a world of thin qi.
 
 Fly up past **Y 340** on a planet and you rise out into space over it; fall off a land's edge and you fall out into space below
@@ -4188,7 +4359,7 @@ it. Fly into the Overworld's atmosphere and you come down where you rose from (i
 Astral Realm is **no lower realm** (since 2026-10-19): no cap holds a breakthrough there and **nothing suppresses** a
 cultivator, so Four Axis cultivators roam it freely after their axes. A Heavenly Being Grand Perfection may break through into
 Four Axis **anywhere nothing suppresses them**, not only in the Upper Realm: the lower realms' cap holds only in the Overworld,
-the Nether and the End (and never on Void Shattering or above: The realms after Four Axis). No Nether portals and no sects there.
+the Nether and the End (and never on Void Shattering or above: The realms after Four Axis). No Nether portals there.
 
 **Settlements** (`Settlements`). The lower realms' people live on the worlds that would have them (not barren, ashen or volcanic
 ones): their land is laid out in squares of 640 blocks, and about every other square has a settlement somewhere in its middle,
@@ -4208,6 +4379,44 @@ with (a mortal or a cultivator as its founders were, with a wish of their own, w
 Those whose time came while nobody was there arrive together. Its people are counted only while all its home ground is loaded.
 Settlements from before were built with at least five, so they're kept to five.
 
+**Life on the planets** (2026-11-28, the Astral brief's Part D). Every world people would live on (not a barren, ashen or volcanic
+one; a moon by its kind) has what the Overworld has, on the biomes that would have it:
+- **Vanilla's structures:** villages, pillager outposts, desert and jungle temples, igloos, swamp huts, woodland mansions,
+  mineshafts, shipwrecks, ocean ruins and monuments, buried treasure, trail ruins and ancient cities (dungeons come with the
+  biomes). Never strongholds (the way to the End stays the Overworld's) or ruined portals (no Nether portals here). A **crystal
+  world** has only the mod's own: sects, demon clans and settlements (the user's answer, 2026-11-23).
+- **Sects and demon clans**, laid out as the Overworld's, placed by structure sets of their own (`sects_planets`: one try per
+  32 × 32 chunks, 16 apart; `demon_clans_planets`: 28 × 28, 14 apart; salts of their own; 10 chunks clear of villages) on the
+  Overworld's sects' and clans' biomes and the crystal worlds' (a crystal world's clans are dragons). They found themselves round
+  players on the planet as the Overworld's do round players there. On the Sect List, in their people's talk and on the Sect tab a
+  planet's sect is "of" its planet ("the Azure Cloud Sect of Lingxu"); the list holds only sects someone has come near, so it grows
+  only where people go. Players may found sects on these worlds too, and a sect's errands and letters keep to its own planet.
+- **How strong, by the planet's qi** (the user's answer, 2026-11-23): at ×1 or less a planet's sects are the Overworld's; each
+  0.25 above it lifts every member a stage (a new sect's master and members, and the disciples who come later), up to eight
+  stages at ×3, but never past the lower realms' own (the user, 2026-11-28: no Four Axis, never a middle realm sect's strength):
+  a master at most Nascent Soul Grand Perfection, new disciples at most Core Formation Early, the cultivators who wander there
+  at most Heavenly Being Grand Perfection. The planets' people are held as the lower realms' are: none climbs past Heavenly Being
+  Grand Perfection there, and a sect's member who becomes a Heavenly Being leaves it. Their libraries, clothing and exchanges are
+  the lower realms'.
+- **Wild demon beasts** by biome at the Overworld's tiers, and **wandering cultivators and mortals** as in the Overworld.
+- **Settlements** stay, but none comes within 10 chunks of where a village or a planet's sect may stand, and none is built over a
+  structure already there.
+- **Where a structure may start:** only on a world's land, 256 blocks or more inside its edge all round (no piece over the void,
+  none across the land's east–west seam), and never within 8 chunks of land made before this was built: land already made takes
+  no new piece, so a village or a sect there would stand cut in two (and a settlement built before has every structure give way to
+  it). Those chunks are read once from the planets' region files, at the first start with it, and kept in the world's
+  `data/defying-the-heavens_planet_life.dat`; a world made afterwards keeps none.
+- **The land round them** is shaped as the Overworld's is (drawn up under a building, cut away over it): on the new planets by
+  vanilla's own generator, on the old land by the same shaping weighed against its ground, only where a structure stands near.
+  Under a sect's or a den's buildings the planets (and the Overworld, since 2026-11-28) also bank the land up to the paving, in a 45°
+  slope from each side, down to 16 blocks under it (`SectBeard#bank`): vanilla's shaping fades with depth, so a building more than some
+  five blocks over the land stood on a shelf over a hollow. No crystal spire stands in a sect's or a den's grounds (a spire that touches them isn't made).
+  Everywhere else the old land is made exactly as before.
+- No secret realm's Seal stands on a planet (the user's call, 2026-11-21).
+
+`PlanetLife`, `PlanetSurfaceGenerator`, `StructurePlanetMixin`, `ChunkGeneratorStructureStateMixin`, `SectSites`, `SectManager`,
+`Settlements`, `MethodManualItem.Shelf`.
+
 **Vestiges of the Void** (`VoidVestige`). Black things of the deep void, shaped like the deep sea's dragonfish: a long eel's body
 that follows the path its head swims, a great fanged lower jaw jutting past its snout (snapping shut as it bites), a huge pale
 eye, a lure hanging from its chin, rows of violet lights along its belly, faint starlight in its skin and a violet sheen at its
@@ -4220,21 +4429,349 @@ is safety.
   the void can't outrun one of their own strength; a stronger cultivator can. They lunge now and then.
 - **Where:** after your first 30 seconds in space, every 10 seconds there's a chance one comes for you, 100-150 blocks off (at
   most two round you, 32 in all, none on Peaceful). Near the Overworld they are of Nascent Soul Early; a stage stronger at most for
-  every 30,000 blocks out, Heavenly Being Grand Perfection beyond about 210,000. Felt before they are seen ("Something vast
+  every 14,000 blocks out in any direction, Heavenly Being Grand Perfection beyond about 98,000, among the outermost systems (since
+  space became a ball, 2026-11-24: before, a stage every 30,000 across, the strongest beyond 210,000). Felt before they are seen ("Something vast
   stirs in the dark..."). Unseen by anyone for 20 seconds, they slip away.
 - **Drops:** spirit stones (low, mid or high grade by its strength) and experience.
 
 **Commands.** `/astral where` (anyone: the planet you're on, its kind and qi, where on it; or in space the nearest star and planet
-and the Overworld's distance). Op: `/astral visit <kind>` (beside the nearest planet of that kind), `/astral planet <index>`,
-`/astral vestige <rank>` (12 Nascent Soul Early to 19 Heavenly Being Grand Perfection, near you in space).
+and the Overworld's distance, and your course if you've set one). Op: `/astral visit <kind>` (beside the nearest planet of that kind),
+`/astral planet <index>`, `/astral vestige <rank>` (12 Nascent Soul Early to 19 Heavenly Being Grand Perfection, near you in space),
+`/astral life` (on a planet: its nearest sect, demon clan and village as worldgen places them, and how strong its sects are).
+`/locate structure defying-the-heavens:sect_planet` (or `demon_clan_planet`, or any of vanilla's) works on the planets too; for a
+structure the planet you stand on can't hold (no biome of its for it, or a crystal world and not the mod's own), it answers none at
+once, as do treasure maps. `/place structure` keeps the same rules there (where a structure may start, above).
+
+**For developers: the Astral capture runs** (2026-11-23, the Astral brief §10). In a game started with `-Ddth.dev=true`,
+`/vfxcapture` hands every `astral:` spec to `AstralCapture`. Each run uses the effects' recorder, folders and records, and the subject
+is made a spectator for it (spectators load no chunks meanwhile); everything is put back after.
+- **`astral:star:<index|nearest> [angle=0|45|80] [hud] [perf] [secs=N] [far=<blocks>]`**: a fly-in from 20,000 blocks (or `far`) to
+  1.7 radii, each tick the same share closer, one view per angle (the star straight ahead, or 45° or 80° to the side). `far=60000`
+  starts it where Taiyang is a speck, so the point's change into a face is in the run; the perf runs keep 20,000, the way the old
+  code's frame times were measured.
+- **`... eclipse`**: one of its planets sweeps across its face.
+- **`astral:sky:<orbit|deep>`**: the six cube faces, then a slow turn, from the Overworld's orbit or 200,000 blocks out.
+- **`astral:sight:<index|nearest>`**: Star Sight on a star, the course key pressed (the harness's "[DTH-COURSE]"), the view turned
+  25° aside (the course's bracket on screen) and then away (its mark at the edge), then Star Sight on the Overworld; the HUD on.
+- **`tools/astral-check/AstralCheck.java`** measures what VfxCheck doesn't:
+  - `star`: the face's radius against what its size as drawn predicts (eased, but true in one's own system), the corona's body
+    (between its streamers, every other star and planet in the frame left out), their ratio and the brief's rule (every resolved frame
+    within ±10% of its median), the corona's light at 1.3, 1.5 and 2 faces beside it, the light round the star in a small disc, the
+    light in its spikes' arms while it is a point (a ring 8 to 22 pixels out, steps over two frames), and, where the star's middle is
+    off the frame, where its limb crosses two rows against its true angle; as CSVs, charts and a sheet;
+  - `sky`: the dimmest real star drawn as a point against the brightest painted point (stars behind a nearer star's face left out by
+    angle, as the sky hides them), the points over set levels, the share of open sky the nebulae light; `--key` adds the four-view
+    test sheet and its key;
+  - `compare` and `orbit`: Part C's sheets and numbers (below).
+
+**For developers: Part C, planets made by vanilla's generator** (the Astral brief §4; the spike 2026-11-24, every kind in Phase 5,
+2026-11-28). A **new** planet (`PlanetNoise#isNew`: of a kind the Overworld has, not the Overworld, not a moon (the brief keeps the
+moons' land), its land not begun before Phase 5) has its land made by vanilla's own Overworld generator (`PlanetNoise`): its router rebuilt with
+four inputs, continentalness, erosion, temperature and vegetation, taken from the planet's own shape (`PlanetClimate`, from
+`PlanetTerrain#climate`: the continents, mountain belts and climate seen from orbit) with vanilla's noise of each over it for the local
+variety. Everything else is vanilla's: the terrain splines, caves, aquifers, ore veins, the surface rule, the carvers, the features, and
+the biomes from the Overworld's own table. Each planet's noise is its own (its seed), so two forest planets differ.
+- **How far inland:** a planet's land spreads over vanilla's bands of continentalness as the Overworld's land does (measured: coast,
+  near, mid, far and very far inland), so each continent's heart reaches the very far band, where vanilla's dripstone caves lie.
+- **The seam:** the land wraps east to west, and vanilla's local shape doesn't, so within 600 blocks of the land's east and west edges it
+  is deep ocean, easing back to the planet's own by 2,400: both sides meet under the sea, a strait some 4 km wide, painted as sea.
+- **From orbit:** the painter colours such a planet's land by what vanilla's table gives its shape there, the zones a pixel's ground would
+  have over vanilla's local wanderings (its erosion, ridges, warmth and damp) mixed (`PlanetClimate#fromOrbit`), leant and swapped as
+  the land is; its seas by the cheap `#seaFromOrbit`, the ocean the table gives at their warmth (a frozen world's seas ice, its seam's strait
+  the deep ocean of its warmth). Kept by the bands of vanilla's table each of a pixel's nine points falls in (within a band every value
+  gives the same biome; each kept answer worked out at its bands' middles), so a painting asks the table a few hundred times (Phase 5
+  round 1: keyed by the climate rounded before the lean, deserts painted four to six times as slowly). A swamp world's painter takes its
+  ridges inside vanilla's swamp slices (`#SWAMP_RIDGES`: with two of the usual three in its high and peak slices, it painted jungle); a
+  taiga world's, its warmth's wanderings at half the usual spread (`#COLD_WARMTH_WANDERS`: with the usual, a third of a pixel's points
+  across its middle latitudes fell snowy, and it painted pale sage).
+- **From orbit, the look** (`PlanetLooks`, `PlanetPainter`): the wet worlds (ocean, jungle, swamp) at 0.36 to 0.48 cloud cover and mushroom
+  worlds at 0.32 to 0.44 (they were 0.55 to 0.7 and 0.45 to 0.6: Phase 5's review found the jungle and swamp worlds all cloud), a swamp's
+  clouds a murkier grey; each world's cloud belts its own: two to four from pole to pole, where, how strong, and how they wave east to west
+  (every world had the same three straight belts); sea ice a paler blue than the land's snow; the snowy forests (grove, snowy taiga) a
+  grey-green, as dark spruce under snow looks from above (they were near white). The ice and those colours reach old planets' paintings too.
+- **Each kind's lean** (`PlanetClimate.Lean`, `#swapAt`): vanilla's table makes all its hot band desert and badlands, its jungles warm,
+  its swamps only its flattest and wettest inland land, and its mushroom fields only past the deep ocean, so each kind bounds vanilla's
+  temperature (after its local noise) and some move its other inputs: verdant, ocean, jungle and savanna worlds never hot; blossom
+  worlds temperate at most, cherry groves in their broad regions (`PlanetTerrain#region`: two thirds of their woods and meadows) and
+  flower forests for their dark forests outside them; taiga worlds cold at most and a little warmer than their shape (their snow toward
+  the poles); frozen worlds all in the frozen band; desert worlds hot
+  and flatter (vanilla's hot hills are all badlands); mesa worlds hot, their deserts badlands; swamp worlds in vanilla's flattest erosion
+  band away from their (lowered) mountain belts, cooler than their shape, never frozen or hot; mushroom worlds' land in the mushroom
+  fields' range (-1.06 to -1.2) and their sea deep ocean rising from -1.04, so low islands in a deep sea. Temperate worlds exactly as the
+  spike. Measured by the capture harness's `kindbiomes` (each kind's surface biomes over four of its worlds), held by the game test
+  `eachNewWorldIsItsKind`.
+- **Old planets stay old** (`PlanetGenerations`; the user's answer at Checkpoint A): the first start with this code reads the tables of the
+  lands' region files (`dimensions/defying-the-heavens/astral_surfaces/region/*.mca`, each chunk kept there named), lists each planet with
+  any chunk on disk, and those keep the old land (`PlanetTerrain` → `PlanetSurfaceGenerator#stack`), painter and biomes for good; a world
+  made afterwards has none. The list is kept twice, `data/defying-the-heavens_planet_generations.dat` and the same name in
+  `dimensions/defying-the-heavens/astral_surfaces/data/`, each written beside and moved into place; read from whichever copy reads whole,
+  a missing or broken one written again from the other; never worked out again while one reads (a new planet's chunks would read as old).
+  A scan that can't read everything (a region file or the folder unreadable), or a whole one that can be kept in neither copy, is never
+  kept: meanwhile every planet's land is made the old way (so none is made new to read as old later), and the next start tries again;
+  without a catalog nothing is scanned or kept. Losing both
+  copies of a world that has new land is the one way to lose it: a scan then reads that land as old. It goes to each client after the
+  Astral seed (`ModPackets#ASTRAL_SEED`), for the painter.
+- **Landing and settling:** a new planet's arrival height is vanilla's own (`PlanetNoise#surface`: its noise, no chunk made), and its
+  settlements stand only on ground its noise makes dry (`PlanetNoise#dry`, kept per site).
+- **`compare:biome:<biome> [cave]`** (`/vfxcapture`, dev): that biome in the Overworld and on the nearest new planet that has it (of 24
+  new planets, the biome's own kind's first: a mesa world's badlands are its swapped ones), both places chosen by one rule: the biome over
+  80% of a 128-block square with no sea, river or beach in it, the spot its deepest point, water standing over the ground at no more than
+  2 of the square's 64 points (from the generator's noise; a swamp's and a mangrove swamp's water is the biome's own, so any); the
+  Overworld's clear of any start chunk of a surface structure that its biome there allows (with `cave`, of any structure: the planets have
+  none), searched from 36 starts on three rings; the planet's the one whose ground is nearest the Overworld's (taken at once if within 10
+  blocks). The same cameras at both at noon: 64 and 20 blocks up, eye level on open ground with the clearest view (of 60 open places near
+  and eight ways round, the fewest leaves, logs and solid blocks in the cone ahead), and with `cave`, in night vision, from in the rock at
+  Y 0 and Y -32. Both places' chunks are made first, each one timed (and a planet still made the old way, timed the same way), its
+  columns' tops kept with and without leaves (`<world>-heights.bin`), and counted over the square: each surface block's share and trees per chunk over the biome's
+  own columns, ores per chunk (and per thousand blocks of stone), and the caves' open share under the ground in three bands from Y -56 to
+  39. `AstralCheck compare` lays each view's last frame side by side with the numbers, naming any view of under ten frames (`--blind`:
+  labelled A and B at random, each frame cut at the made land's far edge, what sky or void is left painted one flat grey in both: above
+  the ground by depth, each pixel's line of sight marched through the kept heights (leaves only as a canopy under each tree's top, so a
+  line can pass under it), so snow stays snow; in the rock by colour; the key
+  apart); `AstralCheck orbit` sets a planet's painting (lit evenly from overhead) beside a map of the biomes its generator chose and says
+  how far they agree, pixel by pixel and region by region.
 
 Code: `AstralPlanets` (the catalog from the world's seed), `PlanetTerrain` (a planet's land, shared with the painter),
-`PlanetSurfaceGenerator`, `PlanetBiomeSource`, `AstralRealm` (the ways in and out, qi, heat, `spaceSpeed`, the swift's crossings
-and `zooming`), `QiFlight` (space's flight), `VoidVestige`, `VestigeSpawner`, `Settlements`, `AstralCommand`, mixins `PlayerMixin`
-(the swift unswept), `ChunkMapMixin` (no chunks round them); client `AstralSky`, `AstralClient` (the planets' skies), `PlanetPainter`,
-`PlanetTextures`, `PlanetDraw`, `PlanetLooks`, `VestigeRenderer`, `mixin/SpaceLoadingMixin`; tests `AstralGameTests`,
+`PlanetSurfaceGenerator`, `PlanetBiomeSource`, `PlanetNoise`, `PlanetClimate` and `PlanetGenerations` (Part C), `AstralRealm` (the ways in and out, qi, heat, `spaceSpeed`, the swift's crossings
+and `zooming`), `QiFlight` (space's flight), `VoidVestige`, `VestigeSpawner`, `Settlements`, `AstralCommand`, `AstralVisits` (systems
+reached, planets landed on, courses), `AstralCapture` (dev), mixins `PlayerMixin` (the swift unswept), `ChunkMapMixin` (no chunks round
+them); client `AstralSky`, `StarDraw` (the stars) and its shaders `star_surface` (the face) and `star_glow` (the corona and the glare),
+`StarSight`, `AstralClient` (the planets' skies),
+`PlanetPainter`, `PlanetTextures`, `PlanetDraw`, `PlanetLooks`, `VestigeRenderer`, `mixin/SpaceLoadingMixin`; tests `AstralGameTests`,
 `FourAxisGameTests`, `SwiftAndMendingGameTests` (the game-test server has no Astral Realm, so the travel was checked in game, runs 17
 and 17b of 2026-10-22 too; a settlement is built there on a floor of its own).
+
+### The Decaying Corpse Realms (Part F, 2026-11-28)
+
+Fragments of True Immortals who fell in the war between Heaven and the demons, drifted into the Astral Realm, each a small world under a
+shield (the Astral brief's §7; the user's answers of 2026-11-22 and 11-28).
+
+- **The catalog** (`AstralPlanets#corpses`): about one for every 28 star systems (none within 30,000 blocks of home), each past its system's
+  last planet and under its own sun alone (no other star nearer, nor within 16 of its radii: `#underItsOwnSun`; one hung deep in a
+  neighbour's system, that star a second sun in its night), turning about its length once a day (its land's dawn at the world's day time 0), and three adrift in the dark between the
+  systems; from their own random stream after everything else, so every star and planet of a world already played is as it was (a game
+  test hashes the catalog against the code from before). Seven kinds (finger, thigh bone, hand, rib cage, spine, a demon's horn, a demon's
+  wing), each with a name, a law, how wet, warm and decayed it is, its True Immortal's name and a starting unrest (10 to 60).
+- **In space** (client `CorpseDraw`): its body from a few smooth parts (`CorpseShape`, shared with its land: a cupped hand's flat palm,
+  knuckle bar and three-boned fingers, a rib cage lying like a hull round its sunken floor, nine pairs of ribs each as wide as its sea
+  where it stands, curling back in over it, bare bone from here over its sea drawn low under them (its land past the sea's shore, the
+  keel's ends where its gate stands and the ribs' bulges, painted on them as ever), a wing's spars standing proud of its membranes),
+  kept on the card (lit afresh only as its star turns in its frame), lit by its star, its
+  bone's face (client
+  `BoneFace`: grained ivory, a web of cracks, made once and tiling) and over it a coarser one that reads at the sizes it's seen
+  (`BoneFace#coarse`: a few bold fissures, great dark stains of rot), the cracks' cold teal corpse-light strong on its dark side, its
+  bold fissures' light seeping round them (`#coarseGlow`), its land painted on its top face in muted greens (forests darker, highlands
+  greying, rot staining toward the barrens; a rib cage's sunken sea dark in the cage's shadow); its shield a glass dome over its land seen only as a cold sheen building softly toward its rim, drifting brighter and fainter as light on rippled glass, with a glint where it mirrors its star
+  (nothing laid over what lies behind it; a horn's curve laid about its length's line, so its shield fits it); by night on its land's
+  dark side, while its land faces you, its people's lights (warm points where its land could hold them, by its seed: not a map of its
+  villages; none adrift; on a rib cage only past its sea's shore); on the sky's shell as the planets. Star Sight marks it with a bone: its name, what it was, its unrest in words, no keeper, and whether its shield
+  lets you out.
+- **Its land** (`corpse_realms`, `CorpseLandGenerator`, `CorpseNoise`, `CorpseLand`, `CorpseBiomeSource`): each corpse's in a 48,000-block
+  square, the body's top face (its round parts' shadows drawn in by 0.4 of their half-width, so its flank curves away beneath the edge),
+  every land one piece with its gate on it whatever its bays do, but for a tapering tip's last crumb (a bay can cross a horn's tip where
+  it's under 24 blocks deep and leave its end standing: never where anyone is set down, and one can cross back) (game test
+  `corpseLandsAreOnePieceTheirGatesOnIt` walks each from its heart, and proves the land deeper than any bay can bite is one piece with
+  heart and gate on it, both gate ends; a thigh bone's shaft runs on between its condyles so neither knob hangs on a neck a bay could
+  cut); vanilla's
+  Overworld generator on the corpse's fields (each part's role: joints' and membranes' plains, knuckles' and spars' ridges, knobs'
+  highlands, a palm's basin, a rib cage's hollow sea, a finger's ring lake; rivers down a thigh's marrow channel, a hand's creases, a spine's
+  channel), temperate on the whole. The cliffs' line bitten into bays (`CorpseLand#bite`, up to some 24 blocks), each floored with a ramp
+  of bare bone rising from the body's flank to the bay's own cliff (`#bayFloor`; every chunk holding any of it made: `#landOf` by the
+  body's depth before the bays). Past the edge nothing (cleared again after each chunk's
+  features, in every chunk they reach: no leaves or vines hung on the cliffs); within 12 blocks of it the cliffs are rock to the bottom (no
+  cave, no spring; water over the ground there filled with soil and grassed). Under the ordinary stone the body from some 22 up: bands of
+  bone, calcite and dripstone, then the decayed core (soul soil and packed mud, bone marrow's columns), dark red qi veins (nether wart)
+  through it all. The rot barrens (`corpse_rot_barrens`: ash ground, bone piles, dead trees, no beasts, a low cold mist: the fog closes in
+  over them, client `CorpseSky#fog`) and the essence hollows (`corpse_essence_hollow`: an uneven bowl, its rim wandering and eased into
+  the land, its terraces broken, four to eight winding veins of dark flesh and mud with a rare glint, a dark teal heart, each its own; a
+  sealed vault under it, loot `chests/essence_vault`). A structure search there (/locate, a map, a dolphin) only from a land
+  with a sun, never for the sea's structures, and no farther than 12 of its placement's regions (`#findNearestMapStructure`).
+- **The shield** (`CorpseRealms`; in space a capsule round the body's length, as wide round it as the body spreads, its ends rounded and
+  reaching 0.62 of the length out: `Corpse#shield`, `#shieldAcross`, `#shieldStraight`, `CorpseShape#across`): fly into it from space (the swift where their way met it, the shield or a planet's air whichever came first) and you
+  come down over the land under where you met it, a ripple of light spreading in space where you touched it; the first time, a line says
+  what it is and how to leave. The lid at Y 300: below Four Axis pressed back with a ripple, Four Axis and up (by their true rank, either
+  path's: `TwoPaths#travelRank`) out into space over the fragment. The wall at the edge holds everyone; one fallen into the void under the
+  cliffs, or off them into a bay (caught before its floor of bone; one standing or flying there is let be), is set back on the land, the
+  fall harmless. A mount carries no one through (they're set off it first, the fall harmless); a Homeward Talisman below
+  Four Axis finds only a core on the land one stands on. The gate (a ring of bone and sea lanterns at Y 286 over one end of the land;
+  open, a sheet of cold light fills it and a glow rises from it to the lid: client `CorpseGate`) opens at each dawn for three minutes, told to
+  everyone inside a minute before, as it opens and as it closes; anyone flies out up through it while it's open. No Spatial Tear opens
+  there below Four Axis; from it one tears straight out into space. Qi half the lower realms' (an essence hollow 1.5), the cap held
+  inside (a lower realm). Vestiges of the Void turn away from the shields. Wanderers and beasts only on those with a sun.
+- **Its sky** (client `CorpseSky`): the air's gradient by day (thin: a deeper blue overhead) with a faint sheen of the lid high overhead,
+  its wall at the horizon all round a thin band of cold sheen, edge on (by night faint teal), and under the horizon, the ways the land has
+  ended within sight, the body's own shadow, dark, the universe showing in it by day (`CorpseSky#openWays`, `AstralSky#dayFill`); the
+  universe through the shield turned as the corpse lies (its own star
+  its sun at its true size, no neighbour's: `AstralSky#ownStarOverride`; its own planets lost in its glare as they near it, never
+  crossing its face: `#lostInGlare`), dusk's glow muted, the night's corpse-light veils (thicker the more restless it is; groaning, faint
+  by day too, and the day's sky and fog soured toward a greyed teal; risen, the day darkened and soured far more, the veils whole by day,
+  many and thick by night, a third of them the void's violet), the body's flank from near the edge (client `CorpseFlank`: its round
+  parts near the eye smooth at the land's size, each with its land's edge at the cliffs' foot, curving away beneath, a flat one (a palm)
+  falling away under its edge as a rounded rim, lit by its star, wearing the bone's face two texels a block
+  (`BoneFace`: weathered as long bone weathers, fissures along its length and hairlines between in old umber; up a knob by its true
+  length; filtered across as well as along; each part's shifted its own way; its stains laid by where it lies, none repeating, read at
+  the same places however one moves; a finer crazing over it) with its cracks' corpse-light, faint by day, softer by night, fading far
+  off, and the air's haze over it far off; drawn to one within 1,200 blocks of the land's edge (so the land far off never floats); made
+  once and kept on the card, made again every 32 blocks one goes, its light again only as its star turns or the air's light changes);
+  adrift, midnight always (`PlanetDay`'s hours, server and client). Under a shader pack, the backdrop
+  and the stars by the full night in the pack's own pass, and the flank, the veils and the universe's light low in the sky and under the
+  horizon (what the pack's own pass fades out there: `AstralSky#horizonFill`) laid over the pack's open sky (`SkyLayer`,
+  `CorpseSky#packBodies`; by day the body's shadow and the universe in it under the horizon too; the wall's sheen and the realm's own
+  planets are the mod's sky's alone, not drawn under a pack).
+- **Unrest** (`CorpseUnrest`, saved): +2 a day while anyone's on its land, +1 for a fight of Four Axis or stronger (once a minute). 25
+  restless: tremors (a jolt, dust, a rumble, a line of cold teal light some 30 blocks along the ground for a few seconds), the rot creeping
+  out over natural ground as a front, in patches, from its barrens (12 columns a second at most, loaded ones; never a top with air under
+  it; its ash mostly tuff's grey, coarse dirt in patches; the natural leaves over it stripped, and a plainly wild tree (its crown's leaf on
+  its trunk, its logs a tree's own kind, one kind, upright, on soil, nothing on its top but its leaves and nothing built beside it:
+  `#wildTree`; anything else, a wall, a post with anything on it or against it, of stripped logs or on a path or floor, never touched; a
+  lone bare post of a tree's own logs touching a wild crown is block for block a tree, and taken for one; so is a tree grown from a
+  sapling) dying as the barrens' own stand: felled to a stump, its top broken off, or left with a bare branch or two; it recedes as
+  the unrest falls, the grass back, the dead trees still dead).
+  50 stirring: outbreaks by night (two Vestiges of the Corpse, Nascent Soul to Heavenly Being by the unrest; each put down -1, so an
+  outbreak -2; none on Peaceful). 75 groaning: the veils thicker, the qi x0.6, outbreaks by day too. 100 risen: the corpse's own Vestige
+  (Entering Nirvana's might, a boss bar taken off whoever leaves), which never leaves; put down, the unrest falls to 30 (gone any other
+  way, or the unrest set under 100, it may rise again). The rot's ash is kept on record and only that recedes. The outbreak Vestiges wear
+  the Vestige of the Void's body; the risen one's fore-body is its fragment's own bone (client `VestigeRenderer#fragment`: a hand-thing
+  on a hand's realm; its shafts thin and its joints knobbled, wearing the realm's weathered bone, in bone's colours by day and by
+  night), rimmed in its cold teal corpse-light, the void's starry tail trailing from its wrist shaped as the limb it was (a wrist, a
+  forearm, knobs at elbow and shoulder: `#limb`), outlined in the void's violet as its lesser kin are so it holds against the night,
+  fading where one's eye is in it or near (it never fills the view). One no longer on its realm's
+  record (let go while its chunk slept) goes as it stirs. A tremor's crack of corpse-light and its shaken dust fall on the ground.
+- **Commands**: `/astral where` (in a corpse realm: its True Immortal, kind, law, unrest and gate), `/astral corpse <index>`, `/astral
+  visit corpse`, `/astral unrest <value>`. Codex: "Decaying Corpse Realms", "Vestiges of the Corpses".
+- **Captures** (dev): `astral:corpse:<all|kind>` (the bodies in space), `astral:corpseland:<kind|adrift>` (a land: over it, its ground
+  by day, dusk and night, its edge, its cliff and flank from outside the wall, its gate shut and open, a hollow, its rot),
+  `astral:unrest:<kind>` (by day over its rot barrens' edge at unrest 0 to 100, the tremor at 25 seen close, outbreaks at 50 and 75;
+  its night sky at each; its risen Vestige by day and by night).
+
+### Sacred Masters: the corpse realms' Seats (Part G, stage G1: the rules, 2026-11-29)
+
+The rules only; the Master's Hall, the Seat's screen, the keepers' bodies, summons and the powers' looks come in G2 (the vault's
+`Astral/plan-G-sacred-masters.md`). Saved with the corpse realms' unrest (`CorpseUnrest.Data`: one SavedData for both).
+
+- **The Seat** (`RealmSeat`): every realm with a sun has one (none adrift), at its Sacred Mountain (`RealmSeat#place`: the highest
+  ground of the body's knobs, at least 200 blocks in, 300 from the gate, clear of the hollows; found once by seed). One realm, one Seat,
+  one keeper; one Seat a player. The hall's ring: 16 blocks round it, 12 up or down.
+- **NPC keepers** (`SacredMasters`): exactly half the realms with Seats start kept (by seed). One in four a Young Keeper (Sacred Vessel
+  Early), the rest at Sacred Vessel GP, each the Withered, the Two-Faced (its minds take turns, three in-game days each), the Lightless
+  or the Judge; named by an id from the seed. Exile orders: 6 of the realm's people killed on its land, or its unrest driven up 10 by Four
+  Axis fights one struck in (never against its own Vestiges): barred 10 in-game days; the Judge (and the dangerous mind) at 3 and 5, for
+  30. The young and the withered offer their Seats to the first worthy Sacred Vessel who comes in (holding no Seat, not barred, none of
+  its people killed); one leaving on succession is recorded as gone for the Great Void (G2 gives it its journey).
+- **The rite** (`/astral seat take` at an empty Seat, `/astral seat accept` for one offered or handed on; within 4 blocks of the Seat;
+  Sacred Vessel, any stage, any path, by one's own cultivation, never a possessed body's; none while the corpse has risen, and one it
+  rises under before its end comes to nothing): a minute kneeling inside the ring (leave it, the realm or the world, or fall, and it breaks); the
+  corpse resists unless the Seat was handed on: round(unrest / 16) Vestiges (0 to 6) from second 5 to 50, Void Shattering Early at unrest
+  0 to Sacred Vessel GP at 100, each put down -1 unrest, none on Peaceful; then one strike from the lid as hard as a Sacred Vessel GP's
+  blow (1,961; armour counts; "fell to the realm's test"). Passed: the Seat theirs; "<name> has taken the Seat of <realm>" to everyone in
+  the Astral Realm and every keeper; the realm's true name (`RealmSeat#trueName`: two words of our own by seed, none alike) shown on its
+  land, and the realm known by it from then on (messages, Star Sight, `/astral where`). A new term clears the old keeper's settings,
+  orders and counts.
+- **At home** (on its own land): health, blows and spells' harm ×4, mending ×4 (whole in the same time); the health keeps its share
+  of the whole going in and out (`CultivationStats#apply`, which every change of world runs: `RealmSeat#appliedMight`). The shield open,
+  closed (nobody new) or kept to a list (named players, and its sect if wished); exile orders by name till pardoned: the exiled put out into
+  space over the realm (at their spawn if the void can't bear them), and turned away where they meet the shield in space; the keeper,
+  creative and spectators always pass; access isn't harm (no PvP needed). The gate at its dawn, held open or sealed (each realm's gate
+  lines follow its own). The comings and goings of players told to the keeper. Cultivation forbidden to a player there (their gains
+  barred on every path; the place's qi kept for their pool and years). The best spot (once a day, for a day): qi 4.5 within 16 blocks.
+  Offerings at the Seat: 1 unrest for every 729 Low stones' worth (a Supreme stone), taking only the stones it needs to quiet it.
+- **Capacity:** each Four Axis or stronger player coming in is logged once a day; more than four of the day's still inside strain the
+  realm (a tremor for each one inside about every 30 s, its qi halved) till enough leave or are turned away.
+- **Unrest:** -3 a day while its keeper's at home (an NPC keeper always is), +1 with a player keeper away and others in, +2 unkept (all
+  only while a player's on the land). Abandoning a Seat (`/astral seat abandon`, twice within 30 s) or an NPC keeper falling: +40.
+- **The burdens:** at 100 a player keeper is drawn into the corpse: thrown from the Seat (empty; anyone may take it again), qi emptied,
+  three in-game days at half health and harm (an ambient Weakness icon shows it, kept to what's left and taken off at its end; a potion's
+  Weakness is left be), no cultivation lost (away, it waits for their return). While one
+  holds a Seat, every gain toward Entering Nirvana (at Sacred Vessel GP, on the heaven, demon, body and ghost paths) counts half; handed
+  on (`/astral seat handover <player>`, both in the hall; the successor accepts at the Seat, a calm rite), it doesn't.
+- **Commands** (the Seat's screen's stand-ins, G2's to replace): `/astral seat` (the Seat here: keeper, shield, gate, unrest, its
+  place; to its keeper the exiles, list and spot), `seat take|accept|offer`, and a keeper's at home: `seat shield open|closed|list`,
+  `seat list add|remove <player>`, `seat list sect on|off`, `seat gate dawn|open|sealed`, `seat exile|pardon <player>`, `seat
+  forbid|allow <player>`, `seat spot`, `seat handover <player>`, `seat abandon`. Op: `/astral keeper none|npc|me`. `/astral where` names
+  the keeper, the Seat's place, the shield and the gate's rhythm.
+- **Seen:** Star Sight on a corpse realm: its true name once known; "kept by <name>" (a keeper one knows: told of them, offered their
+  Seat, barred by them, a keeper oneself), "kept", or "no keeper"; whether its shield lets one in (barred, closed, only its keeper's list)
+  and out (its gate at dawn, held open or sealed). Its own people call a keeper at home "Sacred Master" (`NpcAddress`).
+- **The Master's Hall** (`MasterHall`, G2a, 2026-11-29): built the first time a player stands within 160 blocks of a realm's Seat place
+  with its ground loaded (once, logged `[DTH-HALL]`, some 25 ms). A level octagonal terrace 14 round at the ground's middle height (cut
+  and built up: cleared 19 up, calcite under it down to the ground), a balustrade, steps down its south side; an 11 by 11 pavilion of
+  pillars and lattice-windowed walls open to the south, a double hipped roof with upturned eave corners and a finial; inside a dais with
+  the **Sacred Seat** (`SacredSeatBlock`, two blocks tall: each half's model inside its own block, as Sodium lights a piece standing out of
+  a block black) and candles; before it the **true-name stele** (`TrueNameSteleBlock`, two tall; the client cuts the realm's true name in
+  gold on its face once known: `TrueNameSteleRenderer`). Kept: candles lit, lanterns at the eaves and two inside, the Seat aglow (light 7);
+  unkept: dark, vines on its corner pillars, moss on its terrace, cobwebs under its roof (only where its own pattern puts them), its look
+  following its keeper within 2 s. Styles (`/astral seat style jade|vermilion|moon|ink`): its own blocks laid again, nothing the keeper put
+  inside touched. Its barrier: only its keeper (and creative) breaks or places blocks, sets fire (flint and steel, fire charges) or pours or
+  scoops with a bucket within 16 of its middle, 4 under its floor to 20 over it. Using the Seat: accepts an offer, takes an empty Seat (the rite), else shows the Seat's state. Kneeling is measured from the Seat
+  block, and the rite's ring round the terrace's middle at its floor; the rite's Vestiges come out of its floor. Capture:
+  `astral:hall:<kind>` (unkept and kept, noon and night: front, quarter, above, inside, stele).
+- **The Seat's screen** (client `SeatScreen`, G2b, 2026-11-29): a player keeper using their own Seat opens it (anyone else's use is as
+  above). The Hall's ink and gold, as the mission board's: the heading, the unrest in number and word, six tabs. **Realm:** the map (the land
+  as painted from space: `CorpseDraw#landPainting`) with every player on it, the nearest 48 cultivators, the corpse's Vestiges (the risen
+  larger), the gate, the hall and the best spot, each named when pointed at; its true name, its keeper and days kept, the unrest, the
+  strain, how many are on its land, the gate's next opening. **Who enters:** the shield's three ways, the sect's toggle, the list and the
+  exiles (with their days) to pick from, a name box with Add to list and Exile, Remove or Pardon. **Gate:** Dawn, Held open, Sealed.
+  **Cultivation:** those forbidden (Allow), a name box with Forbid, The best spot here. **Offerings:** what the stones in hand are worth and
+  how many it would take; Offer. **Hall:** its four styles, Hand the Seat on (a name), Abandon (twice). The map stands in the left column
+  where a tab has no list. Every act goes to the server (C2S `seat_act`) through the commands' own rules and the page comes back (S2C
+  `seat_page`) with the outcome at its foot (kept there through the refreshes, cleared when the screen opens anew); asked for again every
+  2 s while open (answered once a second at most); closed once the Seat isn't theirs. A list longer than its column scrolls with the wheel
+  (a bar beside it); names are cut short with "..." before an exile's days, never the days; buttons and the panes' pieces move down where
+  the words over them wrap further, and the unrest goes up on the heading's line where the tabs leave it no room. Capture:
+  `astral:seat:<kind>` (each tab as a screenshot by the harness client: the recorder closes screens; then Who enters crowded).
+- **NPC keepers in their halls** (`SacredKeepers`, G2c, 2026-11-30): while a hall ticks, its NPC keeper sits cross-legged on the Seat
+  facing south: a cultivator with the record's own id (its name, and never two bodies), its rank, titled **Sacred Master** (new
+  `NpcTitle`s, appended), settled at the Seat, never wandering, journeying or ascending (`CultivatorNpc#decideRogueCourse`: the corpse
+  realms count as a lower realm, and ones past Heavenly Being set off for the rift); its wounds kept on the Seat's record ("KeeperHealth");
+  the Withered's wounds in its look only (held at half health it fled and begged as the wounded do). On its own land ×4 health and harm (`homeMight`, in `CultivatorNpc#refreshStats` and `RealmSeat#harmFactor`), off it
+  ×1. Three **Hall Attendants** (Four Axis, Early to Late by the realm's seed) at their posts: two at the dais's foot, one by the open
+  south side; all at once the first time, then one an in-game day while short; with no NPC keeper left to serve, they leave as rogues a
+  day later. While the corpse's **risen Vestige** is up and loaded, the keeper steps to it (from more than 40 blocks: gone in a flash,
+  there in another; told to the land), fights it, and remembers each player who strikes it meanwhile (+25 regard, once a fight, "Helped"
+  on the record); then steps back to its Seat. A body away from its unloaded hall is let go; the hall gives it back. **Struck:** its
+  attendants answer; the striker is barred (10 days, the Judge's 30) only once the fight is over (no blow for 30 s, or they fell), so a
+  Seat can still be taken by force; its **death** runs `RealmSeat#npcKeeperFell`. A keeper no longer keeping **rises** out of its hall in
+  a trail of light and is gone; one that handed its Seat on journeys on as a record, a leg an in-game day (the Astral Realm, the Jade
+  Firmament's sky, the Void Breach, the Great Void, the Shore), then comes to the **Shore of Nirvana's camp** as itself (`NirvanaCamp`,
+  first whenever there's room). Looks (client `KeeperLookLayer`, synced `CultivatorNpc#keeperLook`: a plain white texture, `keeper_wash.png`, tinted
+  and laid over it, a body a little larger than its robes for the Withered): the Withered
+  radiant gold to anyone below Void Shattering, ashen grey to a Void Shattering+; the Two-Faced's head jade (gracious) or crimson
+  (dangerous). Ops: `/astral keeper summon|departed|withered|two_faced|young|lightless|judge`. Capture: `astral:keeper:<archetype>`.
+- **Summons in soul** (`SeatSummons`, G2c): an NPC keeper summons, from its own land, a Void Shattering+ who comes onto it (once an
+  in-game day), one whose unrest driven up reaches half its exile line (a warning, once a term), a worthy Sacred Vessel by a keeper that
+  offers (the summons is G1's offer; the line in chat where none can be), and once a player breaking through to Sacred Vessel there. Never
+  during a tribulation, a fight (10 s), a rite, or in a clone or projection: it waits up to 10 minutes. The body is left sitting (an
+  `InnerBodyEntity`: a blow or a push snaps the soul back to take it), a moment's dark, the soul stands in the hall before the Seat, takes no
+  harm, strikes and breaks nothing, uses only the Seat; the keeper speaks its words in chat (by its kind and the reason; its thanks first
+  to one who helped it) and its talk opens. Ending the talk, 90 s, leaving the ring, the keeper not there in 10 s, or logging out brings
+  the soul back; accepting the offer at the Seat keeps them there in the flesh.
+- **A keeper's powers at home** (`KeeperPowers`, G2d, 2026-12-01): eight abilities appended (61 of the switches' 64), awakened while one
+  holds a Seat (`PlayerCultivation#isSeatBound`, now sent to the client in S2C `keeper_sky`), each an act used only on one's own realm's
+  land ("Only in your own realm" elsewhere), each on its cooldown. **Step** (10 s): the Seat screen opens on its map in step mode; a place
+  clicked is stepped to (C2S `seat_act` STEP "x z": the first open block over that ground, under the lid; refused past the land's edge).
+  Aimed at the block looked at within 64 blocks, on one's own land: **Quake** (30 s: three rings out to 12 blocks over 1.5 s, each striking
+  for one's blow and tossing those the spells wouldn't spare, players only with PvP on; the corpse-light cracking; cracked stone and tuff
+  under it), **Eruption** (45 s: the ground glowing 2 s, then fire 12 high for 3 s, those within 4 struck twice a second and set burning;
+  magma round the vent), **Meteor shower** (90 s: seven Blazing Meteors' falls, `FireSpells#fallOn`, within 10 blocks over 6 s), **White
+  strike** (60 s: a ring of white light 1.5 s, then a white bolt from the lid, `SpellFx` WHITE_BOLT, striking within 3 blocks as hard as
+  the rite's test ×4 at home; the rite's own test strike now looks so too). The land changed for good only with spellGriefing on, else for
+  60 s; never inside the Master's Hall's barrier. **Weather** (once an in-game day): Clear, Rain, Storm in turn over its own land only
+  (the client lays it over the world's on that land: `KeeperSkyClient`); a storm flashes and thunders now and then. **Lightless night**
+  (once every 7 in-game days, after dusk): no universe through the shield (`CorpseSky`), darkness (vanilla Darkness, no icon) on all on its
+  land but its keeper, till dawn there. **Broadcast** (60 s): chat opens with `/astral seat broadcast `; the words (200 at most) cross the
+  realm's sky in a harmless flash, in the middle of every screen on its land and in chat. **NPC keepers** fight with them at home, once
+  every 4 s: stepping to a foe more than 24 blocks off, else the white strike, the quake, the eruption in turn as each cools, and a meteor
+  shower once a fight on a foe of Entering Nirvana or more, or the risen one; the Lightless forbids the light one night in seven (by its
+  realm's seed) at dusk while anyone's on its land, and broadcasts it. Capture: `astral:powers:<kind>`.
+- **The title, the rite's look, the Codex** (G2e, 2026-12-01): a player holding a Seat has "Sacred Master of <realm>" on a line just under
+  their name tag in the keepers' pale gold (the player plates, `PlayerTitles#Plate#seat`: the realm's name, worded by the client); in the
+  Lists a keeper's row, player or NPC (`RealmSeat#seatRealm`), has a small gold diamond after its name and the line in its tooltip. The
+  rite: a ring of pale-gold light at the hall's ring closing round as an arc as it goes (`RealmSeat#riteArc`), motes rising off the
+  kneeler, chimes at its half and three quarters; the corpse-light cracking where each Vestige comes up; broken, a puff of grey smoke;
+  won, after the white strike, the realm's sky flashing, "<name>" over "takes the Seat of <realm>" on every screen on its land, and a
+  fountain of gold light off the Seat with a bell. Codex: Sacred Masters, Taking a Seat, A Keeper's Powers and Burdens (unlocked with
+  the Astral pages). Capture: `astral:rite:<kind>`.
+- **Not yet (G2):** captures of the summons; Checkpoint G's review gate (G2f).
 
 ## The Netherworld
 
@@ -4606,7 +5143,7 @@ Besides the foundations, two methods of their own:
 
 **Learning one.** First your meridians must be open (a Marrow Cleansing Elixir): a mortal, alive or dead, can't take up or
 cultivate a ghost method (`GhostMethods#refusal`); anyone else can take up any of them. **Method Steles** stand on worn
-plinths across the Netherworld, one in about every 24 chunks, each carved at a foundation's realm: the fire's most often,
+plinths across the Netherworld, one in about every 96 chunks (24 before 2026-11-23), each carved at a foundation's realm: the fire's most often,
 then the steps', the Marrow Art's, and now and then the Ghost Core Canon's (weights 300 / 200 / 150 / 10, of 660); on the
 **Nine Nether Peaks** the deeper foundations' too (the fire 300, the steps 200, the Marrow Art 200, the Ghost Core Canon 40,
 the Nine Nether Soul Sutra 20, Yama's Judgement Scripture 8, the Six Paths Reincarnation Canon 3, of 771;
@@ -5274,6 +5811,16 @@ alarm and every pass of it you carry crumbles. Code: `SectPassItem`, `Formation#
 A barrier is raised, mended and watched over only while its land ticks (a player near enough, or the land held for a
 moment: `NpcLedger`). Land that is merely loaded is left alone, so it can unload: reading its blocks every tick used to
 hold it loaded for good, freezing the cultivators in it.
+
+**Gaps nobody broke close for nothing** (the user, 2026-11-22: "why is there no physical barrier when im trying to enter this
+sect? it just teleports me out"). A sect founded before anyone came near it (`SectSites` wakes only the land two chunks round
+its core) raised its barrier over that land alone, and from its second round on every block the barrier set was billed as a
+mending, 5 qi each: the walls of every sect in a new world stood mostly open for many minutes, and the weaker who walked in were
+only set out again. Now only a block someone broke (by hand, or taken by a spell's wound) costs the core 5 qi to put back; any
+other gap in the shell (land loaded after it rose, leaves rotted away, ground dug out of it) is closed for nothing. And each time
+a barrier's land starts ticking again it goes once round its whole shell at its raising pace (about 2 seconds, against the slow
+round's 10), so its walls are shut almost as soon as anyone comes near. Code: `Formation#breached`, `Formations#build`,
+`#onBroken`, `#yields`, `#tick`; test `BarrierPassGameTests#aBarrierClosesAGapNobodyBrokeForNothing`.
 
 - **Power.** The core holds a battery of 2,000 qi. The barrier costs `0.5 + radius² / 80` qi per second (1.3 at radius 8,
   13 at 32, 52 at 64); each **Qi Vein** joined to the core gathers 8 qi per second. A raised barrier stays up while the
@@ -6193,6 +6740,11 @@ From the user's play at Heavenly Lord:
     palace's first stair two: no walker could climb in. Land generated now is drawn up to the paving, as the Immortal Realm's capital
     already had it. In a Holy Land founded before, the Patriarch lays the missing steps before the four meditation halls' doors as it
     does the palace's (`HolyLandPlan#mendPalaceSteps`).
+    In the Overworld and on the new planets the land is also **banked** under each sect and den building (`SectBeard#bank`, the user's
+    word of 2026-11-28 for the Overworld: "Overworld sects should get the same ground banking fix"): vanilla's shaping fades with depth,
+    so a building standing eight or so blocks over its land stood on a shelf over a hollow; now the land rises in a 45° slope from each
+    side up to its paving, down to 16 blocks under it, kept 3 blocks off a lower building's walls. Only land made from now on: a sect
+    already generated keeps its ground. The other realms' sects (the Upper Realm's, the Great Void's, the Immortal Realm's) as before.
     The same drop let the side courts' pools spill: in a Holy Land generated before, some 400 blocks of water flood its courts and stand
     on the footpaths beside them; one generated now keeps its water in its pools.
   - **No lake is dug on a sect's grounds** (water or lava; `SectClearingMixin`, as trees and springs already were not): dug before the
@@ -6610,6 +7162,18 @@ highest settings). Iris is never required: everything below is looked up by name
   Iris), so it is lit as the Nether, by the fog's dark teal.
 - **The Upper Realm** keeps the pack's sky (its sun, clouds, shadows and day), which a pack paints from the sky's colour alone;
   while a pack is on, that colour is turned toward the jade the realm's own sky shows (`compat/ShaderPacks#skyColour`).
+- **A tribulation's storm and bolts** look as they do without a pack (2026-11-22).
+  - **What went wrong.** The pack drew the storm through its glowing-eyes program, which Iris blends added onto whatever is behind
+    it, so the dark cells came out as pale, see-through boxes against a bright sky. It took a bolt for no lightning of its own and
+    drew it as a faint pane before its clouds and water: the water and clouds behind a bolt were cut away, and the bolt cast a long
+    shadow on the ground.
+  - **How they're drawn now.** While a pack is on, the storm's and the bolts' renderers only note what they would draw, and nothing
+    in the pack's shadow pass, so neither casts a shadow. At the end of the world's drawing they're drawn with the game's own shaders
+    into a layer of their own that holds the world's depth (hills, trees, water in front and the hand still hide them), and laid over
+    the pack's finished frame (`TribulationLayer`, core shader `tribulation_layer`).
+  - **The overcast.** Near a storm, the open sky (with the pack's own sunlit clouds and the sun's glare) is pulled 70% of the way to
+    the grey the sky has without a pack. The ground keeps the pack's light.
+  - **What the pack doesn't touch.** Its own fog, bloom and grading don't reach the storm and the bolts.
 - **A ghost's own hand** in first person is drawn as a flat cyan glow (the pack discards the soul shader's draw in its hand
   pass); ghosts and souls in the world are drawn as ever.
 - Planet surfaces in the Astral Realm keep the pack's own sky, day and night.
@@ -6765,7 +7329,8 @@ immediately upon using the arts manual)".
 - **Art Manuals** (the item that was the Technique Manual): a heaven scripture, a ghost foundation or art, or one art. A scripture's or a
   foundation's teaches it whole at once, every art with it, **each wielded once its path reaches the stage it stands at** (the heaven
   path's realm for a scripture's, the ghost path's for a foundation's: the Methods tab says where each opens; "New arts to wield" in the
-  chat as they do). A scripture keeps its element's passive and quickens Qi Circulation where its element runs thick.
+  chat as they do). A scripture keeps its element's passive (for roots of its element: since 2026-11-23 it no longer quickens Qi
+  Circulation, the roots set the pace: Roots govern the elements).
 - **No layers but the Laws'.** A scripture or foundation known is understood as far as its path stands, at once (`HeavenState#layer`,
   `NetherworldState#layer`): nothing settles, nothing to meditate in, and a fall leaves it as far as the stage fallen to. The Methods tab
   shows each one's arts (all of them, or how many and the next with its stage) instead of layers and bars; the ghost foundations have no
@@ -6962,9 +7527,9 @@ registers them (`DevToolsGameTests` checks the command is there exactly when the
 ## Breakthrough cinematics (step B1, the grey box, 2026-11-21)
 
 A survived tribulation into a realm's first stage, by any path, plays that realm's cinematic once the rank-up is saved: after the last
-strike, so nothing of it ever plays during the strikes. Only Heavenly Being has one so far. **Until step B2 makes it look right, it plays
-only in a game started with `-Ddth.dev=true`**: everyone else keeps the old burst of sounds and particles. The chat line and the
-milestones are the same either way.
+strike, so nothing of it ever plays during the strikes. Only Heavenly Being has one so far. **It plays in every game since the end of
+step B2 (2026-11-22)**; before, only in a game started with `-Ddth.dev=true`, everyone else keeping the old burst of sounds and
+particles (as the realms without a film still do). The chat line and the milestones are the same either way.
 
 - **The player's own screen:** the camera blends from their own view (wherever they were looking, first or third person) into the
   film's 25 shots and back out to the view they had (third person is forced in between, and their own setting comes back after), black
@@ -6979,18 +7544,24 @@ milestones are the same either way.
   nothing that can be warded off (the void and `/kill` still can). They act on nothing either: their keys and mouse are taken (Sneak
   to skip, chat and commands, the player list, screenshots and Esc stay), and the server refuses their blows, uses and block breaks
   and drops the mod's acts they send (casts, abilities, strikes, a breakthrough, orders to puppets), whatever their client does. At
-  the blast (tick 528) hostile mobs within 12 blocks are thrown back, unharmed. No block is ever touched.
-- **It ends** when its length is up (the server's own clock: 790 ticks and two to spare, so the player's own screen has finished
-  handing back first), on a skip (hold Sneak for a second; a ring fills), if the
+  the blast (film tick 528: the world's 792) hostile mobs within 12 blocks are thrown back, unharmed. No block is ever touched.
+- **The pace (the user, 2026-11-21):** every film plays 1.5 times slower than it is written (`CinematicTimes.PACE`). Every tick in the
+  films and in `CinematicTimes` is a film tick, and each lasts 1.5 of the world's: the hero's 790 film ticks last 1,185 (59¼ seconds),
+  and the short version's 240 will last 360 (18 seconds). The camera, the shapes, the HUD and the hand-back all run on the film's clock
+  (`CinematicClient.Playing#elapsed`); the tribulation's strikes before it, and holding Sneak to skip, keep the world's.
+- **It ends** when its length is up (the server's own clock: 1,185 world ticks, the film's 790 at the pace, and two to spare, so the
+  player's own screen has finished handing back first), on a skip (hold Sneak for a second; a ring fills), if the
   player leaves the game or the world they sat in, or dies, or on any error on their client; every end puts the camera, the HUD and the
-  controls back.
+  controls back. **Since step B3** the server also waits for the player's client to say its film ran out and handed back
+  (`CINEMATIC_DONE`), so a client a little behind the server is never cut off mid-hand-back. It waits at most two seconds more
+  (`Cinematics.END_CAP`), and never lets go before the film's length.
 - **Seen once:** each player's record keeps which realms they have seen by which path (`CinematicsSeen`, so a new life sees them anew).
-  Later breakthroughs into the same realm will get the short version, once step B4 makes it; until then it is always the full one.
+  Later breakthroughs into the same realm get the short version (made in step B4: "The short version" below).
 - **Settings:** `config/defying-the-heavens-client.json`: `cinematics` (`full`, `short`, `off`; sent to the server as you join),
   `shake` (percent), `flashes` (`full`, or `reduced`: a warm glow in place of the white-out) and `reduceMotion` (no whips, no roll).
 - **The films are data:** `assets/defying-the-heavens/breakthroughs/<realm>.json`, laid over `_skeleton.json`: the shots (keyframed
   places and look targets, or an orbit, in the frame of where the player sat and faced, eased), the shapes, the screen overlays, the
-  FOV, the shake and the title, at whole ticks. F3+T reloads them. A mistake is logged (`[DTH-CINEMATIC]`, with the file and the
+  FOV, the shake and the title, at whole film ticks (see the pace). F3+T reloads them. A mistake is logged (`[DTH-CINEMATIC]`, with the file and the
   place) and that film left out: its breakthrough then hands straight back. Each is checked against the server's `CinematicTimes`
   (its length, blast and white-out), its shots for gaps, its shapes and overlays for what the HUD and the renderer read. Anything of
   a film that fails as it plays (its camera, shapes or HUD) ends it on that client and puts everything back.
@@ -7003,7 +7574,8 @@ milestones are the same either way.
 
 `/vfxcapture breakthrough:hb views=player,observer` records the tribulation and then the cinematic to its hand-back, every view with
 the same seed; the sheets are cut by its acts, each of its shots is a beat (named as the client played it), and the reference's curve is
-lined up on its white-out.
+lined up on its white-out. Acts and beats are written down in the world's ticks (the film's times the pace, with `"pace"` beside them),
+and the checker stretches the reference's curve by the pace so the two still line up.
 
 Code: `Cinematics`, `CinematicTimes`, `ModPackets#unlessHeld`; client `cinematic/CinematicClient`, `CinematicCamera`, `CinematicHud`,
 `GreyBox`, `Sequence`, `Ease`, `CinematicSettings`, `mixin/CinematicCameraMixin` (the camera), `mixin/CinematicMouseMixin` (the
@@ -7013,7 +7585,8 @@ mouse), and the existing `GameRendererMixin` (roll, FOV), `GuiMixin` (the HUD), 
 ### The hero's art, Acts 1 to 3 (step B2a, 2026-11-21)
 
 The hero's first 330 ticks are drawn for real; from tick 330 on it is still the grey box until step B2's second half (the film says
-so: `"placeholderFrom": 330`). Still only with `-Ddth.dev=true`.
+so: `"placeholderFrom": 330`; step B2b drew the rest). The ticks in this section are film ticks: at the pace, the 330 last 495 of the
+world's (about 25 seconds).
 
 - **Darkness first:** a dark storm deck closes over the sky in the first four ticks (two cloud layers drifting apart, as wide as the
   eye reaches; vanilla's own white clouds are left out while it's there), and the breakthrough player's world is graded down with it:
@@ -7043,9 +7616,8 @@ so: `"placeholderFrom": 330`). Still only with `-Ddth.dev=true`.
 - **Render distance:** the deck shrinks to what the camera draws (four times the render distance); at two or three chunks the pillar's
   top, at the clouds 128 blocks up, is past it and cut off.
 - **Never a stall or a crash:** the textures, the layer and the post chain are made ready over the first ticks in a world (and again
-  after F3+T), so the first film seen never waits on them; they are let go on leaving the world. While the films are a development
-  feature, only a development game makes them ready. Anything in the drawing that fails ends every film, puts the frame and the render
-  state back and is logged; the game plays on.
+  after F3+T), so the first film seen never waits on them; they are let go on leaving the world. Anything in the drawing that fails
+  ends every film, puts the frame and the render state back and is logged; the game plays on.
 
 How it's drawn (client `fx/`, the toolkit the later realms and meditation reuse): `Fx` (sprites, streaks, ribbons facing the camera or
 lying on a plane, rings, squares and walls laid over the ground's heights, beams; one core shader, `fx`, in three modes: light, light
@@ -7053,6 +7625,418 @@ through a heat ramp that runs its cores white, and cover), `FxLayer` (the layer:
 `FxPost` (the frame: grade, bloom from the layer alone, vignette, radial blur; programs `dth_fx_down`, `dth_fx_blur`,
 `dth_cine_composite`, `dth_cine_radial`), `FxTextures` (mipmapped), `HeightField`; the hero's elements in `cinematic/HeroFx`;
 `mixin/CinematicCloudsMixin`. The textures (`textures/fx`) are generated by `java tools/fx-tex/FxTex.java <out>`.
+
+### The hero's art, Acts 4 to 7 (step B2b, 2026-11-22)
+
+The rest of the film drawn for real (`cinematic/HeroFxLate`); nothing of the grey box is drawn in it any more (`GreyBox` keeps its shapes
+for films not built yet). Ticks are film ticks (the pace: each lasts 1.5 of the world's).
+
+- **The soul sea (330-450):**
+  - Where the pillar meets the storm, a crimson and plum vortex turns round a pink-white core. Eight golden tendrils arc from it down
+    to the ground about 12 blocks round the player, waving, lighting the ground where they land, and a thin red thread runs from the
+    player's head to the core.
+  - The soul is born in a white-hot star at the head: small and violet, sitting there in red flame wisps. It climbs into the pillar,
+    grows to life size, and golden fire takes it. It burns to gold: **the player's own model and skin as light** (their skin's
+    brightness through the heat ramp: the `fx` shader's fourth mode, `Fx#beginSkin`), runes flowing inside it, red-gold streaks
+    rising behind it, embers. Its eyes are shut. (Its mane of light, streaming up from the head, was taken off at the user's word on
+    2026-11-22.)
+- **Ignition (450-590):**
+  - It collapses into a white-hot orb with a rainbow rim, which bursts into split-colour rays and rainbow streaks, then a ring of white.
+  - The orb rises into the vortex as a star of eight rays with a long level flare, growing and lighting the land, its rays turning
+    restlessly; everything is drawn in toward it.
+  - **The blast (528):** the star bursts in whipping tendrils with a pink-violet fringe. A ring races out over the land to 80 blocks,
+    a wall of dust behind it, and a wall of fire sweeps outward lighting the ground ahead. The storm deck is blown open into a ring of
+    cloud round a hole of clear sky, its rim lit gold. Then the white-out, and the torn-up blocks hang in the air round the player (in the
+    aftermath's shot, more of them hung in its own view, for the film's own camera), gold-lit and then grey as the world's colour
+    drains to near grey (the grade). The soul, reformed and standing, stays vivid.
+- **Awakening (590-650):** the aftermath's slow drift runs on to 600. Then the soul stands above the body as the camera pushes slowly
+  in, and runes gather on its chest into the **sign of the obsession the player named** (Longevity: an endless loop; Fortune: a gem;
+  Merit: a balance; Enlightenment: an eye opening in a sun; none: a plain seal), drawn shapes, not writing. Its gold cools to the
+  soul's violet, and its shut eyes open, glowing violet. The start packet carries the obsession, so watchers see the right sign too.
+  (B2b had an extreme close-up of the eye opening here, shot 17, cut at the user's word after watching the film on 2026-11-22.)
+- **Return and renewal (650-790):** the soul sinks into the head in a soft swell of light; a violet aura bursts outward in crackling
+  rings; a violet-white pillar rises from the crown of the head into a sky of swirling violet, pink and blue where the vortex was,
+  sparks drifting down it, and a low shot at its foot (20b) shows the player lit violet under it; a
+  ring of golden fire sweeps out across the land under a still-dark sky (a band of flame with a low wall of it, the land just passed
+  glowing warm, petals and leaves lifting), crossing the field near the player before it dashes to the horizon, the colour flooding
+  back behind it; then the ring of cloud and the dark sky clear in two ticks. Last, the hero shot, lit violet: a violet aura flowing
+  round the seated player, and the title, the grade easing back to the player's own as it hands back.
+- **The world's grade after the blast:** drained to near grey and kept dark (the soul's light the brightest thing in it) until the
+  renewal floods the colour back.
+- **Smoother at low frame rates:** the film's camera, effects and HUD read one clock (`CinematicClient.Playing#shown`): it runs on
+  evenly by the frames' real time, pulled toward the world's each frame and never back, so a 30 fps client no longer sees it step a
+  tick back and on. When the server stalls, it holds until the ticks come, then catches up over a few frames (at once, forward, only
+  after a freeze of over 40 film ticks). The capture tool records it in each frame's row (`filmClock`), and the checker fails a run in
+  which it goes back.
+- **Clear of the senses:** while one's own film plays, Qi Sense's grey and marks, the Consciousness Domain's sphere, lattice and
+  outlines and the Ghost Eye's sight are not drawn over it (the abilities stay on; their marks come back with the camera).
+  `/vfxcapture ... senses` records a run with both switched on.
+- **The Particles setting** thins B2b's swarms as it does B2a's (half at Decreased, a quarter at Minimal).
+- **Watchers aren't washed:** for a watcher, the blast's wall of fire and the renewal's ring are drawn at half, and fade out from 12
+  blocks off them as they pass through.
+- **Close-ups keep their colour:** a close-up filled by the soul's body halves the frame's bloom, the eye's close-up holds it to a
+  quarter (`FxPost#bloomAtMost`): a big body of light would otherwise bloom to twice its brightness and wash out to cream.
+- **Flashes: Reduced** halves the white-hot orb, the prism's second flash, the star the soul is born in and the blast's burst.
+- **For everyone:** with B2b the dev flag's gate came off (the user's word, 2026-11-21: "After B2b"). Every game plays the Heavenly
+  Being film, and every client makes the textures, layer and post chain ready on joining. `/breakthroughfx` and `/vfxcapture` stay
+  dev-flag tools. The Codex has a page for it (The Way of Cultivation: Breakthrough Films, after Tribulations, opened at Nascent
+  Soul): the skip, what watchers see, and the settings file.
+
+### Its sound (step B3, 2026-11-22)
+
+**The soundtrack.** The film has its own score: the "dark epic" the user chose from the versions made for it on 2026-11-22.
+- Its character: 59¼ seconds, B-flat minor to the end at 133 beats a minute, steady and never silent, with a driving pulse and deep
+  drums and booms.
+- How it was made: composed for the mod and rendered with the GeneralUser GS soundfont, which is free for any use. It is the mod's own.
+- How it plays: in three pieces, `assets/defying-the-heavens/sounds/cinematic/heavenly_being_1..3.ogg` (streamed, in the mod's
+  `sounds.json`). Each starts on the film's clock at a big hit: the start, the pillar (film tick 240) and the blast (528). So a stutter
+  can never carry the music more than one piece out of step with the picture.
+- **Volume:** it plays at the player's **Music** volume, so the Music slider sets it and turns it off.
+  - The film keeps vanilla's music silent by stopping the Music channel every tick. So the score itself plays on the Master channel,
+    scaled by the Music volume.
+- **Who hears it:** only the player's own film; watchers never hear it.
+
+**Under it, the effects that suit a score.** These are vanilla sounds, pitched:
+- whooshes as the threads gather, and the cracking ground;
+- the pillar's boom;
+- the blast's sonic boom, explosion and thunder;
+- the white-out's fire.
+
+The vanilla tones that would clash with the music (the beacon's hum and strike, the power select) are kept for watchers only, as are
+the violet pillar's. **A watcher** hears the pillar, the blast and the violet pillar from where they happen, fading out within about 80
+blocks. Skipping, ending, leaving the world or a failure silences everything at once.
+- **A watcher's fall-off is worked out each tick** (a straight line to nothing at 80 blocks), not left to the sound engine. The engine
+  fixes a sound's reach from its loudness as it starts, so a cue easing in from nothing (the beacon's hum over the pillar's top) carried
+  only 16 blocks. B3's review gate found it, round 1.
+- **The pillar's hum is heard down the pillar's whole length.** It sounds from the pillar's top, from above, but its fall-off is
+  measured to the nearest point of the pillar between its foot and its top. Measured from the top (the cloud height, some 130 blocks
+  over a watcher on the ground), nobody heard it. B3's review gate found it, round 2. About 0.7 of each watcher's cue reaches someone
+  24 blocks off.
+- **A watcher's cue isn't begun while it would reach them as nothing** (past 80 blocks): silent, it would still put a subtitle on
+  their screen. A loop begins once they come within reach.
+- **A single sound begun more than 4 film ticks late is left out.** That covers someone who came into sight mid-film, or a stall.
+  Heard from its start out of its moment, it would be wrong. Loops begin whenever.
+- **A piece of music the sound engine drops is begun again once, easing in** (`CinematicTimes#musicBegunAgain`). F3+T reloads the
+  engine and stops every sound. The engine can't start a piece part-way, so it plays from its start until the next piece takes over on
+  its hit. Before, the film stayed silent until the next piece. Only:
+  - a piece the engine was seen to hold, and holds no more. With the volume at nothing the engine keeps no sound, and that is no drop:
+    on the muted test clients of B3's round 2 every piece was begun again on its second tick;
+  - while more than 40 film ticks of its cue remain, or a quarter of a short version's cut cue where that is less
+    (`CinematicTimes#musicAgainLeft`; B4's gate, round 1: 40 left the short's 66-tick second piece under two seconds in which it could
+    be begun again, less than a reload takes);
+  - while its own length hasn't played by the real clock. Each piece fills its cue, so a film running behind (a slow server) never
+    takes a piece's own end for a drop.
+
+**The cue sheet** is the film's `"sounds"`, in film ticks: `sound`, `from`, `to`, `volume`, `pitch`, `fadeIn`, `fadeOut`, `follows`
+(player, soul, star or top), `loop`, `outside` (watchers hear it too), `own` (false: watchers only) and `music` (the score: at the
+Music volume, own film only).
+- A sound is either a game sound event or one of the mod's own in its `sounds.json`.
+- The 8 ticks before the blast stay free of effects. The music plays through them: the user wants the score to calm, never to stop.
+
+Code: client `cinematic/CinematicSound`, `Sequence#sounds`.
+
+### The tribulation's storm (step B3, 2026-11-22)
+
+**Its look.** Every tribulation's storm now has the film's rolling-cloud look (the user's word: "i like the rolling clouds rather than
+the blocky ones we had before ... make them the new tribulation clouds"):
+- two layers of dark cloud rolling past each other;
+- billows: the underside's lumps hanging low, and a wall of them at the rim, low and high, the rings turning opposite ways, each
+  breathing.
+
+So it reads as a dark mass from below, from the side and from afar.
+- **Kept from the old storm:** its size by realm, a lifespan tribulation's growth, the Netherworld's dark teal, and gathering from its
+  middle out as it forms.
+- **Lightning** lights its underside a soft blue-white (cyan in the Netherworld).
+- **Drawn into the effects' layer,** so it is the same with a shader pack or without. The old blocky storm is only its stand-in if that
+  layer can't be drawn.
+- **The layer finds the storms itself:** every storm entity of the level near enough and in view by its whole bounds. It no longer
+  waits for the world to draw the storm's entity, because vanilla draws an entity only once its own chunk section is built on that
+  client. A storm stands some fifty blocks over its cultivator, out of the view of a watcher looking level at them, so with no shader
+  pack a watcher never saw it. Sodium, under a pack, has no such rule. B3's review gate found it, round 1.
+
+**Carried into the film.** A survived tribulation's storm is let go to clear, not taken away at once:
+- **With a breakthrough film to follow:** it holds 90 ticks into the film's stillness, then thins away over 150. It is gone 12 seconds
+  in, well before the pillar. Meanwhile the film's own storm forms above it (film ticks 8 to 70, instead of closing over the sky in
+  four), so the one storm carries over.
+- **With the short version to follow** (step B4): it holds 15 ticks and thins away over 45, gone 3 seconds in, before the short's
+  pillar at 6 (B4's gate, round 1: held as for the full film, it lingered through the whole short, still thinning at its blast).
+- **Without a film:** it thins away in two seconds.
+
+Code: `TribulationCloud#clear`, `#presence`, `TribulationManager.Trial#releaseCloud`, `Cinematics#filmFor`; client
+`TribulationStorm`, `cinematic/HeroFx#stormDeck`. Test: `TribulationCloudGameTests#aLetGoStormHoldsThinsAndIsGone`.
+
+### Breaking through to the sky (step B3, 2026-11-22)
+
+**Under a roof or in a cave, the pillar carves its way out** (the user's word: "allow the breakthrough to break actual blocks, this
+way, when under a roof or in a cave, the pillar goes up to the sky and breaks through actual blocks to get to it"):
+- **Planned as the film begins.** The server looks over the player's head, from two blocks above their feet up to the surface. If
+  there is something there to break and the middle can reach the sky, it plans a round shaft five blocks across (21 columns).
+- **Carved as the pillar strikes** (film tick 240, 18 seconds in; the short film's 80). It goes from the bottom up, 12 layers a tick,
+  so a shaft 120 blocks tall opens in half a second.
+  - The blocks drop nothing and leave only their dust.
+  - No neighbour is stirred, so no sand falls and no water is let loose.
+  - Once begun, it is carved whole however the film ends, so a skip in the moment it opens in never leaves it half-open.
+- **The film plays as under open sky.** Every client is told the shaft's top as the film begins, and the film's sky sits at least 24
+  blocks above it. Until the shaft opens, the rock hides the sky's effects, and the camera already pulls in out of rock.
+- **The strike is filmed from under the roof.** From a little before it (film tick 234) to the end of its shot (270), the camera stands
+  under the roof in front of the player and tilts up from them to the roof over them, as the pillar goes up through it. Shots made for
+  open ground showed the shaft only from inside it. B3's review gate found this, round 1. Code: `CinematicCamera#roofStrike`; the
+  client reads the roof's height as the film begins (`CinematicClient.Probe#roof`).
+- **Its ground is the floor.** The film's ground effects lie on the floor the player sits on: the pillar's foot and its light, the
+  rings, the cracks, and the torn-up blocks. Before, under a roof or in a cave, they lay on the roof's top or inside the rock, because
+  the ground's heights (`fx/HeightField`) took the highest solid block within 8 blocks. Now each column follows rising ground (a slope,
+  a wall) up from the player's height, but never takes what stands over open air.
+
+**What it spares.** It goes by the mod's carve rule for what takes the land by a rule of its own (`HeavenSpells#couldCarve` to plan,
+`#carvableAnyway` to take). It is gentler still, since a breakthrough is no blow aimed at anyone. It never breaks:
+- what is unbreakable or harder than obsidian, or a spell's own block;
+- ground a barrier shelters from the player, guarded ground (the Ghost Gate, a secret realm's walls, a sealed treasury), or what they
+  couldn't dig by hand (Adventure mode, the server's spawn protection);
+- a sect's grounds other than the player's own, so it is never trespass;
+- a liquid, or a block a liquid touches from above or a side, so nothing floods.
+
+Chests and every other block entity, and a barrier's cells, are left standing and the light passes them. Nothing is lost, and no
+barrier is battered as an aimed spell would batter it.
+
+If the middle can't reach the sky (bedrock, water or protected ground over it), or there is nothing over the player to break, nothing
+is carved and the pillar strikes the ceiling as before. Only a roof within 48 blocks over their head counts: an island floating higher
+(the Upper Realm's) is the sky's, never bored through. **The gamerule `breakthroughCarves`** (on by default) turns it off. The Codex's
+Breakthrough Films page says so. Under a roof with no shaft, the server's log says why ("under a roof, no shaft: the middle stops under
+..." and what stops it: a liquid, a sect's grounds, a barrier's shelter, guarded ground, and so on).
+
+Code: `BreakthroughShaft`, `Cinematics#start`, `#tick`, `#end`, `#sendStart`, `#shaftOver`, `CinematicTimes.Times#pillar`,
+`ModGameRules#BREAKTHROUGH_CARVES`; client `cinematic/CinematicClient.Probe#of`, `fx/HeightField#of`. Tests:
+`CinematicsGameTests#underARoofThePillarCarvesAShaftToTheSky`, `#aShaftBegunIsCarvedWholeWhenItsFilmEnds`. The capture tool's
+`roof` option builds a roof of stone over the subject for it (`/vfxcapture breakthrough:hb roof`; `roof=deep`, 40 thick, for a deep
+shaft's cost). The server's log gives the time it took to plan a shaft and to carve it.
+
+### Where it plays (step B3, 2026-11-22)
+
+As the film begins, each client reads where it plays (`CinematicClient.Probe`): which realm, and whether the player sits in water.
+- **Over water:** the ground neither cracks nor throws up dust; the water answers instead.
+  - While the qi gathers, ripples run out from the player, one every 18 film ticks.
+  - At the pillar's strike and again at the blast, three rings race out across the water, to about 40 and 90 blocks.
+  - Spray is thrown up round the pillar's foot and falls back, under a mist.
+  - The rings are foam covering the water, so they read by day, with the light's gold along each crest.
+- **The Netherworld:** the ghost path's palette. Every light the film draws turns from gold, orange and fire to yin cyan and teal, and
+  its white-hot cores turn a cold white. The storm's charcoal takes the Netherworld's teal, and the grade's warm moment at the strike
+  turns cold. The soul's violet and the nebula's blue are kept. (`Fx.cold`, the effects shader's `FxCold`.)
+- **The Upper Realm:** under its jade sky, the storm (the deck, and its ring of cloud after the blast) takes a jade cast.
+- **Space, the Astral Realm's airless worlds, the Great Void and the breach up to it:** there are no clouds, so there's no storm deck,
+  no ring of cloud after the blast, no fire spreading on a cloud base and no veins across it. The pillar runs 180 blocks up instead of to
+  the clouds, its light thinning away to nothing as it rises, into the stars. The grade leaves that sky as it is: the world about the
+  player darkens as everywhere, but never the stars.
+- **The camera never stands in water:** a shot that would (shot 9, low at the feet of one sitting in a lake) rises to just over the
+  surface. Before, it filmed the dark inside the water.
+
+**A shot that would stand in rock** picks another angle (the brief §6.7: "pick the ones with a clear line of sight"). As the film begins,
+each shot is tried at its start, middle and end. One that sees what it looks at keeps its own angle, so in the open nothing changes. One
+standing in rock or behind it is turned round its subject 45 degrees at a time, nearest first, to the angle that sees it most. Where
+none sees it better (deep in a cave), it keeps its own and the camera is pulled in out of the rock as before. Shot 16's hanging blocks
+turn with that shot.
+
+Code: client `cinematic/CinematicClient.Place`, `.Probe`, `HeroFx#here`, `#water`, `#storm`, `#pillar`, `cinematic/CinematicCamera#turnOf`,
+`fx/Fx.cold` and `fx.fsh`'s `palette`. The capture tool stages a run in each place: `/vfxcapture ... place=water|netherworld|upper|space`
+(a pool where the subject stands, or a floor in that world, with every living body's yin held in the Netherworld), and `frontwall`
+builds a wall 5 blocks before the subject, a cliff they sit facing, so the film's shots (all made from in front of them) must turn.
+Each turn is logged: "shot ... stood in rock".
+
+### The soul's eyes, from the player's skin (step B3, 2026-11-22)
+
+The golden soul's eyes (shut as it forms, opening at film tick 630, and the light that shines from them) now sit where the player's own
+skin has its eyes (the brief §6.3: "Find the eyes from the player's skin ... If you can't, use the standard spots"). Until B3 every soul
+had them at the standard spots, a classic skin's irises.
+- **Found once a film**, the first time the soul is drawn: each client reads the player's skin back from the texture the game draws it
+  with (a high-resolution skin is read at the classic 64 by 64), and reads it again only if the skin changes (a downloaded skin arriving
+  after the default one).
+- **How:** the face's skin colour is the middle of its rows 4 to 6 (the forehead may be all hair). An eye is a pixel in rows 3 to 5
+  darker or more saturated than that skin, the more so with an eye's white beside it (lighter than the skin and nearly grey, so light
+  hair is no white). The eyes are the pair that stands out most, mirrored on one row, never in the two middle columns (a nose, a mouth);
+  for a face drawn looking aside, the pixel that stands out most in each half.
+- **The standard spots** (columns 2 and 5 of row 4) when nothing stands out enough (a face with no eyes drawn, or only one), or the skin
+  can't be read. The log says what was found: "the soul's eyes, from the skin ...".
+- **Checked** on the game's nine default faces (Steve, Alex, Ari, Efe, Kai, Makena, Noor, Sunny, Zuri): all found, at the standard
+  spots, which is where all nine have them. A first try took Steve's whites and Sunny's cheeks for eyes. Checked too on faces drawn
+  otherwise: eyes set wide and high, looking aside, under dark brows, under a light fringe, with no whites. **One it can't tell:** eyes
+  drawn with no whites under brows as dark as them are taken a row high, at the brows.
+
+Code: `SkinEyes` (the search, pure), client `cinematic/HeroFxLate#eyes`, `#readEyes`. Test: `SkinEyesGameTests` (a classic face, set
+wide and high, looking aside, under dark brows, under a light fringe, no eyes, one eye, no skin).
+
+### Its settings, in the Hall (step B3, 2026-11-22)
+
+**The Hall's Settings tab** is the last of its tabs, over the Codex at the column's foot. The user chose the place: "In the hall."
+It holds the films' settings (`CinematicSettings`), one row each, with its choices at the right and a line under it saying what it does:
+- **Breakthrough films:** Full or Off. Short is shown faded, with the tip "The short films are still to come", until the short films
+  are made (`Cinematics.SHORT_READY`, step B4).
+- **Camera shake:** a slider from 0 to 100% in steps of 5. Drag it, click along it, or turn the mouse wheel over it.
+- **Flashes:** Full or Reduced (the white-out a warm glow).
+- **Reduce motion:** Off or On (no whips, no roll).
+
+Each choice takes hold at once: it is written to `config/defying-the-heavens-client.json` (named at the panel's foot), and a change of
+the films' setting is sent to the server, which picks the version to play from it (`CinematicClient#sendPref`). The file is still read
+as the game starts, so a hand edit holds too. The Codex's Breakthrough Films page now points to the tab.
+
+Code: client `CultivationScreen#renderSettings` (its `Tab.SETTINGS`), `cinematic/CinematicSettings#changed`. Checked in game with the
+screens harness (bug sweep 10's, a copy given a `[DTH-SETTINGS]` hook):
+- each choice was clicked as the mouse would, and the slider at 40%;
+- after each, what the client held, the file and the server's record of the films' setting all agreed (Off, then Full again);
+- shots were taken of the tab, of its Short tip, and of the Codex page.
+
+**Since step B4** the Short choice is open (the short films are made): Full plays the whole film the first time and the short one after,
+Short always the short one, Off neither (a stage flourish still shows).
+
+### The short version (step B4, 2026-11-23)
+
+A breakthrough into Heavenly Being plays the whole film the first time by a path. After that (the realm reached again after falling
+back), or always for a player who set Breakthrough films to Short, it plays **the short version: 240 film ticks, 18 seconds** at the
+pace (`Cinematics#versionFor`, `SHORT_READY`).
+
+**It is a cut of the full film,** so every moment of it looks exactly as the full film does there (`heavenly_being_short.json`,
+`"from": "full"` and its `"story"`). Ten stretches of the full film are joined by cuts:
+
+| Short (film ticks) | The full film's | What |
+|---|---|---|
+| 0–15 | 55–70 | The blink: the face from its shot's first tick, the eyes closing |
+| 15–80 | 125–190 | The threads' last pull, then the push-in as the qi floods in |
+| 80–110 | 240–270 | The pillar's strike, low and wide (a roof is carved open here) |
+| 110–132 | 403–425 | The small soul burning to gold |
+| 132–140 | 520–528 | The star at its fullest, the suck-in, the silence |
+| 140–178 | 528–566 | The blast and the white-out to the end of its clearing (the blast throws hostiles back here) |
+| 178–190 | 626–638 | The soul above the body, its eyes opening at 630, the obsession's sign |
+| 190–205 | 655–670 | The soul coming home: the merge's glow and the aura's rings |
+| 205–215 | 710–720 | The renewal racing out, at its brightest |
+| 215–240 | 735–760 | The hero shot and the title, handed back over its last 10 ticks |
+
+B4's gate, round 1, moved two cuts: the short opened 5 ticks before the full film's cut from its second shot to the face, so the
+takeover's blend aimed at one shot and then the other; and it cut away from the white-out one tick before it had cleared. Round 2's
+working session moved the renewal 5 ticks later: it had shown only the ring's first dim ticks, and under a roof the ring still beneath it.
+- **What follows the full film's clock** (each client's `Playing#story`): the camera's shots, every effect, the overlays (the blink and
+  the white-out), the grade, the FOV and the shake, the title.
+- **What keeps the short's own clock:** the takeover and the hand-back, the letterbox, the sounds, and the server's moments (the
+  pillar's strike at 80, the blast at 140, the end).
+- **Its whole picture** (the grade, the radial blur and everything drawn in the world: the storm's deck, the array, the strands) is
+  eased in from the world as it is over the takeover and back to it over the hand-back, on its own clock (`HeroFx#storyFade`,
+  `Fx#fade`). The short opens partway into the full film's darkness and ends before its light is the world's again, so without this
+  it would start and end on a jump (B4's gate, round 1: only the grade was eased, and the deck stood three-quarters formed in the first
+  frame, the strands vanished in the last).
+- **Its title** goes out with the letterbox.
+- **Its sound is the full film's soundtrack re-cut.** The three pieces each still begin on their big hit (the start, the pillar at 80,
+  the blast at 140). Each fades out as the next one's hit lands, and the last fades over the hand-back. The effects are the ones its
+  stretches have, and nothing sounds in the 8 ticks before the blast. The thunder, which runs on past the full film's cut, fades out
+  by the end of the white-out's stretch.
+- **The eye's close-up was cut by the user** (2026-11-22). The eyes open on the soul standing above the body, as in the full film.
+
+Code: client `cinematic/Sequence` (`story`, a file that is a cut of another, `#story`), `CinematicClient.Playing#story`, and their
+readers: `CinematicCamera#view`, `CinematicHud`, `HeroFx#paint` and `#look`, `GreyBox`, `CinematicSound`. `CinematicTimes` (the
+short's white-out at 144, 4 ticks after its blast as the full film's). The capture tool: `/vfxcapture breakthrough:hb short`; the dev
+command `/breakthroughfx hb short`.
+
+### Stage flourishes (step B4, 2026-11-23)
+
+A new stage within a realm that has a film (in Heavenly Being: Mid, Late and Grand Perfection) no longer plays the old burst of
+particles. It plays **the stage flourish** (the brief §7.18): about six seconds (80 film ticks), nothing held and no camera taken. The
+player keeps their view, controls and HUD.
+- **It goes with the player:** drawn at their feet each frame while a client sees them, so one who walks or flies on takes it along.
+  Its ground is read again once they have moved a block and a half, and in the air (flying, on a mount) its ring and pillar stand at
+  their feet.
+- **Threads of light** race in from round about and above to the chest. Near the camera they fade, so none crosses the player's own
+  first-person view close up.
+- At film tick 30, **a ring pulses out** at the feet to about 10 blocks, a fainter second just behind it, over a warm glow on the ground
+  round them; gold, and wide enough to read from 24 blocks by day. **A short pillar of light** flashes up about 20 blocks, gold with a
+  gold-white core, and thins away. A player standing in it (their own first person) sees instead a wall of light round them that
+  brightens only well above their eyes, so their view ahead stays clear; a camera crossing its edge sees one ease into the other.
+- **A chord** at the same moment: a bell's root, third and fifth, with an amethyst chime over them and a quiet beacon's rise under
+  them. Everyone near hears it from where it rings.
+- **Heavenly Being's motif:** the brief's is the golden soul's mane flaring over the head, but the user cut the mane (2026-11-22). So
+  it is the gold strands from the film's end, the user's own change ("gold ... and bright like the pillar light not see through"),
+  flaring up from round the player's feet and settling away, with a warm glow at the chest. Seen from inside (their own first
+  person), the ten stand in a ring two blocks round, with the way they faced between two of them; seen from afar, they and the glow
+  are drawn larger, so a watcher 24 blocks off sees more than a glint.
+- **On their own screen,** a small gold title at the top with a dark edge, so it reads over a bright sky: "Heavenly Being · Mid" (the
+  stage reached; every path's the same way since 2026-11-23, the Body Path's with its own realm names, "Silver Marrow · Mid", where the
+  ghost, demon and body paths read "... - Mid" and never split before, B4's round 3 note). It keeps clear of the rest of the mod's HUD, as that
+  HUD keeps clear of vanilla's boss bars: under the boss bars when any show (`HudCorner#bossBottom`), and clear of the top-left stack
+  (`HudCorner#rightOver`). On one line where it fits beside the stack; else the realm over the stage, each line centred; else under
+  the stack's foot. B4's gate, round 2: on the smallest usual GUI (427 wide) "Heavenly Being · Grand Perfection" ran over the Health
+  bar.
+- **If a watcher loses sight of the player** (out of its tracking range), the flourish stays where it last saw them.
+- **Everyone near** sees it in the world from where they stand. In the Netherworld it burns in the ghost path's palette, as the film
+  does.
+
+It plays whatever the films' setting (Off shows a flourish at most, as the brief says). A new stage reached while a film of theirs
+still plays is marked by that film: neither a flourish nor the old burst is drawn over it. A realm with no film yet keeps its old
+burst. Code: `Cinematics#onBreakthrough` and `#flourish` (the packet `CINEMATIC_FLOURISH` to the player and all who see them), client
+`cinematic/StageFlourish`. Tests: `CinematicsGameTests#aStageFlourishPlaysWithFilmsOffAndNeverOverAFilm`. The dev command
+`/breakthroughfx flourish [stage]` plays one with no tribulation.
+
+B4's gate, round 1, changed the flourish: it followed no one (it stayed where it began); its ring, out to 7 blocks and faint, was seen
+by nobody; its pillar read white by day and, from inside, veiled the player's whole view; a thread crossed that view; its strands
+jumped between their two forms at a hard edge and stood on the ground under a player in the air; its title lay over the boss bars,
+pale on a pale sky.
+
+### The films' light (step L, 2026-11-23)
+
+The user, 2026-11-23: "yes I do want it to light the players face and the effects like the pillar and stuff should light up the area
+too if that's possible". So a breakthrough film's lights and a stage flourish's light the world, as the game's own block light, on every
+client that sees them, from where each stands.
+- **Nothing is placed in the world.** The light is added as the game reads its block light:
+  - for the land as it is built, through the build's own region (`RenderChunkRegionMixin`, on `getBrightness`). Fabric's renderer
+    (Indigo, on by default for every block) draws whole blocks itself and reads their light through its own copy of
+    `LevelRenderer#getLightColor`. A hook there lit only plants and water (found 2026-11-23 with every block lit at 15 in a test run);
+  - for particles and block entities (`LevelRenderer#getLightColor`, the world's own reads);
+  - for every body as it is drawn: faces, the first-person hand, mobs (`EntityRenderer#getBlockLightLevel`).
+
+  Solid blocks keep their own light (none), for every reader. Smooth lighting reads a solid corner's nothing as "take the middle's", and
+  a film's light there would dim the sky's light at every step and wall. Sodium builds the land its own way, so its reading is joined
+  too (`compat/mixin/SodiumLightDataMixin`, on `LightDataAccess#compute`, 0.5.13, sparing a word marked full and solid). That hook is
+  named by its class, applies only with Sodium 0.5 installed (the line whose packed word it writes), and is not required: a Sodium whose
+  code differs only leaves the land unlit by films, and bodies keep their light. Under a shader pack, the pack lights what it reads, as
+  it does any block light.
+- **The light's own clock never goes back.** It is the world's, read once a client tick, but held where the server sets a client's clock
+  back. A light read straight from it once stepped the land 9, 6, 9 (step L's technical review, round 1).
+- **Each light** is a point or an upright line (a pillar), at a level from 0 to 15, as the game's.
+  - Its level holds across its own width (a big fire, the pillar's or the blast's, is as bright across it as at its middle), then
+    falls by one a block beyond it.
+  - Why the width: from a point, the game's fall-off left the land round the pillar barely lit from 24 blocks at night. The levels that
+    show at night, 6 and up, reached only 7 blocks round, and the pillar's own glow covered most of them (step L's first final set).
+  - It passes through blocks, as every drawn light does.
+  - Its strength follows its effect's own moment, so no light outlives its moment. A short version's light eases in and out with the
+    rest of its picture.
+- **The hero film's lights** (story ticks, level, width; `FilmLight#film`):
+  - the runic array under the player, 33 to 125, level 15, 3 blocks: it lights the blink's face from below, under a roof too (at 10 the
+    face read barely above a silhouette under the film's opening darkness; at 13, a third of full brightness);
+  - the body as the threads and streaks pour in, 110 to 214, 12, 1 block (at 9 the seated body stayed a black shape in the gold);
+  - the violet heartbeat, 208 to 242, 8;
+  - the pillar of fire, a line from the feet 24 blocks up, 240 to 385, 15 at the strike, 5 blocks: the land is lit about 14 blocks
+    round at night. It burns as the drawn pillar does: whole to 332, narrowing to a fifth of itself by 352 (the ghost of a beam), gone
+    with it by 385 (out by 345, it left the grass dark under a column still burning whole: step L's visual review, round 2);
+  - the small soul burning to gold, at its head, 368 to 454, 9;
+  - the orb and the star's birth where the soul collapsed, 450 to 528, 12, 2 blocks;
+  - the blast, 527 to 562, 15, 6 blocks;
+  - the golden soul standing above the body, 558 to 668, 10, 1 block;
+  - the merge and the aura's rings, 654 to 693, 12, 2 blocks;
+  - the violet pillar, 675 to 705, 13, 3 blocks;
+  - the renewal setting out, 700 to 735, 8, 3 blocks;
+  - the gold strands at the end, 735 to 790, 11, 2 blocks (the face in the hero shot).
+- **The stage flourish's:** its pillar, a line 16 blocks up from the feet at the strike, thinning with it, 15, 3 blocks; then the
+  strands' glow round the body, 9, 1 block. They go with the player as the flourish does.
+- **The land is built again round a light as it changes**, at most every 3 ticks while any change, at once when the last one goes, so
+  the land is never left lit after its film. Its sections within a light's reach, before and after, inside the world's height and
+  within the render distance of the player (whom the game's view is centred on; a film's camera stands up to 150 blocks off), are
+  marked for building (vanilla's and Sodium's renderers both rebuild them; a section out of view is built when it comes into view,
+  with the light as it is then). When the last light goes, every section the old lights reached is marked, with no limit, so a film
+  skipped, stopped or dropped leaves no land lit (step L's technical review, round 3, found the limit centred on the camera). With
+  vanilla's Chunk Builder option set to "Fully Blocking", the game builds the sections near the camera on the render thread itself,
+  those included.
+
+Code: client `cinematic/FilmLight` (the lights, their table, the rebuilding), `StageFlourish#lights`; `mixin/RenderChunkRegionMixin`,
+`mixin/LevelRendererMixin`, `mixin/EntityRendererMixin`; `compat/SodiumMixinPlugin`, `compat/mixin/SodiumLightDataMixin`
+(`defying-the-heavens.sodium.mixins.json`).
+
+Found with it, in the short's hand-back in the Netherworld: a ghost-path player's own body of light was drawn round the film's camera as
+it came into their eyes, so its last ticks showed a violet flash. A detached camera inside one's own body no longer draws it
+(`SoulRenderer#render`).
 
 ## License
 

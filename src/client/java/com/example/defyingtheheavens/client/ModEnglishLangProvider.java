@@ -312,6 +312,21 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.TAB_ABILITIES, "Abilities");
 		t.add(ModLang.TAB_METHODS, "Methods");
 		t.add(ModLang.TAB_SPELLS, "Arts");
+		t.add(ModLang.TAB_SETTINGS, "Settings");
+		t.add(ModLang.SETTINGS_FILMS, "Breakthrough films");
+		t.add(ModLang.SETTINGS_FILMS_HINT, "The film of your breakthrough. Off: none plays, but a new stage still has its short flourish.");
+		t.add(ModLang.SETTINGS_FULL, "Full");
+		t.add(ModLang.SETTINGS_SHORT, "Short");
+		t.add(ModLang.SETTINGS_SHORT_LATER, "The short films are still to come.");
+		t.add(ModLang.SETTINGS_SHAKE, "Camera shake");
+		t.add(ModLang.SETTINGS_SHAKE_HINT, "How hard the film's camera shakes.");
+		t.add(ModLang.SETTINGS_PERCENT, "%s%%");
+		t.add(ModLang.SETTINGS_FLASHES, "Flashes");
+		t.add(ModLang.SETTINGS_FLASHES_HINT, "Reduced softens the film's brightest flashes.");
+		t.add(ModLang.SETTINGS_REDUCED, "Reduced");
+		t.add(ModLang.SETTINGS_MOTION, "Reduce motion");
+		t.add(ModLang.SETTINGS_MOTION_HINT, "No sudden camera swings, and no roll.");
+		t.add(ModLang.SETTINGS_FILE, "Kept in config/defying-the-heavens-client.json");
 		t.add(ModLang.STATS_SUPPRESSED, "is suppressed to");
 		t.add(ModLang.STATS_COL_STAT, "Stat");
 		t.add(ModLang.STATS_COL_BASE, "Base");
@@ -400,6 +415,14 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				case DHARMA_BODY -> "Dharma Body of Heaven and Earth";
 				case GHOST_POSSESSION -> "Ghostly Possession";
 				case NATAL_RECALL -> "Natal Recall";
+				case KEEPER_STEP -> "Step";
+				case REALM_QUAKE -> "Quake";
+				case REALM_ERUPTION -> "Eruption";
+				case METEOR_SHOWER -> "Meteor Shower";
+				case WHITE_STRIKE -> "White Strike";
+				case REALM_WEATHER -> "The Realm's Weather";
+				case LIGHTLESS_NIGHT -> "Lightless Night";
+				case REALM_BROADCAST -> "Broadcast";
 			});
 			t.add(key + ".description", switch (ability) {
 				case QI_SUSTENANCE -> "Qi keeps you fed. Hunger stays full.";
@@ -556,6 +579,22 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 						+ "far you go. Use it again to leave.";
 				case NATAL_RECALL -> "Call your natal treasure to your hand from anywhere in this world: off the ground, out of anyone's pack, "
 						+ "or from a chest in loaded land. Costs %1$s%% of your qi pool; once every %2$s s.";
+				// A keeper's powers at home (KeeperPowers, Part G's G2d).
+				case KEEPER_STEP -> "Your realm's map opens: pick a place on its land and you step there, gone in a flash and there in another. "
+						+ "Only in your own realm; once every %s s.";
+				case REALM_QUAKE -> "The earth heaves where you look (up to %1$s blocks): %2$s rings out to %3$s blocks, striking and tossing all in "
+						+ "them, the ground cracking. Players only where PvP is on; the land cracked for good only with spellGriefing on. Once every %4$s s.";
+				case REALM_ERUPTION -> "The ground where you look (up to %1$s blocks) glows, then fire bursts out of it %2$s blocks high, burning "
+						+ "everyone within %3$s blocks; magma round the vent (for good only with spellGriefing on). Once every %4$s s.";
+				case METEOR_SHOWER -> "Meteors dragged in from the sky onto where you look (up to %1$s blocks): %2$s of them within %3$s blocks of "
+						+ "it, each a Blazing Meteor's fall (craters only with spellGriefing on). Once every %4$s s.";
+				case WHITE_STRIKE -> "A white bolt from your realm's lid onto where you look (up to %1$s blocks), after a moment's warning ring: "
+						+ "it strikes all within %2$s blocks as hard as the Seating rite's test. Once every %3$s s.";
+				case REALM_WEATHER -> "Your realm's weather turns to the next of clear, rain and storm, over its land only. Once an in-game day.";
+				case LIGHTLESS_NIGHT -> "After dusk: no sun, moon or stars over your realm, and darkness on all on its land but you, till dawn. "
+						+ "Once every %s in-game days.";
+				case REALM_BROADCAST -> "Chat opens with /astral seat broadcast: your words (%1$s characters at most) cross your realm's whole sky in "
+						+ "a harmless flash, for everyone on its land to read. Once every %2$s s.";
 			});
 		}
 		// Clone while playing the clone (Clones): the way back.
@@ -844,7 +883,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.EFFECTIVE_QUASI_REALM, "Quasi-%s");
 		t.add(ModLang.EFFECTIVE_BEYOND, "%s - beyond %s");
 		t.add(ModLang.EFFECTIVE_TOWARD, "%s (%s%%)");
-		t.add(ModLang.METHOD_BAR, "Scripture practised: %s");
+		t.add(ModLang.METHOD_BAR, "Method practised: %s");
 		t.add(ModLang.METHOD_BAR_SHORT, "%s, %s of %s");
 		t.add(ModLang.CULTIVATION_SHORT, "%s / %s");
 		t.add(ModLang.CULTIVATION_MAX_SHORT, "%s (Max)");
@@ -1011,15 +1050,17 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.physiqueGradeKey("supreme"), "Supreme");
 		t.add(ModLang.physiqueGradeKey("immortal"), "Immortal");
 		physique(t, "five_element_spiritual_roots", "Five Elements Spiritual Roots",
-				"Roots of all five elements: any element's scriptures may be learned, at the ordinary pace.");
+				"Roots of all five elements: any element's scriptures and ways may be learned, and Qi Circulation draws on all five, at the "
+						+ "ordinary pace wherever you sit.");
 		physique(t, "cursed_meridian_body", "Cursed Meridian Body", "Meridians that leak: qi gathers 0.8 times as fast into a pool 0.8 times as deep.");
 		physique(t, "shattered_meridians", "Shattered Meridians",
 				"Meridians that will never hold qi: no qi cultivation, no heaven scriptures, no arts. The Body Path is theirs instead: at a "
 						+ "mortal's Peak it begins by itself, and the body can be tempered on through all its realms, by meditation and by deeds. "
 						+ "It is never the lot of one already cultivating.");
 		physique(t, "three_element_spiritual_roots", "Three Elements Spiritual Roots",
-				"Roots of three elements only: scriptures of those three alone, cultivated 1.5 times as fast. Five Elements Cycling, which wants "
-						+ "all five, never takes hold.");
+				"Roots of three elements only: scriptures and ways of those three alone (any other element's arts are sealed), cultivated 1.5 times "
+						+ "as fast, and the faster where their qi runs thick. Five Elements Cycling and Dao Field Attunement, which want all five, never "
+						+ "take hold.");
 		physique(t, "yin_soul_body", "Yin Soul Body",
 				"A soul at home in yin: yin corruption never takes hold of it, and the ghost path is cultivated 1.2 times as fast.");
 		physique(t, "heaven_sacred_body", "Heaven Sacred Body",
@@ -1028,8 +1069,9 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 						+ "Ten Thousand Ghosts Union, Borrowed Life.");
 		physique(t, "innate_alchemy_body", "Innate Alchemy Body", "Pills and elixirs brewed by its hands work twice as strongly.");
 		physique(t, "true_element_spiritual_root", "True Element Spiritual Root",
-				"A single pure root: one element's scriptures alone, cultivated twice as fast. Five Elements Cycling, which wants all five, never "
-						+ "takes hold.");
+				"A single pure root: one element's scriptures and ways alone (any other element's arts are sealed), cultivated twice as fast, "
+						+ "the faster where its qi runs thick and the slower where it is thin. Five Elements Cycling and Dao Field Attunement, which want "
+						+ "all five, never take hold.");
 		physique(t, "innate_consciousness_body", "Innate Consciousness Body",
 				"A Consciousness Domain as wide as a Four Axis cultivator's the day it opens. It never grows past that.");
 		physique(t, "blessed_meridian_body", "Blessed Meridian Body",
@@ -1752,6 +1794,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.codexBeastMoves("swimming"), "In the water");
 		t.add(ModLang.KEY_QUICK_ABILITY, "Use Selected Ability");
 		t.add(ModLang.KEY_SADDLE_STRIKE, "Saddle Strike (Your Beast Strikes)");
+		t.add(ModLang.KEY_COURSE, "Set a Course (Astral Realm)");
 		for (int slot = 1; slot <= PlayerCultivation.WHEEL_SLOTS; slot++) t.add(ModLang.KEY_ABILITY_SLOT_PREFIX + slot, "Ability Wheel Slot " + slot);
 		t.add(ModLang.MSG_QUICK_ABILITY_STATE, "%s: %s");
 		t.add(ModLang.MSG_QUICK_ABILITY_EMPTY, "Slot %s of your ability wheel is empty (arrange it on the Abilities tab).");
@@ -1904,11 +1947,12 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.METHODS_HEAVEN_HINT, "Scriptures teach the heaven path's arts: read an Art Manual of one and all its arts are yours at once, each wielded once your cultivation reaches its stage. What you gather comes from your method (Qi Circulation, from its Method Manuals). Any cultivator will teach you the basics (talk to them); cultivators, sect libraries and old ruins keep Art Manuals.");
 		t.add(ModLang.METHODS_HEAVEN_DEAD, "The heaven scriptures are the living's: the dead cultivate the ghost path alone.");
 		t.add(ModLang.METHODS_HEAVEN_SEALED, "Heaven scriptures: sealed, your meridians not yet opened (a Marrow Cleansing Elixir)");
-		t.add(ModLang.METHODS_HEAVEN_SHARE, "%s qi here: %s%% of all (x%s)");
+		t.add(ModLang.METHODS_HEAVEN_SHARE, "Your roots (%s): %s%% of the qi here, Qi Circulation x%s");
+		t.add(ModLang.METHODS_HEAVEN_SEALED_ART, "Sealed: your roots hold no %s, so its arts and passive are closed to you.");
 		t.add(ModLang.METHODS_HEAVEN_UNKNOWN, "%s of the %s %s scriptures unknown. Their Art Manuals are kept by cultivators, in sect libraries, "
 				+ "ruins and old strongholds; the deepest seldom below the Jade Firmament, the deepest of all in the Great Void.");
 		t.add(ModLang.METHODS_HEAVEN_PASSIVE, "%s: %s");
-		t.add(ModLang.TALK_TEACH_HEAVEN, "Then listen. This is the %s, as my teachers gave it to me, and the Qi Circulation I breathe by... Sit where %s qi runs thick.");
+		t.add(ModLang.TALK_TEACH_HEAVEN, "Then listen. This is the %s, as my teachers gave it to me, and the Qi Circulation I breathe by... Sit where the qi of your roots runs thick.");
 		t.add(ModLang.TALK_TEACH_HEAVEN_PROGRESS, "Your %s, then. Here, where you falter... (%s minutes' progress)");
 		t.add(ModLang.STATS_HEADER, "Stats (cultivation bonus in brackets)");
 		t.add(ModLang.STAT_HEALTH, "Max Health: %s (%s)");
@@ -1943,6 +1987,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.MSG_QI_FLIGHT_EXHAUSTED, "Out of qi! Flight returns at %s%%.");
 		t.add(ModLang.MSG_SWORD_FLIGHT_GAINED, "Sword Flight: hold a sword and double-tap jump to ride it.");
 		t.add("gamerule.meteorFlightSmashes", "Meteor Flight smashes through blocks");
+		t.add("gamerule.breakthroughCarves", "A breakthrough's pillar carves through a roof to the sky");
 		t.add(ModLang.MSG_FLIGHT_EXCLUSIVE, "One flight at a time: Qi Flight on, Sword Flight off.");
 		t.add(ModLang.MSG_QI_SENSE_GAINED, "You can now peer into the plane of Qi.");
 		t.add(ModLang.MSG_SUPPRESS_EXHAUSTED, "Out of qi: your pressure lifts. It returns at %s%%.");
@@ -2246,8 +2291,200 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.MSG_ASTRAL_LEAVE, "You rise out of the sky of %s into the void.");
 		t.add(ModLang.MSG_ASTRAL_HOLD, "The land of %s comes into view...");
 		t.add(ModLang.MSG_ASTRAL_STAR_HEAT, "The fire of %s sears you: turn back!");
+		t.add(ModLang.ASTRAL_SYSTEM, "The %s system · %s planets");
+		t.add(ModLang.ASTRAL_SIGHT_BLOCKS, "%s blocks");
+		t.add(ModLang.ASTRAL_SIGHT_SECONDS, "%s s");
+		t.add(ModLang.ASTRAL_SIGHT_MINUTES, "%s min");
+		t.add(ModLang.ASTRAL_SIGHT_HOURS, "%s h");
+		t.add(ModLang.ASTRAL_SIGHT_AWAY, "%s · %s at your sprint");
+		t.add(ModLang.ASTRAL_SIGHT_PLANETS, "%s planets");
+		t.add(ModLang.ASTRAL_SIGHT_REACHED, "Been there");
+		t.add(ModLang.ASTRAL_SIGHT_UNREACHED, "Not been there yet");
+		t.add(ModLang.ASTRAL_SIGHT_LANDED, "Landed here");
+		t.add(ModLang.ASTRAL_SIGHT_UNLANDED, "Not landed here yet");
+		t.add(ModLang.ASTRAL_SIGHT_KIND, "a %s world");
+		t.add(ModLang.ASTRAL_SIGHT_QI, "qi x%s");
+		t.add(ModLang.ASTRAL_SIGHT_COURSE, "Course");
+		t.add(ModLang.ASTRAL_SIGHT_CORPSE, "A corpse realm");
+		t.add(ModLang.ASTRAL_SIGHT_UNKEPT, "%s · no keeper");
+		t.add(ModLang.ASTRAL_UNREST_QUIET, "Quiet");
+		t.add(ModLang.ASTRAL_UNREST_RESTLESS, "Restless");
+		t.add(ModLang.ASTRAL_UNREST_STIRRING, "Stirring");
+		t.add(ModLang.ASTRAL_UNREST_GROANING, "Groaning");
+		t.add(ModLang.ASTRAL_UNREST_RISEN, "Risen");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.FINGER), "a True Immortal's finger");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.THIGH), "a True Immortal's thigh bone");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.HAND), "a True Immortal's hand");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.RIBS), "a True Immortal's rib cage");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.SPINE), "a True Immortal's spine");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.HORN), "a demon Immortal's horn");
+		t.add(ModLang.corpseKind(com.example.defyingtheheavens.AstralPlanets.CorpseKind.WING), "a demon Immortal's wing");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_GATE, "Shield: in · out by its dawn gate");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_FREE, "Shield: in and out");
+		t.add(ModLang.DIMENSION_CORPSE_REALMS, "a corpse realm of the Astral Realm");
+		t.add(ModLang.MSG_CORPSE_ENTER, "You pass through the shield of %s, %s, and come down over its land.");
+		t.add(ModLang.MSG_CORPSE_FIRST, "This land is the body of %s, a True Immortal who fell in the war between Heaven and the demons and drifted"
+				+ " here. Its shield is a lid over the sky and a wall round the land's edge: below Four Axis you leave only by its gate, a ring of old"
+				+ " bone high over one end of the land, open three minutes at each dawn.");
+		t.add(ModLang.MSG_CORPSE_LID, "The sky is a shield here and presses you back: below Four Axis only its gate lets you out, at dawn.");
+		t.add(ModLang.MSG_CORPSE_WALL, "The shield's wall: the land ends here.");
+		t.add(ModLang.MSG_CORPSE_CAUGHT, "The shield catches you and sets you back on the land.");
+		t.add(ModLang.MSG_CORPSE_LEAVE, "You rise out through the shield of %s into the void.");
+		t.add(ModLang.MSG_CORPSE_GATE_SOON, "Dawn comes in a minute: the gate of %s will open, high over the land's end.");
+		t.add(ModLang.MSG_CORPSE_GATE_OPEN, "Dawn: the gate of %s stands open for three minutes. Fly up through its ring to leave.");
+		t.add(ModLang.MSG_CORPSE_GATE_CLOSED, "The gate of %s has closed till the next dawn.");
+		t.add(ModLang.MSG_TEAR_SHIELD, "The corpse's shield holds space shut: below Four Axis no tear opens through it.");
+		t.add(ModLang.ASTRAL_COURSE_SET, "Course set: %s");
+		t.add(ModLang.ASTRAL_COURSE_CLEARED, "Course cleared");
+		t.add(ModLang.ASTRAL_WHERE_COURSE, "Course: %s, %s blocks off, that way: %s");
 		t.add(com.example.defyingtheheavens.ModEntities.VOID_VESTIGE, "Vestige of the Void");
 		t.add(ModLang.VESTIGE_NAME, "Vestige of the Void (%s)");
+		t.add(ModLang.VESTIGE_CORPSE_NAME, "Vestige of the Corpse (%s)");
+		t.add(ModLang.VESTIGE_RISEN_NAME, "%s, Risen (%s)");
+		t.add(ModLang.MSG_CORPSE_TREMOR, "The ground shudders: something under the land stirs.");
+		t.add(ModLang.MSG_CORPSE_STEP_RESTLESS, "%s grows restless: the ground will shudder now and then, and the rot creeps outward.");
+		t.add(ModLang.MSG_CORPSE_STEP_STIRRING, "%s is stirring: by night, Vestiges crawl out of its rot.");
+		t.add(ModLang.MSG_CORPSE_STEP_GROANING, "%s groans: its corpse-light thickens over the sky, its qi thins, and the Vestiges come by day too.");
+		t.add(ModLang.MSG_CORPSE_RISEN, "%s has risen. The corpse's own Vestige walks its land.");
+		t.add(ModLang.MSG_CORPSE_RISEN_DOWN, "The risen %s is put down. The corpse sleeps a little deeper.");
+		t.add(ModLang.MSG_CORPSE_OUTBREAK, "Something crawls out of the rot nearby.");
+		// The corpse realms' Seats and their keepers (Part G: RealmSeat, SacredMasters)
+		t.add(ModLang.MSG_SEAT_TURNED_BARRED, "The shield of %s turns you away: its keeper has barred you.");
+		t.add(ModLang.MSG_SEAT_TURNED_CLOSED, "The shield of %s is closed: it lets nobody new in.");
+		t.add(ModLang.MSG_SEAT_TURNED_LISTED, "The shield of %s lets in only those its keeper has named.");
+		t.add(ModLang.MSG_SEAT_EXILED, "%1$s, keeper of %2$s, bars you from its realm until it pardons you.");
+		t.add(ModLang.MSG_SEAT_EXILED_DAYS, "%1$s, keeper of %2$s, bars you from its realm for %3$s days.");
+		t.add(ModLang.MSG_SEAT_PUT_OUT, "The shield of %s puts you out into the void.");
+		t.add(ModLang.MSG_SEAT_PARDONED, "%1$s, keeper of %2$s, has lifted your exile.");
+		t.add(ModLang.MSG_SEAT_RITE_BEGIN, "You kneel at the Seat of %s. Hold the hall's ring for a minute: the corpse will resist, and then the sky will test you.");
+		t.add(ModLang.MSG_SEAT_RITE_CALM, "You kneel at the Seat of %s. The Seat is handed on and the corpse lies calm. Hold the hall's ring for a minute, then the sky will test you.");
+		t.add(ModLang.MSG_SEAT_RITE_RESIST, "The corpse resists: something crawls out of the ground by the Seat.");
+		t.add(ModLang.MSG_SEAT_RITE_BROKE_RING, "The rite breaks: you left the hall's ring.");
+		t.add(ModLang.MSG_SEAT_RITE_BROKE_LEFT, "The rite breaks: you left the realm.");
+		t.add(ModLang.MSG_SEAT_RITE_BROKE_FELL, "The rite breaks: you fell.");
+		t.add(ModLang.MSG_SEAT_RITE_STRIKE, "The lid above answers. A strike of light comes down to test you.");
+		t.add(ModLang.MSG_SEAT_TAKEN, "%1$s has taken the Seat of %2$s.");
+		t.add(ModLang.MSG_SEAT_TRUE_NAME, "The realm shows its true name: %s.");
+		t.add(ModLang.MSG_SEAT_OLD_KEEPER, "%s, the old keeper, bows and sets out for the Great Void.");
+		t.add(ModLang.MSG_SEAT_OFFER, "%1$s, keeper of %2$s, has waited a long time for a successor. It would give you its Seat. Kneel at the Seat (%3$s) and %4$s.");
+		t.add(ModLang.MSG_SEAT_HANDOVER, "%1$s would hand you the Seat of %2$s. Kneel at the Seat and %3$s.");
+		t.add(ModLang.MSG_SEAT_ACCEPT_WORD, "accept");
+		t.add(ModLang.MSG_SEAT_ABANDON_ASK, "Abandon the Seat of %s? Its unrest will rise 40. Say it again within 30 seconds to abandon it.");
+		t.add(ModLang.MSG_SEAT_ABANDONED, "%1$s has abandoned the Seat of %2$s.");
+		t.add(ModLang.MSG_SEAT_DRAWN, "%1$s is drawn into the corpse of %2$s. The Seat stands empty.");
+		t.add(ModLang.MSG_SEAT_DRAWN_YOU, "The corpse of %s stirs and draws you in. You're thrown from its Seat, your qi spills away, and a long weakness takes you.");
+		t.add(ModLang.MSG_SEAT_FALLEN, "%1$s, keeper of %2$s, has fallen. The Seat stands empty.");
+		t.add(ModLang.MSG_SEAT_GATE_DAWN, "The keeper of %s gives its gate back to the dawn.");
+		t.add(ModLang.MSG_SEAT_GATE_OPEN, "The keeper of %s opens its gate. Fly up through its ring to leave.");
+		t.add(ModLang.MSG_SEAT_GATE_SEALED, "The keeper of %s seals its gate.");
+		t.add(ModLang.MSG_SEAT_COMES, "%1$s comes into %2$s.");
+		t.add(ModLang.MSG_SEAT_GOES, "%1$s leaves %2$s.");
+		t.add(ModLang.MSG_SEAT_STRAIN, "Too many strong arrivals strain %s. The ground shudders and its veins run unsteady.");
+		t.add(ModLang.MSG_SEAT_STRAIN_EASES, "The strain on %s eases.");
+		t.add(ModLang.MSG_SEAT_BOUND, "Bound to the Seat of %s, your cultivation toward Entering Nirvana gathers at half its pace. Hand the Seat on to be free of it.");
+		t.add(ModLang.MSG_SEAT_FORBIDDEN, "The keeper of %s bars your cultivation here.");
+		t.add(ModLang.MSG_SEAT_ALLOWED, "The keeper of %s lets you cultivate here again.");
+		t.add(ModLang.MSG_SEAT_SPOT, "The veins of %s gather here. For a day this is the richest place in the realm.");
+		t.add(ModLang.MSG_SEAT_FED, "The corpse of %1$s takes your offering. Its unrest falls to %2$s.");
+		t.add(ModLang.SEAT_TITLE, "Sacred Master of %s");
+		t.add(ModLang.MSG_HALL_BARRIER, "The hall's barrier holds: only its keeper builds here.");
+		// The Seat's screen (Part G, G2b: SeatScreen)
+		String[][] seatScreen = {
+				{"title", "The Seat of %s"}, {"unrest", "Unrest %s · %s"},
+				{"tab_realm", "Realm"}, {"tab_enter", "Who enters"}, {"tab_gate", "Gate"}, {"tab_cultivation", "Cultivation"},
+				{"tab_offerings", "Offerings"}, {"tab_hall", "Hall"},
+				{"true_name", "Its true name: %s"}, {"true_name_unknown", "Its true name isn't known yet."},
+				{"kept_for", "Kept by %s for %s days."}, {"unrest_line", "Unrest %s: %s."},
+				{"strained", "Strained: too many strong arrivals are inside. The ground shudders, the veins run thin."},
+				{"on_land", "On its land: %s."}, {"gate_dawn_in", "The gate opens at dawn, in %s min."},
+				{"gate_open_now", "The gate stands open for the dawn."}, {"gate_held", "The gate is held open."},
+				{"gate_sealed", "The gate is sealed."}, {"map_hint", "Point at a mark on the map for who it is."},
+				{"map_you", "You"}, {"map_hall", "The Master's Hall"}, {"map_gate", "The gate"}, {"map_spot", "The best spot"},
+				{"map_cultivator", "A cultivator"}, {"map_vestige", "A Vestige of the Corpse"}, {"map_risen", "The risen Vestige"},
+				{"shield", "The shield"}, {"open", "Open"}, {"closed", "Closed"}, {"listed", "List"},
+				{"shield_open", "Open: anyone may come in but the exiled."}, {"shield_closed", "Closed: nobody new comes in."},
+				{"shield_listed", "List: only those named, and your sect if you let it in."},
+				{"sect_on", "Your sect: let in"}, {"sect_off", "Your sect: as anyone"},
+				{"list", "The list"}, {"exiles", "Exiles"}, {"nobody", "Nobody."}, {"till_pardoned", "till pardoned"}, {"days", "%s days"},
+				{"name_hint", "A name"}, {"add", "Add to list"}, {"exile", "Exile"}, {"remove", "Remove %s"}, {"pardon", "Pardon %s"},
+				{"gate_title", "The gate's rhythm"}, {"dawn", "Dawn"}, {"held", "Held open"}, {"sealed", "Sealed"},
+				{"gate_help", "At its dawn it opens for three minutes. Held open, anyone may fly out at any hour; sealed, none below Four Axis leaves."},
+				{"forbidden", "Forbidden to cultivate"}, {"forbid", "Forbid"}, {"allow", "Allow %s"}, {"spot", "The best spot here"},
+				{"spot_on", "The best spot: %s, %s, for %s min more."}, {"spot_ready", "The realm's veins gather where you stand, once a day."},
+				{"spot_wait", "The veins answer again in %s min."},
+				{"offer_help", "The corpse must be fed. Each Supreme spirit stone's worth lowers its unrest by 1."},
+				{"in_hand", "In your hand: %s Low stones' worth (%s stones)."}, {"would_take", "It would take %s of them."},
+				{"nothing_in_hand", "Hold spirit stones to offer them."}, {"offer", "Offer the stones in hand"},
+				{"style", "The hall's style"}, {"style_jade", "Jade"}, {"style_vermilion", "Vermilion"}, {"style_moon", "Moon"},
+				{"style_ink", "Ink"}, {"handover", "Hand the Seat on"}, {"handover_help", "Your successor stands in the hall with you; they accept at the Seat."},
+				{"abandon", "Abandon the Seat"}, {"abandon_help", "Its unrest rises 40. Press twice within 30 seconds."}};
+		for (String[] line : seatScreen) t.add(ModLang.seatScreen(line[0]), line[1]);
+		t.add(ModLang.MSG_HALL_STYLE, "The Master's Hall of %s reshapes itself: %s.");
+		// Part G, G2c: the NPC keepers in their halls, and their summons in soul.
+		t.add(ModLang.MSG_KEEPER_STEPS, "%s steps down from the Seat to face the risen corpse.");
+		t.add(ModLang.MSG_KEEPER_RETURNS, "%s returns to the Seat of %s.");
+		t.add(ModLang.MSG_KEEPER_HELPED, "%s marks that you stood beside them.");
+		t.add(ModLang.MSG_KEEPER_DEPARTS, "%s rises from the Master's Hall and leaves %s for the Great Void.");
+		t.add(ModLang.MSG_SUMMONS_DRAWN, "Your soul is drawn to the Master's Hall of %s. Your body sits where you stood.");
+		t.add(ModLang.MSG_SUMMONS_BACK, "Your soul returns to your body.");
+		t.add(ModLang.MSG_SUMMONS_EMPTY, "The hall stands empty: its keeper is away. Your soul returns.");
+		t.add(ModLang.MSG_SUMMONS_ACCEPT, "Use the Seat to accept it (or /astral seat accept).");
+		String[][] summons = {
+				{"withered", "strong", "You see me as I wish to be seen. Rest a while in my realm; it asks only that you leave it whole."},
+				{"withered", "warning", "The corpse stirs at your fighting. I am too worn to mend what you break. Stop, or I bar the gate to you."},
+				{"withered", "offer", "I have kept this Seat past my strength. You are a Sacred Vessel with clean hands. Take it from me before the corpse takes me."},
+				{"withered", "vessel", "A new Sacred Vessel, born on my land. Come back when you are ready to carry something heavier than yourself."},
+				{"withered", "helped", "You stood with me against the risen corpse. I have not forgotten it."},
+				{"gracious", "strong", "Welcome. My realm is quiet today, and so am I. Enjoy both while they last."},
+				{"gracious", "warning", "You're shaking my realm awake. I'm patient now. I won't always be."},
+				{"gracious", "vessel", "Sacred Vessel already? Then you've begun to feel what a realm weighs. Visit me again."},
+				{"gracious", "helped", "You stood beside me when the corpse rose. Both my faces remember it."},
+				{"dangerous", "strong", "I know your weight. Walk softly here, or my other face is the last one you'll see."},
+				{"dangerous", "warning", "Every blow you strike here wakes the dead thing under us. Strike again and you leave by force."},
+				{"dangerous", "vessel", "Another Sacred Vessel. Seats are not given to the hungry. Remember that."},
+				{"dangerous", "helped", "You fought the risen one at my side. That buys you one mercy. Only one."},
+				{"young", "strong", "Strong, aren't you? Not strong enough to sit still for a hundred years, I'd wager. Few are."},
+				{"young", "warning", "Please stop fighting on my land. I'm tired of soothing the corpse's temper."},
+				{"young", "offer", "At last, a Sacred Vessel. I've sat here so long the Seat knows my shape. Take it, please: kneel at it and it's yours."},
+				{"young", "vessel", "You broke through here, on my land! When you hold no Seat, come and find me. I'll be waiting. I'm always waiting."},
+				{"young", "helped", "You helped me put the corpse down! Nobody ever helps."},
+				{"lightless", "strong", "You carry light in with you. In my realm, light is mine to give or keep. Remember whose sky this is."},
+				{"lightless", "warning", "Fight here again and I take the light from your path, and the gate from your back."},
+				{"lightless", "vessel", "A Sacred Vessel, made under my sky. Learn to keep a dark realm before you want a bright one."},
+				{"lightless", "helped", "You stood with me in the dark when the corpse rose. Few do."},
+				{"judge", "strong", "State your purpose in my realm. Keep its people whole and its corpse quiet, and we need not meet again."},
+				{"judge", "warning", "You have driven the corpse half way to my limit. The other half is exile."},
+				{"judge", "vessel", "A Sacred Vessel. I will be watching how you carry it."},
+				{"judge", "helped", "You stood with me against the risen corpse. It is weighed in your favour."}};
+		for (String[] line : summons) t.add(ModLang.seatSummons(line[0], line[1]), line[2]);
+		// Part G, G2d: a keeper's powers at home.
+		t.add(ModLang.MSG_POWER_HOME_ONLY, "Only in your own realm.");
+		t.add(ModLang.MSG_POWER_WAIT, "Not yet: %s.");
+		t.add(ModLang.MSG_POWER_NO_AIM, "Nothing in reach: look at the ground of your realm.");
+		t.add(ModLang.MSG_POWER_NOT_NIGHT, "Light can only be forbidden after dusk.");
+		t.add(ModLang.MSG_POWER_OFF_LAND, "That is past your realm's land.");
+		t.add(ModLang.MSG_POWER_WEATHER, "The weather over %s turns: %s.");
+		t.add(ModLang.MSG_POWER_LIGHTLESS, "%s forbids the light over %s until dawn.");
+		t.add(ModLang.MSG_POWER_LIGHTLESS_ENDS, "Dawn: the light returns to %s.");
+		t.add(ModLang.MSG_POWER_BROADCAST, "%s, over all %s: %s");
+		t.add(ModLang.MSG_POWER_STEP_HINT, "Step: click a place on the map to go there.");
+		t.add(ModLang.MSG_SEAT_TAKEN_TITLE, "takes the Seat of %s");
+		t.add(ModLang.MSG_POWER_LIGHTLESS_WORDS, "Tonight my realm keeps no light. Be still until the dawn.");
+		t.add(ModLang.realmWeather(0), "clear skies");
+		t.add(ModLang.realmWeather(1), "rain");
+		t.add(ModLang.realmWeather(2), "a storm");
+		t.add(com.example.defyingtheheavens.ModBlocks.SACRED_SEAT, "Sacred Seat");
+		t.add(com.example.defyingtheheavens.ModBlocks.TRUE_NAME_STELE, "True-Name Stele");
+		t.add(ModLang.DEATH_SEAT_TEST, "%1$s fell to the realm's test");
+		t.add(ModLang.DEATH_SEAT_TEST + ".player", "%1$s fell to the realm's test while fighting %2$s");
+		t.add(ModLang.address("sacred_master"), "Sacred Master");
+		t.add(ModLang.ASTRAL_SIGHT_KEPT_BY, "%s · kept by %s");
+		t.add(ModLang.ASTRAL_SIGHT_KEPT, "%s · kept");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_BARRED, "Shield: barred to you");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_CLOSED, "Shield: closed");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_LISTED, "Shield: only its keeper's list");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_SEALED, "Shield: in · its gate sealed");
+		t.add(ModLang.ASTRAL_SIGHT_SHIELD_HELD, "Shield: in · its gate held open");
 		t.add(ModLang.ASTRAL_QI_LINE, "Astral Realm: qi x%s");
 		t.add(ModLang.STATS_QI_GATHER_PLACE, "Qi gather x%s here");
 		t.add(ModLang.MSG_VESTIGE_NEAR, "Something vast stirs in the dark...");
@@ -2276,6 +2513,8 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add("biome.defying-the-heavens.astral_ashen", "Ash Plains");
 		t.add("biome.defying-the-heavens.astral_crystal", "Crystal Fields");
 		t.add("biome.defying-the-heavens.astral_barren", "Barren Regolith");
+		t.add("biome.defying-the-heavens.corpse_rot_barrens", "Rot Barrens");
+		t.add("biome.defying-the-heavens.corpse_essence_hollow", "Essence Hollow");
 		// The Netherworld's herbs, materials and items
 		t.add(ModItems.OTHER_SHORE_FLOWER, "Other-Shore Flower");
 		t.add(ModBlocks.OTHER_SHORE_FLOWER, "Other-Shore Flower");
@@ -2340,6 +2579,8 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				case COURT_QUARTERMASTER -> "Court Quartermaster";
 				case FALLEN_WAR_GOD -> "Fallen War God";
 				case DRAGON_KING -> "Dragon King";
+				case SACRED_MASTER -> "Sacred Master";
+				case HALL_ATTENDANT -> "Hall Attendant";
 			});
 		}
 		t.add(ModLang.titleKey("clan_head"), "Clan Head"); // a demon clan's master (NpcTitle#getDisplayName(boolean))
@@ -2521,7 +2762,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.rumour("legend.xuanyuan_sword.far"), "In the Jade Firmament, on the highest peak near its heart, the Yellow Emperor's sword rests on a jade shrine, waiting for one of the righteous.");
 		t.add(ModLang.rumour("legend.sun_shooting_bow.world"), "Long ago a dead sun fell on %s, on the side that faces east, and the Sun-Shooting Bow lies in its cinder. A Golden Crow keeps it.");
 		t.add(ModLang.rumour("legend.sun_shooting_bow.here"), "A dead sun fell on a barren world near here, on the side that faces east. The Sun-Shooting Bow lies in its cinder, and a Golden Crow keeps it.");
-		t.add(ModLang.rumour("legend.sun_shooting_bow.far"), "Out among the stars, a dead sun fell on the barren world nearest the Overworld. The Sun-Shooting Bow lies in its cinder, and a Golden Crow keeps it.");
+		t.add(ModLang.rumour("legend.sun_shooting_bow.far"), "Out among the stars, a dead sun fell on a barren world not far from the Overworld. The Sun-Shooting Bow lies in its cinder, and a Golden Crow keeps it.");
 		t.add(ModLang.rumour("legend.sea_fixing_needle.here"), "A pillar of black iron banded with gold stands out of the sea of clouds %1$s of here, some %3$s blocks off: the Sea-Fixing Needle. The Dragon King of the East Sea wants it back.");
 		t.add(ModLang.rumour("legend.sea_fixing_needle.far"), "Far above, in the Immortal Realm, the Sea-Fixing Needle stands as a pillar over the open sea of clouds, and the Dragon King of the East Sea wants it back.");
 		t.add(ModLang.rumour("legend.pangu_axe.here"), "Pangu's Axe lies in the heart of the Primordial Chaos, out in the Chaos Frontier %1$s of here, some %3$s blocks off. Slay the Chaos and the axe falls out of it.");
@@ -2836,6 +3077,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		t.add(ModLang.HUD_SPACE_HOME_BELOW, "Home, the Overworld: %s blocks, below you");
 		t.add(ModLang.HUD_PLANET_WAY_OUT, "To leave: fly up past Y %s, then follow the way home");
 		t.add(ModLang.MSG_SPACE_NO_WAY_HOME, "You no longer have the years to fly straight home: it would take %s, and you have %s left.");
+		t.add(ModLang.MSG_SPACE_REARRANGED, "The heavens have shifted while you were away: the stars now lie all round, above and below, and you are set down at home.");
 		t.add(ModLang.MSG_OLD_AGE, "Your body grows old: from now on it weakens, a little more every year (a cultivator's never does).");
 		t.add(ModLang.MSG_BURN_ON, "Your lifespan burns: %s years a second (%s%% of it).");
 		t.add(ModLang.MSG_BURN_ON_ENDLESS, "Your lifespan burns, and an immortal's years have no end: it costs you nothing.");
@@ -3842,7 +4084,8 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 	 */
 	private static void cultivationMethods(TranslationBuilder t) {
 		method(t, CultivationMethod.QI_CIRCULATION, "Qi Circulation", "The heaven path's orthodox method: the heavens' qi drawn in by meditation "
-				+ "and circulated through the meridians, quickened by the scripture you practise where its element's qi runs thick. Its volumes, one "
+				+ "and circulated through the meridians. It sustains all five elements and draws on the qi of every element your roots hold, quicker "
+				+ "where they run thick and slower where they are thin (whatever scripture you know). Its volumes, one "
 				+ "a realm, are in its own Method Manuals (and steles hold them, and cultivators teach them). Your talent counts in full.",
 				"meditating, with its volume of your realm");
 		method(t, CultivationMethod.HEAVEN_RITES, "Heaven-Petitioning Rites", "Petition the heavens at a Heaven Altar instead of meditating, as the "
@@ -3853,7 +4096,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 		method(t, CultivationMethod.TURTLE_BREATH, "Turtle Breath", "Breath slowed to a turtle's in deep seclusion: it gathers only in your Inner "
 				+ "Realm, or shut away where no light of the sky reaches you, with walls and a roof within 6 blocks. Half Qi Circulation's pace, for a "
 				+ "third of its years; nothing outside you saves it more (a mat, pedestals, a stone in hand), only denser qi. Your talent counts in "
-				+ "full. Foundation Building to Sacred Vessel.",
+				+ "full. A way of water: it wants a water root. Foundation Building to Sacred Vessel.",
 				"meditating in deep seclusion");
 		method(t, CultivationMethod.THUNDER_TEMPERING, "Thunder Tempering", "The Heavenly Thunder Body's own method, known from birth: meditating "
 				+ "under the open sky, you call the lightning down on yourself, a strike every 30 seconds (every 10 in a thunderstorm). Each takes "
@@ -3982,7 +4225,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				+ "realm it stands above yours (at most two), half for each below: mortal things stand at Qi Refining, herbs higher with their "
 				+ "age, cores at their own realm. Then the elements circulate in you for two minutes. An element out of order is a qi "
 				+ "deviation that loses the cycle and a twentieth of your stage. Meditation gathers nothing. Talent counts by its square root; "
-				+ "its years are a twelfth. Qi Refining to Entering Nirvana.",
+				+ "its years are a twelfth. It wants roots of all five elements. Qi Refining to Entering Nirvana.",
 				"taking the five elements in as offerings, in the order each gives rise to the next");
 		method(t, CultivationMethod.INCENSE_FAITH, "Incense and Faith", "Set down shrines to yourself (a jade statue) in villages, sects and "
 				+ "cities, and the people about them pray there: their faith flows to you instead of meditation. Villagers' prayers are worth "
@@ -4084,9 +4327,9 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				+ "Soul alone.",
 				"besting the heart demon that comes for you again and again in your Inner Realm (meditate on the ground to turn inward)");
 		method(t, CultivationMethod.DAO_FIELD_ATTUNEMENT, "Dao Field Attunement", "Meditation attuned to the law of a Great Void Dao field, "
-				+ "whatever your own element: the wood field for Early, the fire field for Mid, the earth field for Late, the metal or the water "
-				+ "field for Grand Perfection. In your stage's field it gathers twice as fast; anywhere else, nothing. Talent counts by its square "
-				+ "root; its years are a quarter. Dao Integration alone.",
+				+ "one after another: the wood field for Early, the fire field for Mid, the earth field for Late, the metal or the water "
+				+ "field for Grand Perfection. In your stage's field it gathers twice as fast; anywhere else, nothing. It wants roots of all five "
+				+ "elements. Talent counts by its square root; its years are a quarter. Dao Integration alone.",
 				"meditating in the Great Void's Dao field of your stage");
 		method(t, CultivationMethod.RIFT_WALKING, "Rift Walking", "Walk through space's tears instead of meditating: each Void Breach you climb "
 				+ "through into the Great Void is a tenth of your stage, and each bolt of a Spatial Gap storm you live through a twentieth. The way "
@@ -4094,13 +4337,13 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				"climbing Void Breaches and bearing the Spatial Gap's storms");
 		method(t, CultivationMethod.VESSEL_NURTURING, "Vessel Nurturing", "Pour your qi into a Sacred Vessel and draw it back refined: use a vessel "
 				+ "sneaking, and half your qi pool flows into it and returns as a tenth of your stage. The vessel rests half a minute after; and "
-				+ "one time in twenty the relic cracks under it and is gone. Talent counts by its square root; its years are a twelfth. Sacred "
-				+ "Vessel alone.",
+				+ "one time in twenty the relic cracks under it and is gone. Talent counts by its square root; its years are a twelfth. A way of "
+				+ "metal: it wants a metal root. Sacred Vessel alone.",
 				"pouring your qi into a Sacred Vessel, sneaking, and drawing it back refined");
 		method(t, CultivationMethod.NIRVANA_REBIRTH, "Nirvana Rebirth", "Death on the Shore of Nirvana as your cultivation: struck down there, "
 				+ "three times in four you rise again from your own ashes, whole, with half a stage won; the fourth time the death is real. Falling "
 				+ "into the void beyond the shore, or a tribulation's lightning, is no death it rises from. Talent counts for nothing; its years "
-				+ "are a sixteenth. Entering Nirvana alone.",
+				+ "are a sixteenth. A way of fire: it wants a fire root. Entering Nirvana alone.",
 				"dying on the Shore of Nirvana and rising again from your ashes");
 		method(t, CultivationMethod.IMMORTAL_ESSENCE_REFINING, "Immortal Essence Refining", "Meditation that burns immortal essence: in the "
 				+ "Immortal Realm, each second of it burns a sixtieth of your essence pool, and gathers twice as fast while the essence lasts; with "
@@ -4187,7 +4430,7 @@ public class ModEnglishLangProvider extends FabricLanguageProvider {
 				+ "age's: Foundation Building under a hundred years, Core Formation from a hundred, Nascent Soul from five hundred, Heavenly "
 				+ "Being from a thousand, Dao Integration from five thousand; the rarer kinds a realm higher. After each, your herbs rest "
 				+ "thirty seconds while the essence settles. Meditation gathers nothing. Talent counts by its square root; its years are a "
-				+ "twelfth. Qi Refining to Dao Integration.",
+				+ "twelfth. A way of wood: it wants a wood root. Qi Refining to Dao Integration.",
 				"eating spirit herbs for their essence");
 		method(t, CultivationMethod.CLONE_SECLUSION, "Clone Seclusion", "Leave your clone in seclusion: while it stands where you left it "
 				+ "and you are in the world, it sits in meditation and gathers for you, at half your realm's own pace with no aids, holding at "

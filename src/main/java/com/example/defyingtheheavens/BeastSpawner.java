@@ -47,7 +47,8 @@ public final class BeastSpawner {
 			// Not with the world's own spawning off either (doMobSpawning: they came all the same before the sweep of 2026-10-23).
 			if (!level.getGameRules().getBoolean(ModGameRules.DEMON_BEASTS_SPAWN) || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)
 					|| level.getDifficulty() == Difficulty.PEACEFUL) continue;
-			if (!NpcSpawner.spawnsLiving(level.dimension()) || level.dimensionType().hasCeiling()) continue;
+			// (On the planets' lands only on the worlds people live on, at the Overworld's tiers: the Astral brief's Part D.)
+			if (!NpcSpawner.spawnsLivingAt(level.dimension(), player.blockPosition()) || level.dimensionType().hasCeiling()) continue;
 			trySpawnNear(level, player);
 		}
 	}

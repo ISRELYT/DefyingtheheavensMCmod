@@ -32,12 +32,13 @@ public final class HeavenRites {
 		return !c.needsHeavensLeave() && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.HEAVEN_RITES;
 	}
 
-	/** Dawn (the hour round sunrise), a night of the full moon, or a thunderstorm, by {@code level}'s own sky. */
-	public static boolean rightHour(ServerLevel level) {
+	/** Dawn (the hour round sunrise), a night of the full moon, or a thunderstorm, by {@code level}'s own sky over (x, z) (a planet's by its hour there: PlanetDay). */
+	public static boolean rightHour(ServerLevel level, double x, double z) {
 		if (level.isThundering()) return true;
-		long time = level.getDayTime() % HeavenRitual.DAY;
+		long day = PlanetDay.dayTimeAt(level, level.getLevelData().getDayTime(), x, z);
+		long time = day % HeavenRitual.DAY;
 		if (time >= 22_800 || time < 1_200) return true; // dawn
-		return level.getMoonPhase() == 0 && time >= 13_000 && time < 23_000; // the full moon's night
+		return level.dimensionType().moonPhase(day) == 0 && time >= 13_000 && time < 23_000; // the full moon's night
 	}
 
 	/** What a rite's offering is divided by at {@code realm}, so its worth weighs as a Qi Refining one would: nine times a realm. */
@@ -52,7 +53,7 @@ public final class HeavenRites {
 
 	/** Why {@code player} can't petition at {@code altar} now (a message), or null: the hour, the altar's rite today, the bar full, no volume. */
 	static Component refusal(ServerPlayer player, PlayerCultivation c, HeavenAltarBlockEntity altar) {
-		if (!rightHour(player.serverLevel())) return Component.translatable(ModLang.MSG_RITE_HOUR);
+		if (!rightHour(player.serverLevel(), player.getX(), player.getZ())) return Component.translatable(ModLang.MSG_RITE_HOUR);
 		if (altar.riteDay() >= HeavenRitual.today(player.server)) return Component.translatable(ModLang.MSG_RITE_ALTAR_TODAY);
 		if (c.isStalled()) return Component.translatable(ModLang.MSG_RITE_FULL);
 		if (!HeavenMethods.canGain(c)) return Component.translatable(ModLang.MSG_METHOD_NO_VOLUME, CultivationMethod.HEAVEN_RITES.getDisplayName(),

@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.example.defyingtheheavens.client.compat.mixin",
+  "plugin": "com.example.defyingtheheavens.client.compat.SodiumMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "SodiumLightDataMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

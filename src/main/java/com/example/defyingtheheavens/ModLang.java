@@ -44,6 +44,22 @@ public final class ModLang {
 	public static final String TAB_ABILITIES = k("tab.abilities");
 	public static final String TAB_METHODS = k("tab.methods");
 	public static final String TAB_SPELLS = k("tab.spells");
+	// The Hall's Settings tab (CultivationScreen#renderSettings): the breakthrough films' own settings (CinematicSettings)
+	public static final String TAB_SETTINGS = k("tab.settings");
+	public static final String SETTINGS_FILMS = k("settings.films");
+	public static final String SETTINGS_FILMS_HINT = k("settings.films.hint");
+	public static final String SETTINGS_FULL = k("settings.full");
+	public static final String SETTINGS_SHORT = k("settings.short");
+	public static final String SETTINGS_SHORT_LATER = k("settings.short.later");
+	public static final String SETTINGS_SHAKE = k("settings.shake");
+	public static final String SETTINGS_SHAKE_HINT = k("settings.shake.hint");
+	public static final String SETTINGS_PERCENT = k("settings.percent");
+	public static final String SETTINGS_FLASHES = k("settings.flashes");
+	public static final String SETTINGS_FLASHES_HINT = k("settings.flashes.hint");
+	public static final String SETTINGS_REDUCED = k("settings.reduced");
+	public static final String SETTINGS_MOTION = k("settings.motion");
+	public static final String SETTINGS_MOTION_HINT = k("settings.motion.hint");
+	public static final String SETTINGS_FILE = k("settings.file");
 	public static final String STATS_SUPPRESSED = k("stats.suppressed");
 	public static final String STATS_COL_STAT = k("stats.column.stat");
 	public static final String STATS_COL_BASE = k("stats.column.base");
@@ -724,6 +740,8 @@ public final class ModLang {
 	/** On a planet just come down onto: how to leave it (fly up past this height, out into space). */
 	public static final String HUD_PLANET_WAY_OUT = k("hud.planet_way_out");
 	public static final String MSG_SPACE_NO_WAY_HOME = k("message.astral.no_way_home");
+	/** One found in space where the old flat layout had it (AstralRealm#tickSpace: space became a ball, 2026-11-24), set down at home. */
+	public static final String MSG_SPACE_REARRANGED = k("message.astral.rearranged");
 	public static final String MSG_OLD_AGE = k("message.lifespan.old_age");
 	/** Burn Lifespan (BurnLifespan): lit, put out, gone out by itself near the end, refused with too few years left. */
 	public static final String MSG_BURN_ON = k("message.burn_lifespan.on");
@@ -1568,6 +1586,8 @@ public final class ModLang {
 	// Switching abilities by key, without the wheel (client QuickAbilities)
 	public static final String KEY_QUICK_ABILITY = "key." + DefyingTheHeavens.MOD_ID + ".quick_ability";
 	public static final String KEY_SADDLE_STRIKE = "key." + DefyingTheHeavens.MOD_ID + ".saddle_strike";
+	/** The Astral Realm's course key (client StarSight, the Astral brief's Part B). */
+	public static final String KEY_COURSE = "key." + DefyingTheHeavens.MOD_ID + ".astral_course";
 	/** Followed by the slot's number, 1 to 8: "key.defying-the-heavens.ability_slot_3". */
 	public static final String KEY_ABILITY_SLOT_PREFIX = "key." + DefyingTheHeavens.MOD_ID + ".ability_slot_";
 	public static final String MSG_QUICK_ABILITY_STATE = k("message.quick_ability.state");
@@ -1655,6 +1675,8 @@ public final class ModLang {
 	public static final String METHODS_HEAVEN_DEAD = k("methods.heaven.dead");
 	public static final String METHODS_HEAVEN_SEALED = k("methods.heaven.sealed");
 	public static final String METHODS_HEAVEN_SHARE = k("methods.heaven.share");
+	/** A scripture of an element one's roots don't hold, on the Methods tab: sealed (the user's rule, 2026-11-23). */
+	public static final String METHODS_HEAVEN_SEALED_ART = k("methods.heaven.sealed_art");
 	public static final String METHODS_HEAVEN_UNKNOWN = k("methods.heaven.unknown");
 	public static final String METHODS_HEAVEN_PASSIVE = k("methods.heaven.passive");
 	public static final String TALK_TEACH_HEAVEN = k("talk.teach.heaven");
@@ -1870,7 +1892,152 @@ public final class ModLang {
 	public static final String MSG_ASTRAL_LEAVE = k("message.astral.leave");
 	public static final String MSG_ASTRAL_HOLD = k("message.astral.hold");
 	public static final String MSG_ASTRAL_STAR_HEAT = k("message.astral.star_heat");
+	// Star Sight, courses and arriving (the Astral brief's Part B, 2026-11-23: AstralVisits, client StarSight)
+	public static final String ASTRAL_SYSTEM = k("astral.system");
+	public static final String ASTRAL_SIGHT_BLOCKS = k("astral.sight.blocks");
+	public static final String ASTRAL_SIGHT_SECONDS = k("astral.sight.seconds");
+	public static final String ASTRAL_SIGHT_MINUTES = k("astral.sight.minutes");
+	public static final String ASTRAL_SIGHT_HOURS = k("astral.sight.hours");
+	public static final String ASTRAL_SIGHT_AWAY = k("astral.sight.away");
+	public static final String ASTRAL_SIGHT_PLANETS = k("astral.sight.planets");
+	public static final String ASTRAL_SIGHT_REACHED = k("astral.sight.reached");
+	public static final String ASTRAL_SIGHT_UNREACHED = k("astral.sight.unreached");
+	public static final String ASTRAL_SIGHT_LANDED = k("astral.sight.landed");
+	public static final String ASTRAL_SIGHT_UNLANDED = k("astral.sight.unlanded");
+	public static final String ASTRAL_SIGHT_KIND = k("astral.sight.kind");
+	public static final String ASTRAL_SIGHT_QI = k("astral.sight.qi");
+	public static final String ASTRAL_SIGHT_COURSE = k("astral.sight.course");
+	/** Star Sight on a corpse realm (Part F): what it is ("A corpse realm", then the kind's words), its unrest and whether it's kept. */
+	public static final String ASTRAL_SIGHT_CORPSE = k("astral.sight.corpse");
+	public static final String ASTRAL_SIGHT_UNKEPT = k("astral.sight.unkept");
+	/** A corpse realm's unrest in words (the brief §7.8's steps): under 25, 25, 50, 75, 100. */
+	public static final String ASTRAL_UNREST_QUIET = k("astral.unrest.quiet");
+	public static final String ASTRAL_UNREST_RESTLESS = k("astral.unrest.restless");
+	public static final String ASTRAL_UNREST_STIRRING = k("astral.unrest.stirring");
+	public static final String ASTRAL_UNREST_GROANING = k("astral.unrest.groaning");
+	public static final String ASTRAL_UNREST_RISEN = k("astral.unrest.risen");
+
+	/** What a corpse realm of {@code kind} was, in words ("a True Immortal's finger"). */
+	public static String corpseKind(AstralPlanets.CorpseKind kind) {
+		return k("astral.corpse." + kind.getId());
+	}
+
+	/** {@code unrest}'s word (the brief §7.8: quiet under 25, restless, stirring at 50, groaning at 75, risen at 100). */
+	public static String unrestWord(int unrest) {
+		return unrest >= 100 ? ASTRAL_UNREST_RISEN : unrest >= 75 ? ASTRAL_UNREST_GROANING : unrest >= 50 ? ASTRAL_UNREST_STIRRING
+				: unrest >= 25 ? ASTRAL_UNREST_RESTLESS : ASTRAL_UNREST_QUIET;
+	}
+
+	/** Star Sight on a corpse realm: whether its shield lets one in, and out (below Four Axis only by its gate at dawn). */
+	public static final String ASTRAL_SIGHT_SHIELD_GATE = k("astral.sight.shield_gate");
+	public static final String ASTRAL_SIGHT_SHIELD_FREE = k("astral.sight.shield_free");
+	// The corpse realms' shields (Part F: CorpseRealms)
+	public static final String DIMENSION_CORPSE_REALMS = k("dimension.corpse_realms");
+	public static final String MSG_CORPSE_ENTER = k("message.corpse.enter");
+	public static final String MSG_CORPSE_FIRST = k("message.corpse.first");
+	public static final String MSG_CORPSE_LID = k("message.corpse.lid");
+	public static final String MSG_CORPSE_WALL = k("message.corpse.wall");
+	public static final String MSG_CORPSE_CAUGHT = k("message.corpse.caught");
+	public static final String MSG_CORPSE_LEAVE = k("message.corpse.leave");
+	public static final String MSG_CORPSE_GATE_SOON = k("message.corpse.gate_soon");
+	public static final String MSG_CORPSE_GATE_OPEN = k("message.corpse.gate_open");
+	public static final String MSG_CORPSE_GATE_CLOSED = k("message.corpse.gate_closed");
+	public static final String MSG_TEAR_SHIELD = k("message.spatial_tear.corpse_shield");
+	public static final String ASTRAL_COURSE_SET = k("astral.course.set");
+	public static final String ASTRAL_COURSE_CLEARED = k("astral.course.cleared");
+	public static final String ASTRAL_WHERE_COURSE = k("astral.where.course");
 	public static final String VESTIGE_NAME = k("vestige.name");
+	/** A corpse realm's outbreak Vestige, and the corpse's own risen (Part F: "%s, risen" with its True Immortal's name). */
+	public static final String VESTIGE_CORPSE_NAME = k("vestige.corpse_name");
+	public static final String VESTIGE_RISEN_NAME = k("vestige.risen_name");
+	// A corpse realm's unrest (Part F: CorpseUnrest)
+	public static final String MSG_CORPSE_TREMOR = k("message.corpse.tremor");
+	public static final String MSG_CORPSE_STEP_RESTLESS = k("message.corpse.step_restless");
+	public static final String MSG_CORPSE_STEP_STIRRING = k("message.corpse.step_stirring");
+	public static final String MSG_CORPSE_STEP_GROANING = k("message.corpse.step_groaning");
+	public static final String MSG_CORPSE_RISEN = k("message.corpse.risen");
+	public static final String MSG_CORPSE_RISEN_DOWN = k("message.corpse.risen_down");
+	public static final String MSG_CORPSE_OUTBREAK = k("message.corpse.outbreak");
+	// The corpse realms' Seats and their keepers (Part G: RealmSeat, SacredMasters)
+	public static final String MSG_SEAT_TURNED_BARRED = k("message.seat.turned_barred");
+	public static final String MSG_SEAT_TURNED_CLOSED = k("message.seat.turned_closed");
+	public static final String MSG_SEAT_TURNED_LISTED = k("message.seat.turned_listed");
+	public static final String MSG_SEAT_EXILED = k("message.seat.exiled");
+	public static final String MSG_SEAT_EXILED_DAYS = k("message.seat.exiled_days");
+	public static final String MSG_SEAT_PUT_OUT = k("message.seat.put_out");
+	public static final String MSG_SEAT_PARDONED = k("message.seat.pardoned");
+	public static final String MSG_SEAT_RITE_BEGIN = k("message.seat.rite_begin");
+	public static final String MSG_SEAT_RITE_CALM = k("message.seat.rite_calm");
+	public static final String MSG_SEAT_RITE_RESIST = k("message.seat.rite_resist");
+	public static final String MSG_SEAT_RITE_BROKE_RING = k("message.seat.rite_broke_ring");
+	public static final String MSG_SEAT_RITE_BROKE_LEFT = k("message.seat.rite_broke_left");
+	public static final String MSG_SEAT_RITE_BROKE_FELL = k("message.seat.rite_broke_fell");
+	public static final String MSG_SEAT_RITE_STRIKE = k("message.seat.rite_strike");
+	public static final String MSG_SEAT_TAKEN = k("message.seat.taken");
+	/** The recognition's subtitle, under the new keeper's name (G2e). */
+	public static final String MSG_SEAT_TAKEN_TITLE = k("message.seat.taken_title");
+	public static final String MSG_SEAT_TRUE_NAME = k("message.seat.true_name");
+	public static final String MSG_SEAT_OLD_KEEPER = k("message.seat.old_keeper");
+	public static final String MSG_SEAT_OFFER = k("message.seat.offer");
+	public static final String MSG_SEAT_HANDOVER = k("message.seat.handover");
+	public static final String MSG_SEAT_ACCEPT_WORD = k("message.seat.accept_word");
+	public static final String MSG_SEAT_ABANDON_ASK = k("message.seat.abandon_ask");
+	public static final String MSG_SEAT_ABANDONED = k("message.seat.abandoned");
+	public static final String MSG_SEAT_DRAWN = k("message.seat.drawn");
+	public static final String MSG_SEAT_DRAWN_YOU = k("message.seat.drawn_you");
+	public static final String MSG_SEAT_FALLEN = k("message.seat.fallen");
+	public static final String MSG_SEAT_GATE_DAWN = k("message.seat.gate_dawn");
+	public static final String MSG_SEAT_GATE_OPEN = k("message.seat.gate_open");
+	public static final String MSG_SEAT_GATE_SEALED = k("message.seat.gate_sealed");
+	public static final String MSG_SEAT_COMES = k("message.seat.comes");
+	public static final String MSG_SEAT_GOES = k("message.seat.goes");
+	public static final String MSG_SEAT_STRAIN = k("message.seat.strain");
+	public static final String MSG_SEAT_STRAIN_EASES = k("message.seat.strain_eases");
+	public static final String MSG_SEAT_BOUND = k("message.seat.bound");
+	public static final String MSG_SEAT_FORBIDDEN = k("message.seat.forbidden");
+	public static final String MSG_SEAT_ALLOWED = k("message.seat.allowed");
+	public static final String MSG_SEAT_SPOT = k("message.seat.spot");
+	public static final String MSG_SEAT_FED = k("message.seat.fed");
+	/** The Seat's screen (Part G, G2b: SeatScreen): its words, by {@link #seatScreen}. */
+	public static String seatScreen(String id) { return k("seat.screen." + id); }
+	public static final String MSG_HALL_BARRIER = k("message.hall.barrier");
+	public static final String MSG_HALL_STYLE = k("message.hall.style");
+	// Part G, G2c: the NPC keepers in their halls (SacredKeepers) and their summons (SeatSummons).
+	public static final String MSG_KEEPER_STEPS = k("message.keeper.steps");
+	public static final String MSG_KEEPER_RETURNS = k("message.keeper.returns");
+	public static final String MSG_KEEPER_HELPED = k("message.keeper.helped");
+	public static final String MSG_KEEPER_DEPARTS = k("message.keeper.departs");
+	public static final String MSG_SUMMONS_DRAWN = k("message.summons.drawn");
+	public static final String MSG_SUMMONS_BACK = k("message.summons.back");
+	public static final String MSG_SUMMONS_EMPTY = k("message.summons.empty");
+	public static final String MSG_SUMMONS_ACCEPT = k("message.summons.accept");
+	// Part G, G2d: a keeper's powers at home (KeeperPowers).
+	public static final String MSG_POWER_HOME_ONLY = k("message.power.home_only");
+	public static final String MSG_POWER_WAIT = k("message.power.wait");
+	public static final String MSG_POWER_NO_AIM = k("message.power.no_aim");
+	public static final String MSG_POWER_NOT_NIGHT = k("message.power.not_night");
+	public static final String MSG_POWER_OFF_LAND = k("message.power.off_land");
+	public static final String MSG_POWER_WEATHER = k("message.power.weather");
+	public static final String MSG_POWER_LIGHTLESS = k("message.power.lightless");
+	public static final String MSG_POWER_LIGHTLESS_ENDS = k("message.power.lightless_ends");
+	public static final String MSG_POWER_BROADCAST = k("message.power.broadcast");
+	public static final String MSG_POWER_STEP_HINT = k("message.power.step_hint");
+	public static final String MSG_POWER_LIGHTLESS_WORDS = k("message.power.lightless_words");
+	/** The realm's weather by name (KeeperPowers#CLEAR, #RAIN, #STORM). */
+	public static String realmWeather(int weather) { return k("message.power.weather." + (weather == 2 ? "storm" : weather == 1 ? "rain" : "clear")); }
+	/** A keeper's words when it summons one: by its kind (withered, gracious, dangerous, young, lightless, judge) and why (SeatSummons.Reason, or "helped"). */
+	public static String seatSummons(String kind, String why) { return k("seat.summons." + kind + "." + why); }
+	/** "Sacred Master of %s", the line under a keeper's name and in the Lists (G2 draws it). */
+	public static final String SEAT_TITLE = k("seat.title");
+	public static final String DEATH_SEAT_TEST = "death.attack." + DefyingTheHeavens.MOD_ID + ".seat_test";
+	/** Star Sight on a corpse realm's Seat (Part G). */
+	public static final String ASTRAL_SIGHT_KEPT_BY = k("astral.sight.kept_by");
+	public static final String ASTRAL_SIGHT_KEPT = k("astral.sight.kept");
+	public static final String ASTRAL_SIGHT_SHIELD_BARRED = k("astral.sight.shield_barred");
+	public static final String ASTRAL_SIGHT_SHIELD_CLOSED = k("astral.sight.shield_closed");
+	public static final String ASTRAL_SIGHT_SHIELD_LISTED = k("astral.sight.shield_listed");
+	public static final String ASTRAL_SIGHT_SHIELD_SEALED = k("astral.sight.shield_sealed");
+	public static final String ASTRAL_SIGHT_SHIELD_HELD = k("astral.sight.shield_held");
 	public static final String ASTRAL_QI_LINE = k("astral_qi_line");
 	public static final String STATS_QI_GATHER_PLACE = k("stats.qi_gather_place");
 	public static final String MSG_VESTIGE_NEAR = k("message.vestige.near");

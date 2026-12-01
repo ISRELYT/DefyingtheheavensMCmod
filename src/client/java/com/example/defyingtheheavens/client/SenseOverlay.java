@@ -33,12 +33,16 @@ public final class SenseOverlay {
 	public static void onWorldEnd(WorldRenderContext context) {
 		pending = false;
 		ConsciousnessRenderer.captureView(context);
-		boolean motes = QiSenseClientHandler.hasMotes();
-		boolean domains = ConsciousnessRenderer.hasDomains();
-		boolean treasures = QiSenseTreasures.hasGlow();
-		boolean barriers = ClientFormations.hasDomes();
+		// While this client's own breakthrough film plays, none of the senses' marks are laid over it (Qi Sense's motes, treasures and
+		// barriers, the Consciousness Domain's sphere and lattice, the Ghost Eye's sight): the film is the picture. The abilities stay on
+		// and their marks come back with the camera (B2b's technical review: a real player's film had them across it).
+		boolean film = com.example.defyingtheheavens.client.cinematic.CinematicClient.own() != null;
+		boolean motes = !film && QiSenseClientHandler.hasMotes();
+		boolean domains = !film && ConsciousnessRenderer.hasDomains();
+		boolean treasures = !film && QiSenseTreasures.hasGlow();
+		boolean barriers = !film && ClientFormations.hasDomes();
 		boolean souls = SoulRenderer.hasWork() || SpellGhosts.hasWork();
-		boolean eye = GhostEye.hasWork();
+		boolean eye = !film && GhostEye.hasWork();
 		if (!motes && !domains && !treasures && !barriers && !souls && !eye) return;
 
 		Minecraft mc = Minecraft.getInstance();

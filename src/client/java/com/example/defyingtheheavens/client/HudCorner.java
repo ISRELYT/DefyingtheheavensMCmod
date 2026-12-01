@@ -17,6 +17,11 @@ public final class HudCorner {
 	private static final int[] NONE = {0, 0};
 
 	private static List<int[]> drawn = new ArrayList<>(), drawing = new ArrayList<>();
+	/**
+	 * Where the boss bars drawn this frame end (GUI pixels from the top, their move included; 0: none), so a line drawn at the top of the
+	 * screen may sit under them (a stage flourish's title: step B4, its gate's round 1 found it over the first bar).
+	 */
+	public static int bossBottom;
 
 	/** A row of the stack drawn this frame: from {@code top} down to {@code bottom}, out to {@code right}. */
 	static void drew(int top, int bottom, int right) {
@@ -36,7 +41,8 @@ public final class HudCorner {
 	 * at all where they clear the stack; else right, beside it; else (no room beside it) down, under it.
 	 */
 	public static int[] bossShift(int width, int height, int count, int widestName) {
-		if (count <= 0 || drawn.isEmpty()) return NONE;
+		bossBottom = 0;
+		if (count <= 0) return NONE;
 		// As many as vanilla draws: it stops at the first past a third of the way down.
 		int bars = 0;
 		for (int y = BAR_TOP; bars < count; y += STEP) {
@@ -44,6 +50,8 @@ public final class HudCorner {
 			if (y + STEP >= height / 3) break;
 		}
 		int top = NAME_TOP, bottom = BAR_TOP + STEP * (bars - 1) + BAR_H, half = Math.max(HALF, (widestName + 1) / 2);
+		bossBottom = bottom;
+		if (drawn.isEmpty()) return NONE;
 		int right = 0, foot = 0;
 		for (int[] row : drawn) {
 			if (row[0] < bottom && row[1] > top) right = Math.max(right, row[2]);
@@ -53,7 +61,21 @@ public final class HudCorner {
 		if (right == 0 || left >= right + GAP) return NONE;
 		int dx = right + GAP - left;
 		if (width / 2 + half + dx <= width - GAP) return new int[] {dx, 0};
+		bossBottom = bottom + foot + GAP - top;
 		return new int[] {0, foot + GAP - top};
+	}
+
+	/** Kept between the stack and what keeps clear of it beside it (GUI pixels). */
+	public static final int CLEAR = GAP;
+
+	/**
+	 * How far right the stack as last drawn reaches between GUI rows {@code top} and {@code bottom} (0: none of it there), so a line drawn
+	 * at the top of the screen may keep clear of it (a stage flourish's title: B4's gate, round 2, found a long one over the Health bar).
+	 */
+	public static int rightOver(int top, int bottom) {
+		int right = 0;
+		for (int[] row : drawn) if (row[0] < bottom && row[1] > top) right = Math.max(right, row[2]);
+		return right;
 	}
 
 	/** The stack's foot as last drawn (GUI pixels; 0: nothing drawn), so a screen over it may keep clear of it (DialogueScreen's portrait). */

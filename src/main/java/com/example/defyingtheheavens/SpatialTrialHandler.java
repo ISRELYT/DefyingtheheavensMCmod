@@ -275,10 +275,17 @@ public final class SpatialTrialHandler {
 			p.displayClientMessage(Component.translatable(ModLang.MSG_SECRET_SEALED_SPACE), true);
 			return;
 		}
-		boolean out = ModDimensions.isSpatialGap(dimension);
+		// A corpse realm's shield (the Astral brief's Part F; the user's word, 2026-11-28): below Four Axis it holds space shut; from Four
+		// Axis on one tears out through it, into space over the fragment (CorpseRealms#tearOut), at a way out's price.
+		boolean corpse = ModDimensions.isCorpseRealm(dimension);
+		if (corpse && !CorpseRealms.passesTheLid(p)) {
+			p.displayClientMessage(Component.translatable(ModLang.MSG_TEAR_SHIELD), true);
+			return;
+		}
+		boolean out = ModDimensions.isSpatialGap(dimension) || corpse;
 		// From Void Shattering on, torn high in the Jade Firmament's sky: a Void Breach up into the Great Void; torn in the Great Void, a
 		// way down onto the Jade Firmament (VoidBreach, 2026-10-25).
-		boolean breach = VoidBreach.tearsBreach(p, c), down = ModDimensions.isGreatVoid(dimension);
+		boolean breach = !corpse && VoidBreach.tearsBreach(p, c), down = ModDimensions.isGreatVoid(dimension);
 		if (!out && !breach && !down
 				&& (dimension != Level.OVERWORLD && dimension != ModDimensions.UPPER_REALM || p.server.getLevel(ModDimensions.SPATIAL_GAP) == null)) {
 			p.displayClientMessage(Component.translatable(ModLang.MSG_TEAR_NOT_HERE), true);
@@ -313,7 +320,9 @@ public final class SpatialTrialHandler {
 		}
 		LAST_TEAR.put(p.getUUID(), now);
 		riftFx(p);
-		if (breach) {
+		if (corpse) {
+			CorpseRealms.tearOut(p);
+		} else if (breach) {
 			VoidBreach.open(p);
 		} else if (down) {
 			VoidBreach.openDown(p);

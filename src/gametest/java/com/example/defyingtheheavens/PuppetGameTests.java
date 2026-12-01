@@ -563,24 +563,33 @@ public class PuppetGameTests implements FabricGameTest {
 			helper.assertTrue(CultivationManager.own(p).getAlignment() == -PuppetBodies.TAKE_SHIFT, "A devilish deed");
 			CircuitBoard board = PuppetFrameItem.board(body);
 			int lines = 0, breaks = 0;
-			int[] line = null, broken = null;
 			for (int y = 0; y < board.size; y++) {
 				for (int x = 0; x < board.size; x++) {
 					if (!board.isMeridian(x, y)) continue;
-					if (board.stroke(x, y) == CircuitBoard.Stroke.NONE) {
-						breaks++;
-						broken = new int[] {x, y};
-					} else {
-						lines++;
-						line = new int[] {x, y};
-					}
+					if (board.stroke(x, y) == CircuitBoard.Stroke.NONE) breaks++;
+					else lines++;
 				}
 			}
 			helper.assertTrue(lines > 10 && breaks == PuppetBodies.FRESH_BREAKS, "Its meridians drawn, two broken fresh (" + lines + " lines, " + breaks + " breaks)");
-			helper.assertTrue("meridian".equals(board.refusal(line[0], line[1], CircuitBoard.Stroke.NONE))
-					&& "meridian".equals(board.refusal(line[0], line[1], CircuitBoard.Stroke.THICK)), "A meridian is never wiped nor painted over");
-			helper.assertTrue("meridian_break".equals(board.refusal(broken[0], broken[1], CircuitBoard.Stroke.RELAY))
-					&& board.refusal(broken[0], broken[1], CircuitBoard.Stroke.LINE) == null, "A break is mended with a plain line only");
+			// Every meridian is asked, not just the last in board order: that one was asked to be painted thick, and when a fresh break fell on
+			// the board's last meridian the one before it, a thick line, was asked instead, and a thick line painted thick is refused as "same"
+			// (it is so already), not "meridian" (50 of the 1326 ways the two breaks fall: the test failed now and then, 2026-11-22). Each is
+			// refused wiping and any other stroke (a thick line over a line, a line over a thick one), nor redrawn as it is; each break takes
+			// a plain line only.
+			for (int y = 0; y < board.size; y++) {
+				for (int x = 0; x < board.size; x++) {
+					if (!board.isMeridian(x, y)) continue;
+					CircuitBoard.Stroke here = board.stroke(x, y);
+					if (here == CircuitBoard.Stroke.NONE) {
+						helper.assertTrue("meridian_break".equals(board.refusal(x, y, CircuitBoard.Stroke.RELAY)) && board.refusal(x, y, CircuitBoard.Stroke.LINE) == null,
+								"A break is mended with a plain line only (" + x + ", " + y + ")");
+						continue;
+					}
+					CircuitBoard.Stroke other = here == CircuitBoard.Stroke.THICK ? CircuitBoard.Stroke.LINE : CircuitBoard.Stroke.THICK;
+					helper.assertTrue("meridian".equals(board.refusal(x, y, CircuitBoard.Stroke.NONE)) && "meridian".equals(board.refusal(x, y, other))
+							&& board.refusal(x, y, here) != null, "A meridian is never wiped nor painted over (" + x + ", " + y + ", " + here + ")");
+				}
+			}
 			// A player's body is their own.
 			BlockPos theirs = new BlockPos(6, 2, 4);
 			CorpseBlockEntity players = bodyOf(helper, p, theirs);
@@ -1570,32 +1579,62 @@ public class PuppetGameTests implements FabricGameTest {
 					helper.assertTrue(!rode && q.getVehicle() == puppet, "It rides nothing but its puppet");
 					int copied = puppet.soul().copied();
 					helper.assertTrue(copied < PuppetSouls.COPY_TICKS, "Not whole yet (" + copied + ")");
-					// Controlled again: held once more.
-					PuppetCommands.act(p, puppet.getUUID(), PuppetCommands.CONTROL_SOUL, "", "");
+					// Unseen to its own eyes too: invisible while it plays, and kept so though vanilla clears that whenever its effects change
+					// (the user, 2026-11-22: they saw themselves sitting in the puppet, their own hand in first person; a Tiger's night vision
+					// from RaceGifts comes every few seconds). A mock player is never ticked: vanilla's answer to the change is run here.
+					helper.assertTrue(q.isInvisible(), "Unseen: invisible while it plays");
+					q.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 400, 0, true, false, false));
+					invisibilityStatus(q);
+					// What it holds is shown in the puppet's hands (the user, 2026-11-22), as the puppet is its body to all who see it.
+					q.getInventory().setItem(q.getInventory().selected, new ItemStack(Items.IRON_SWORD));
 				} catch (RuntimeException e) {
 					unbind(level, puppet, p, q);
 					throw e;
 				}
-				helper.runAfterDelay(5, () -> {
+				helper.runAfterDelay(2, () -> {
 					try {
-						helper.assertTrue(!puppet.released() && !PuppetPlayers.isPilot(q) && q.getCamera() == puppet, "Controlled again: watching");
-						// Its puppeteer gone from the world: it plays the puppet till they come back.
-						gone(p);
+						helper.assertTrue(q.isInvisible(), "Still unseen after its effects changed");
+						helper.assertTrue(puppet.shownHeld(net.minecraft.world.entity.HumanoidArm.RIGHT).is(Items.IRON_SWORD)
+								&& puppet.shownHeld(net.minecraft.world.entity.HumanoidArm.LEFT).isEmpty(), "Its sword shown in the puppet's right hand, nothing in its left");
+						// Controlled again: held once more.
+						PuppetCommands.act(p, puppet.getUUID(), PuppetCommands.CONTROL_SOUL, "", "");
 					} catch (RuntimeException e) {
 						unbind(level, puppet, p, q);
 						throw e;
 					}
 					helper.runAfterDelay(5, () -> {
 						try {
-							helper.assertTrue(PuppetPlayers.isPilot(q), "Its puppeteer away: it plays the puppet");
-						} finally {
+							helper.assertTrue(!puppet.released() && !PuppetPlayers.isPilot(q) && q.getCamera() == puppet, "Controlled again: watching");
+							helper.assertTrue(puppet.shownHeld(net.minecraft.world.entity.HumanoidArm.RIGHT).isEmpty(), "Held again: nothing shown in the puppet's hands");
+							// Its puppeteer gone from the world: it plays the puppet till they come back.
+							gone(p);
+						} catch (RuntimeException e) {
 							unbind(level, puppet, p, q);
+							throw e;
 						}
-						helper.succeed();
+						helper.runAfterDelay(5, () -> {
+							try {
+								helper.assertTrue(PuppetPlayers.isPilot(q), "Its puppeteer away: it plays the puppet");
+							} finally {
+								unbind(level, puppet, p, q);
+							}
+							helper.succeed();
+						});
 					});
 				});
 			});
 		});
+	}
+
+	/** Vanilla's answer to a change of {@code entity}'s effects (LivingEntity#updateInvisibilityStatus, as its tickEffects runs it). */
+	private static void invisibilityStatus(net.minecraft.world.entity.LivingEntity entity) {
+		try {
+			java.lang.reflect.Method update = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("updateInvisibilityStatus");
+			update.setAccessible(true);
+			update.invoke(entity);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)

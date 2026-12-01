@@ -72,8 +72,10 @@ public final class RealmSuppressionHandler {
 		c.setInUpperRealm(ModDimensions.isUpperRealm(where));
 		c.setInImmortalRealm(ModDimensions.isImmortalRealm(where)); // the only place a breakthrough into True Immortal and past it is made
 		// The Astral Realm's density is the place's own, kept by AstralRealm as one moves; everywhere else, the realm's: the Great Void's
-		// a hundredfold (PlayerCultivation#GREAT_VOID_QI_MULTIPLIER), the Immortal Realm's a thousandfold, the rest the lower realms' own.
-		if (!ModDimensions.isAstral(where)) c.setPlaceQi(realmQi(where));
+		// a hundredfold (PlayerCultivation#GREAT_VOID_QI_MULTIPLIER), the Immortal Realm's a thousandfold, the rest the lower realms' own. A
+		// corpse realm's is the place's own too (half the lower realms', an essence hollow's three times that: CorpseRealms), its half at once.
+		if (ModDimensions.isCorpseRealm(where)) c.setPlaceQi(CorpseRealms.QI);
+		else if (!ModDimensions.isAstral(where)) c.setPlaceQi(realmQi(where));
 	}
 
 	/**
@@ -104,7 +106,7 @@ public final class RealmSuppressionHandler {
 			double qi = SecretRealms.realmOf(player) != null ? SecretRealms.qiAt(player.level(), player.blockPosition()) : realmQi(dimension);
 			if (c.isLowerRealmBound() != ModDimensions.isLowerRealm(dimension) || c.isInUpperRealm() != ModDimensions.isUpperRealm(dimension)
 					|| c.isInImmortalRealm() != ModDimensions.isImmortalRealm(dimension)
-					|| !ModDimensions.isAstral(dimension) && !ModDimensions.isUpperRealm(dimension) && c.placeFactor() != qi) {
+					|| !ModDimensions.isAstral(dimension) && !ModDimensions.isUpperRealm(dimension) && !ModDimensions.isCorpseRealm(dimension) && c.placeFactor() != qi) {
 				update(player);
 			}
 		}

@@ -179,6 +179,7 @@ public final class BodyPath {
 	/** Adds {@code amount} to the bar; its stages step on by themselves to a bottleneck, where it stops full. @return the stages gained */
 	public static int addCultivation(PlayerCultivation c, double amount) {
 		int rank = rank(c);
+		amount = c.seatShare(rank, amount); // a keeper's: half toward Entering Nirvana, none where barred (RealmSeat)
 		if (rank < 0 || amount <= 0) return 0;
 		double cultivation = c.body().cultivation() + amount;
 		int gained = 0;

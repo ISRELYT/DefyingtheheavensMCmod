@@ -73,6 +73,26 @@ public final class Sequence {
 	public final List<Overlay> overlays = new ArrayList<>();
 	public final List<Key> fov = new ArrayList<>();
 	public final List<Shake> shakes = new ArrayList<>();
+	/** Its sounds (step B3, the brief §6.8): the cue sheet, played on the film's clock (CinematicSound). */
+	public final List<Cue> sounds = new ArrayList<>();
+	/**
+	 * A cut of another version's film (step B4: the short version, "from": "full"): each stretch [from, to, at] of this film's own ticks
+	 * shows the full film from its tick {@code at} on, so every shot, effect, overlay and grade is the full film's own at that moment, and
+	 * a cut joins one stretch to the next. Its length, blast, white-out and sounds are its own (on its own clock). Null: none (the film's
+	 * ticks are its own story's).
+	 */
+	public final int[][] story;
+
+	/**
+	 * A sound of the film's: which (a sound event of the game's, or one of the mod's own in its sounds.json), from and to (film ticks: a
+	 * loop held between them, a single sound played at from and cut at to), how loud and how high, eased in over fadeIn and out over fadeOut
+	 * (film ticks), what it follows for someone hearing it from outside (the player, the soul, the star, the pillar's top), whether it
+	 * loops, whether someone watching from outside hears it too (from where it happens, fading with distance), whether the player's own
+	 * film hears it (own: false keeps a cue for watchers only), and whether it is the film's music (played on the player's Music volume,
+	 * never for watchers, and free of the silence before the blast).
+	 */
+	public record Cue(ResourceLocation sound, int from, int to, float volume, float pitch, int fadeIn, int fadeOut, String follows, boolean loop,
+					  boolean outside, boolean own, boolean music) {}
 
 	private Sequence(String file, JsonObject o, List<String> errors) {
 		this.file = file;
@@ -89,6 +109,16 @@ public final class Sequence {
 		JsonObject title = o.has("title") ? o.getAsJsonObject("title") : new JsonObject();
 		titleFrom = title.has("from") ? title.get("from").getAsInt() : length - 55;
 		titleTo = title.has("to") ? title.get("to").getAsInt() : length;
+		int[][] cut = null;
+		if (o.has("story")) {
+			JsonArray stretches = o.getAsJsonArray("story");
+			cut = new int[stretches.size()][];
+			for (int i = 0; i < cut.length; i++) {
+				cut[i] = ints(stretches.get(i).getAsJsonArray());
+				if (cut[i].length != 3) errors.add("story stretch " + i + " needs [from, to, at], not " + cut[i].length + " numbers");
+			}
+		}
+		story = cut;
 		for (JsonElement e : arr(o, "shots")) {
 			JsonObject s = e.getAsJsonObject();
 			String name = s.has("name") ? s.get("name").getAsString() : "shot " + shots.size();
@@ -153,6 +183,29 @@ public final class Sequence {
 			JsonArray k = e.getAsJsonArray();
 			radial.add(new Key(k.get(0).getAsFloat(), k.get(1).getAsFloat()));
 		}
+		for (JsonElement e : arr(o, "sounds")) {
+			JsonObject s = e.getAsJsonObject();
+			String id = s.has("sound") ? s.get("sound").getAsString() : "?";
+			try {
+				ResourceLocation rl = new ResourceLocation(id);
+				// The mod's own sounds (its sounds.json: the film's music) aren't registered sound events: the client plays them by name.
+				boolean mine = rl.getNamespace().equals(com.example.defyingtheheavens.DefyingTheHeavens.MOD_ID);
+				if (!mine && !net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(rl)) errors.add("sound '" + id + "' is no sound event of the game's");
+				String follows = s.has("follows") ? s.get("follows").getAsString() : "player";
+				if (!List.of("player", "soul", "star", "top").contains(follows)) errors.add("sound '" + id + "' follows '" + follows + "' (player, soul, star or top)");
+				boolean outside = s.has("outside") && s.get("outside").getAsBoolean();
+				boolean own = !s.has("own") || s.get("own").getAsBoolean();
+				boolean music = s.has("music") && s.get("music").getAsBoolean();
+				if (music && outside) errors.add("sound '" + id + "' is music, which only the player's own film plays: not outside");
+				if (!own && !outside) errors.add("sound '" + id + "' is for neither the player's own film nor watchers");
+				sounds.add(new Cue(rl, s.get("from").getAsInt(), s.get("to").getAsInt(), s.has("volume") ? s.get("volume").getAsFloat() : 1,
+						s.has("pitch") ? s.get("pitch").getAsFloat() : 1, s.has("fadeIn") ? s.get("fadeIn").getAsInt() : 0,
+						s.has("fadeOut") ? s.get("fadeOut").getAsInt() : 0, follows, s.has("loop") && s.get("loop").getAsBoolean(),
+						outside, own, music));
+			} catch (RuntimeException ex) {
+				errors.add("sound '" + id + "': " + ex.getMessage());
+			}
+		}
 		check(errors);
 	}
 
@@ -173,6 +226,27 @@ public final class Sequence {
 		float f = b[0] <= a[0] ? 0 : Ease.SMOOTH.apply((t - a[0]) / (b[0] - a[0]));
 		for (int i = 0; i < 8; i++) gradeNow[i] = a[i + 1] + (b[i + 1] - a[i + 1]) * f;
 		return gradeNow;
+	}
+
+	/**
+	 * The story's tick shown at this film's tick {@code t} (step B4): with a story (a cut of the full film), the full film's tick its
+	 * stretch shows then (past the last stretch's end, that stretch run on: the hand-back's grace); else {@code t} itself.
+	 */
+	public float story(float t) {
+		if (story == null || story.length == 0 || t < 0) return t;
+		for (int[] s : story) {
+			if (s.length == 3 && t >= s[0] && t < s[1]) return s[2] + (t - s[0]);
+		}
+		int[] last = story[story.length - 1];
+		return last.length == 3 && t >= last[1] ? last[2] + (t - last[0]) : t;
+	}
+
+	/** The last story tick this film shows (its story's end): its length where it has no story. */
+	private int storyEnd() {
+		int end = 0;
+		if (story == null) return length;
+		for (int[] s : story) if (s.length == 3) end = Math.max(end, s[2] + (s[1] - s[0]));
+		return end;
 	}
 
 	/** The radial blur's strength at tick {@code t} (between keys in a straight line; 0 outside them). */
@@ -198,6 +272,20 @@ public final class Sequence {
 		if (t.length() != length) errors.add("length " + length + " but CinematicTimes says " + t.length());
 		if (t.blast() != blast) errors.add("blast " + blast + " but CinematicTimes says " + t.blast());
 		if (t.whiteOut() != whiteOut) errors.add("whiteOut " + whiteOut + " but CinematicTimes says " + t.whiteOut());
+		// A cut of another film (step B4): its stretches end to end over its own length; its shots, elements and overlays are that film's,
+		// on that film's clock, so they are held against the story's span rather than this length.
+		if (story != null) {
+			int end = 0;
+			for (int[] st : story) {
+				if (st.length != 3) continue;
+				if (st[0] != end) errors.add("story stretch from " + st[0] + ", but the one before ended at " + end);
+				if (st[1] <= st[0]) errors.add("story stretch " + st[0] + "-" + st[1] + " ends before it begins");
+				if (st[2] < 0) errors.add("story stretch " + st[0] + "-" + st[1] + " shows tick " + st[2] + ", before the story begins");
+				end = st[1];
+			}
+			if (end != length) errors.add("the story's stretches end at " + end + ", not at its length " + length);
+		}
+		int span = storyEnd();
 		int at = 0;
 		List<Shot> sorted = new ArrayList<>(shots);
 		sorted.sort((a, b) -> Integer.compare(a.from(), b.from()));
@@ -206,8 +294,9 @@ public final class Sequence {
 			if (s.to() <= s.from()) errors.add("shot '" + s.name() + "' ends before it begins");
 			at = Math.max(at, s.to());
 		}
-		if (at < length) errors.add("no shot after tick " + at + " (length " + length + ")");
-		for (Element e : elements) if (e.from() < 0 || e.to() > length + 20 || e.to() <= e.from()) errors.add("element '" + e.kind() + "' runs " + e.from() + "-" + e.to());
+		if (at < span) errors.add("no shot after tick " + at + " (" + (story == null ? "length " + length : "its story runs to " + span) + ")");
+		int limit = Math.max(span, at);
+		for (Element e : elements) if (e.from() < 0 || e.to() > limit + 20 || e.to() <= e.from()) errors.add("element '" + e.kind() + "' runs " + e.from() + "-" + e.to());
 		// The overlays as the HUD reads them (CinematicHud): a blink and a white-out by their three times (down or up, held, up or clearing),
 		// the storm and the drain by where they run.
 		for (Overlay ov : overlays) {
@@ -215,7 +304,15 @@ public final class Sequence {
 			if (timed && (ov.times().length != 3 || ov.times()[0] <= 0 || ov.times()[1] < 0 || ov.times()[2] <= 0)) {
 				errors.add("overlay '" + ov.kind() + "' at " + ov.from() + " needs \"times\": [in, held, out], the first and last above 0");
 			}
-			if (ov.from() < 0 || ov.to() <= ov.from() || ov.to() > length + 20) errors.add("overlay '" + ov.kind() + "' runs " + ov.from() + "-" + ov.to());
+			if (ov.from() < 0 || ov.to() <= ov.from() || ov.to() > limit + 20) errors.add("overlay '" + ov.kind() + "' runs " + ov.from() + "-" + ov.to());
+		}
+		// Every cue inside the film; and the brief's silence before the biggest hit (§3.5: every effect cut for the 8 ticks before the
+		// blast). The music plays on through it: the user wants the score to calm, never to stop (2026-11-22).
+		for (Cue c : sounds) {
+			if (c.from() < 0 || c.to() > length || c.to() <= c.from()) errors.add("sound '" + c.sound() + "' runs " + c.from() + "-" + c.to());
+			if (blast > 0 && !c.music() && c.from() < blast && c.to() > blast - 8) {
+				errors.add("sound '" + c.sound() + "' sounds in the 8 ticks before the blast (" + c.from() + "-" + c.to() + "): they are silence");
+			}
 		}
 	}
 
@@ -260,20 +357,50 @@ public final class Sequence {
 				DefyingTheHeavens.LOGGER.error("[DTH-CINEMATIC] {}: {}", e.getKey(), ex.getMessage());
 			}
 		}
+		// Each file read and laid over the skeleton; then a cut of another version's film ("from": "full", step B4's short versions) laid
+		// over that film's own whole (its shots, elements, overlays, grade and title), its own keys winning.
+		Map<ResourceLocation, JsonObject> read = new HashMap<>();
+		Map<ResourceLocation, List<String>> mistakes = new HashMap<>();
+		Map<String, JsonObject> whole = new HashMap<>();
 		for (Map.Entry<ResourceLocation, Resource> e : found.entrySet()) {
-			String path = e.getKey().getPath();
-			if (path.endsWith("/_skeleton.json")) continue;
+			if (e.getKey().getPath().endsWith("/_skeleton.json")) continue;
 			List<String> errors = new ArrayList<>();
+			mistakes.put(e.getKey(), errors);
 			try (Reader reader = e.getValue().openAsReader()) {
 				JsonObject o = skeleton.deepCopy();
 				for (Map.Entry<String, JsonElement> kv : JsonParser.parseReader(reader).getAsJsonObject().entrySet()) o.add(kv.getKey(), kv.getValue());
+				read.put(e.getKey(), o);
+				if (!o.has("from") && o.has("realm")) {
+					whole.put(o.get("realm").getAsString().toLowerCase(Locale.ROOT) + ":" + (o.has("version") ? o.get("version").getAsString() : "full"), o);
+				}
+			} catch (Exception ex) {
+				errors.add(ex.getClass().getSimpleName() + ": " + ex.getMessage());
+			}
+		}
+		for (Map.Entry<ResourceLocation, JsonObject> e : read.entrySet()) {
+			List<String> errors = mistakes.get(e.getKey());
+			try {
+				JsonObject o = e.getValue();
+				if (o.has("from")) {
+					String base = (o.has("realm") ? o.get("realm").getAsString().toLowerCase(Locale.ROOT) : "?") + ":" + o.get("from").getAsString();
+					JsonObject of = whole.get(base);
+					if (of == null) {
+						errors.add("it is a cut of '" + base + "', which is not loaded");
+						continue;
+					}
+					JsonObject cut = of.deepCopy();
+					for (Map.Entry<String, JsonElement> kv : o.entrySet()) cut.add(kv.getKey(), kv.getValue());
+					o = cut;
+				}
 				Sequence s = new Sequence(e.getKey().toString(), o, errors);
 				if (errors.isEmpty()) fresh.put(s.realm + ":" + s.version, s);
 			} catch (Exception ex) {
 				errors.add(ex.getClass().getSimpleName() + ": " + ex.getMessage());
 			}
-			for (String err : errors) DefyingTheHeavens.LOGGER.error("[DTH-CINEMATIC] {}: {}", e.getKey(), err);
-			if (!errors.isEmpty()) DefyingTheHeavens.LOGGER.error("[DTH-CINEMATIC] {} left out: {} mistake(s) above", e.getKey(), errors.size());
+		}
+		for (Map.Entry<ResourceLocation, List<String>> e : mistakes.entrySet()) {
+			for (String err : e.getValue()) DefyingTheHeavens.LOGGER.error("[DTH-CINEMATIC] {}: {}", e.getKey(), err);
+			if (!e.getValue().isEmpty()) DefyingTheHeavens.LOGGER.error("[DTH-CINEMATIC] {} left out: {} mistake(s) above", e.getKey(), e.getValue().size());
 		}
 		LOADED.clear();
 		LOADED.putAll(fresh);

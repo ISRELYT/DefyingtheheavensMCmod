@@ -93,6 +93,8 @@ public final class SectManager {
 		boolean upper = ModDimensions.isUpperRealm(level.dimension());
 		int[] ranks = immortal ? ImmortalSects.foundingRanks(random, sect.capacity) : holy ? HolyLands.foundingRanks(random, sect.capacity)
 				: foundingRanks(random, sect.capacity, upper);
+		// A planet's sect is lifted by its world's qi (the Astral brief's Part D, the user's answer: PlanetLife#lift), within the lower realms'.
+		ranks = PlanetLife.liftedRanks(ranks, PlanetLife.lift(sect));
 		// Strongest first after the master, so the first homes (the elders' houses, see SectStructure) go to the elders.
 		java.util.Arrays.sort(ranks, 1, ranks.length);
 		for (int i = 1, j = ranks.length - 1; i < j; i++, j--) {
@@ -153,6 +155,11 @@ public final class SectManager {
 	public static int floorRank(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
 		if (ImmortalSects.isImmortalSect(dimension)) return ImmortalSects.FLOOR;
 		return HolyLands.isHolyLand(dimension) ? HolyLands.FLOOR : floorRank(ModDimensions.isUpperRealm(dimension));
+	}
+
+	/** {@code sect}'s floor: its world's ({@link #floorRank(net.minecraft.resources.ResourceKey)}), a planet's lifted by its qi (PlanetLife#lift) to at most Core Formation Early. */
+	public static int floorRank(Sect sect) {
+		return PlanetLife.lifted(floorRank(sect.dimension), PlanetLife.lift(sect), PlanetLife.floorCap());
 	}
 
 	/** A new member of {@code rank} living at dwelling {@code home} (-1: the master's seat); not yet added to the world. */
@@ -385,7 +392,7 @@ public final class SectManager {
 				changed = true;
 				// No room left: the slot was a player's kill, or is held for a newcomer from below.
 				if (sect.members.size() + sect.reserved.size() >= sect.capacity) continue;
-				CultivatorNpc npc = spawnMember(level, sect, floorRank(sect.dimension), sect.freeHome(), level.getRandom());
+				CultivatorNpc npc = spawnMember(level, sect, floorRank(sect), sect.freeHome(), level.getRandom());
 				if (npc == null) continue;
 				BlockPos gate = sect.post(Sect.Post.GATE, 0);
 				if (level.isLoaded(gate)) npc.moveTo(gate.getX() + 0.5, gate.getY() + 0.1, gate.getZ() + 0.5, npc.getYRot(), 0);

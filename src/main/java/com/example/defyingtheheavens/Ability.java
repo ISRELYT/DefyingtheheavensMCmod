@@ -196,7 +196,19 @@ public enum Ability {
 	 * Natal Recall (NatalTreasures; the user's "Build as designed", 2026-11-13): one whose core a natal treasure is bound to calls it to its hand
 	 * from anywhere in the world it is in. An act.
 	 */
-	NATAL_RECALL("natal_recall", false, c -> c.natalTreasure() != null);
+	NATAL_RECALL("natal_recall", false, c -> c.natalTreasure() != null),
+	/**
+	 * A corpse realm's keeper's powers at home (KeeperPowers, the Astral brief's Part G §8.4, stage G2d): awakened while one holds a Seat
+	 * (PlayerCultivation#isSeatBound), each an act used only on one's own realm's land. Appended (61 of the switches' 64).
+	 */
+	KEEPER_STEP("keeper_step", false, PlayerCultivation::isSeatBound),
+	REALM_QUAKE("realm_quake", false, PlayerCultivation::isSeatBound),
+	REALM_ERUPTION("realm_eruption", false, PlayerCultivation::isSeatBound),
+	METEOR_SHOWER("meteor_shower", false, PlayerCultivation::isSeatBound),
+	WHITE_STRIKE("white_strike", false, PlayerCultivation::isSeatBound),
+	REALM_WEATHER("realm_weather", false, PlayerCultivation::isSeatBound),
+	LIGHTLESS_NIGHT("lightless_night", false, PlayerCultivation::isSeatBound),
+	REALM_BROADCAST("realm_broadcast", false, PlayerCultivation::isSeatBound);
 
 	private final String id;
 	private final boolean onByDefault;
@@ -346,6 +358,17 @@ public enum Ability {
 			case DHARMA_BODY -> Component.translatable(key, BodyTechniques.seconds(BodyTechniques.DHARMA_TICKS), BodyTechniques.number(BodyTechniques.DHARMA_HEIGHT),
 					Math.round(BodyTechniques.DHARMA_FIST_SHARE * 100), Math.round(BodyTechniques.DHARMA_STOMP_SHARE * 100),
 					BodyTechniques.number(BodyTechniques.DHARMA_COST), BodyTechniques.seconds(BodyTechniques.DHARMA_COOLDOWN));
+			// A keeper's powers (KeeperPowers): their reach and numbers, and how long till they may be used again.
+			case KEEPER_STEP -> Component.translatable(key, KeeperPowers.seconds(KeeperPowers.STEP_COOLDOWN));
+			case REALM_QUAKE -> Component.translatable(key, KeeperPowers.AIM_REACH, KeeperPowers.QUAKE_RINGS, KeeperPowers.QUAKE_REACH,
+					KeeperPowers.seconds(KeeperPowers.QUAKE_COOLDOWN));
+			case REALM_ERUPTION -> Component.translatable(key, KeeperPowers.AIM_REACH, KeeperPowers.ERUPTION_HEIGHT, KeeperPowers.ERUPTION_REACH,
+					KeeperPowers.seconds(KeeperPowers.ERUPTION_COOLDOWN));
+			case METEOR_SHOWER -> Component.translatable(key, KeeperPowers.AIM_REACH, KeeperPowers.METEORS, KeeperPowers.METEOR_SPREAD,
+					KeeperPowers.seconds(KeeperPowers.METEOR_COOLDOWN));
+			case WHITE_STRIKE -> Component.translatable(key, KeeperPowers.AIM_REACH, KeeperPowers.STRIKE_REACH, KeeperPowers.seconds(KeeperPowers.STRIKE_COOLDOWN));
+			case LIGHTLESS_NIGHT -> Component.translatable(key, KeeperPowers.LIGHTLESS_DAYS);
+			case REALM_BROADCAST -> Component.translatable(key, KeeperPowers.BROADCAST_MOST, KeeperPowers.seconds(KeeperPowers.BROADCAST_COOLDOWN));
 			default -> Component.translatable(key);
 		};
 	}

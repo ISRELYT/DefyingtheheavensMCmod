@@ -40,7 +40,10 @@ public enum NpcTitle {
 	COURT_QUARTERMASTER("court_quartermaster", 0xA5D6A7, false),
 	// Those the legends call up against whoever takes them (LegendGuards, phase 3b): Chiyou's shade, Ao Guang. Appended.
 	FALLEN_WAR_GOD("fallen_war_god", 0xD84A3A, false),
-	DRAGON_KING("dragon_king", 0x5EC8F0, false);
+	DRAGON_KING("dragon_king", 0x5EC8F0, false),
+	// A corpse realm's NPC keeper on its Seat, and those who attend it in its Master's Hall (SacredKeepers, Part G's G2c). Appended.
+	SACRED_MASTER("sacred_master", 0xF2E2A0, false),
+	HALL_ATTENDANT("hall_attendant", 0xA8D5C2, false);
 
 	private final String id;
 	private final int color;

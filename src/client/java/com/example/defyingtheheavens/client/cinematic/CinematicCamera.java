@@ -10,18 +10,34 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The breakthrough player's camera (the brief §6.2): the shot on screen at each moment, worked out from the elapsed ticks, the start
  * place and the facing, so every shot frames the same wherever it plays. Blended in from the player's own view over the sequence's
- * blend-in and back out to it at the end. Never inside a block: if anything stands between what a shot looks at and where it would
- * stand, the camera is pulled in to just before it. Set after Camera#setup (CinematicCameraMixin); the roll through
+ * blend-in and back out to it at the end. A shot whose own angle would stand in rock is turned round its subject to one that sees it
+ * ({@link #turnOf}); and never inside a block: if anything still stands between what a shot looks at and where it would stand, the
+ * camera is pulled in to just before it. Set after Camera#setup (CinematicCameraMixin); the roll through
  * GameRenderer#bobHurt and the FOV through #getFov, as the mod's other camera effects are.
  */
 public final class CinematicCamera {
 	/** Where the camera stands and how it turns, at one moment. */
 	public record View(Vec3 pos, float yaw, float pitch, float roll, float fov) {}
 
-	/** The view of {@code p} at {@code t} ticks, the partial tick included. */
+	/**
+	 * Under a roof the pillar carves its way out (BreakthroughShaft), and the shots made for open ground can't show it breaking through:
+	 * from a little before its strike to the end of the strike's shot (film 234 to 270), the camera stands under the roof in front of the
+	 * player and tilts up from them to the roof over them as the pillar goes up through it (B3's gate, round 1: the player's own screen
+	 * showed the shaft only from inside it).
+	 */
+	static final float ROOF_FROM = 234, ROOF_TO = 270;
+	/** Where it stands: [side, up, forward] of the player, pulled in short of anything in the way. */
+	private static final float[] ROOF_EYE = {1.4f, 1.1f, 4.6f};
+
+	/**
+	 * The view of {@code p} at {@code t} ticks, the partial tick included: the story's shot at that moment (the short version's are the full
+	 * film's, Playing#story; under a roof, the strike from under it), blended in and out by the film's own clock.
+	 */
 	public static View view(CinematicClient.Playing p, float t) {
 		Sequence seq = p.seq;
-		View shot = shotView(p, seq.shotAt(t), t);
+		float story = p.story(t);
+		View shot = !Double.isNaN(p.probe.roof()) && story >= ROOF_FROM && story < ROOF_TO ? roofStrike(p, story)
+				: shotView(p, seq.shotAt(story), story);
 		// In from the player's own camera as it was when the film began (where they looked, however far behind them it stood: no cut), and
 		// out to the camera they are handed back to.
 		if (t < seq.blendIn) return blend(p, p.from != null ? p.from : handBackView(p), shot, Ease.SMOOTH.apply(t / seq.blendIn));
@@ -44,26 +60,26 @@ public final class CinematicCamera {
 		return new View(back, front ? p.facing + 180 : p.facing, 0, 0, fov);
 	}
 
+	/** The strike under a roof (see {@link #ROOF_FROM}): looking up from in front of the player to the roof over them, slowly. */
+	private static View roofStrike(CinematicClient.Playing p, float t) {
+		Minecraft mc = Minecraft.getInstance();
+		Vec3 chest = p.at.add(0, 1.0, 0);
+		// Never under water, as every other shot (B3's gate, round 2: a roof over a pool).
+		Vec3 pos = aboveWater(clear(chest, local(p, p.at, ROOF_EYE)));
+		float up = Ease.SMOOTH.apply(Mth.clamp((t - ROOF_FROM) / 16f, 0, 1));
+		Vec3 look = new Vec3(p.at.x, Mth.lerp(up, p.at.y + 1.0, p.probe.roof() - 0.3), p.at.z);
+		Vec3 d = look.subtract(pos);
+		double flat = Math.sqrt(d.x * d.x + d.z * d.z);
+		float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+		float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.max(1.0E-4, flat)));
+		return new View(pos, yaw, pitch, 0, mc.options.fov().get() + fovOffset(p.seq, t));
+	}
+
 	private static View shotView(CinematicClient.Playing p, Sequence.Shot s, float t) {
 		Minecraft mc = Minecraft.getInstance();
-		float u = s.to() <= s.from() ? 1 : Mth.clamp((t - s.from()) / (s.to() - s.from()), 0, 1);
-		if (s.whip() && CinematicSettings.reduceMotion) u = 1; // no whips: a cut to where it ends
-		u = s.ease().apply(u);
-		Vec3 anchor = anchor(p, s.anchor(), t);
-		float k = s.scale() ? heightScale(p) : 1;
-		Vec3 pos, look;
-		if (s.orbit() != null) {
-			Sequence.Orbit o = s.orbit();
-			float angle = (float) Math.toRadians(Mth.lerp(u, o.angle()[0], o.angle()[1]));
-			float radius = Mth.lerp(u, o.radius()[0], o.radius()[1]) * k, height = Mth.lerp(u, o.height()[0], o.height()[1]) * k;
-			Vec3 centre = local(p, anchor, scaled(o.center(), k));
-			pos = local(p, centre, new float[] {(float) Math.sin(angle) * radius, height - o.center()[1] * k, (float) Math.cos(angle) * radius});
-			look = centre;
-		} else {
-			pos = local(p, anchor, scaled(spline(s.pos(), u), k));
-			look = local(p, anchor, scaled(spline(s.look(), u), k));
-		}
-		pos = clear(look, pos);
+		float u = through(s, t);
+		Vec3[] placed = placed(p, s, t, u, turnOf(p, s));
+		Vec3 look = placed[1], pos = aboveWater(clear(look, placed[0]));
 		Vec3 d = look.subtract(pos);
 		double flat = Math.sqrt(d.x * d.x + d.z * d.z);
 		float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
@@ -71,6 +87,92 @@ public final class CinematicCamera {
 		float roll = CinematicSettings.reduceMotion ? 0 : Mth.clamp(Mth.lerp(u, s.roll()[0], s.roll()[1]), -10, 10);
 		float fov = (s.fov() != null ? s.fov() : mc.options.fov().get()) + fovOffset(p.seq, t);
 		return new View(pos, yaw, pitch, roll, fov);
+	}
+
+	/** How far through shot {@code s} the film is at {@code t}, eased (with motion reduced, a whip is a cut to where it ends). */
+	private static float through(Sequence.Shot s, float t) {
+		float u = s.to() <= s.from() ? 1 : Mth.clamp((t - s.from()) / (s.to() - s.from()), 0, 1);
+		if (s.whip() && CinematicSettings.reduceMotion) u = 1;
+		return s.ease().apply(u);
+	}
+
+	/** Where shot {@code s} stands and what it looks at, {@code u} through it at {@code t}, turned {@code turn} degrees about its subject: [pos, look]. */
+	private static Vec3[] placed(CinematicClient.Playing p, Sequence.Shot s, float t, float u, float turn) {
+		Vec3 anchor = anchor(p, s.anchor(), t);
+		float k = s.scale() ? heightScale(p) : 1;
+		if (s.orbit() != null) {
+			Sequence.Orbit o = s.orbit();
+			float angle = (float) Math.toRadians(Mth.lerp(u, o.angle()[0], o.angle()[1]));
+			float radius = Mth.lerp(u, o.radius()[0], o.radius()[1]) * k, height = Mth.lerp(u, o.height()[0], o.height()[1]) * k;
+			Vec3 centre = local(p, anchor, scaled(o.center(), k), turn);
+			return new Vec3[] {local(p, centre, new float[] {(float) Math.sin(angle) * radius, height - o.center()[1] * k, (float) Math.cos(angle) * radius}, turn),
+					centre};
+		}
+		return new Vec3[] {local(p, anchor, scaled(spline(s.pos(), u), k), turn), local(p, anchor, scaled(spline(s.look(), u), k), turn)};
+	}
+
+	/** The turns a shot standing in rock tries, nearest first (degrees about its subject). */
+	private static final float[] TURNS = {45, -45, 90, -90, 135, -135, 180};
+	/** The moments of a shot whose view is tried: its start, its middle and its end. */
+	private static final int SAMPLES = 3;
+
+	/**
+	 * Shot {@code s}'s turn about its subject (the brief §6.7: "Give each shot alternative angles, and pick the ones with a clear line of
+	 * sight"; B3, 2026-11-22), every shot's planned the first time one is asked, as the film begins. A shot that sees what it looks at from
+	 * where it stands, at its start, middle and end, keeps its own angle, so in the open nothing changes. One standing in rock or behind
+	 * it is turned round its subject 45 degrees at a time, nearest first, to the angle that sees it most; where none sees it better (in a
+	 * cave), it keeps its own and is pulled in out of the rock as before ({@link #clear}).
+	 */
+	static float turnOf(CinematicClient.Playing p, Sequence.Shot s) {
+		if (p.turns == null) p.turns = planTurns(p);
+		Float turn = p.turns.get(s);
+		return turn == null ? 0 : turn;
+	}
+
+	/** The turn of the shot whose name begins with {@code prefix} ("16."), for what is placed in that shot's view; a watcher's: none. */
+	static float turnOfShot(CinematicClient.Playing p, String prefix) {
+		if (!p.own) return 0;
+		for (Sequence.Shot s : p.seq.shots) if (s.name().startsWith(prefix)) return turnOf(p, s);
+		return 0;
+	}
+
+	private static java.util.Map<Sequence.Shot, Float> planTurns(CinematicClient.Playing p) {
+		java.util.Map<Sequence.Shot, Float> turns = new java.util.IdentityHashMap<>();
+		for (Sequence.Shot s : p.seq.shots) {
+			int best = sightings(p, s, 0);
+			float pick = 0;
+			for (int i = 0; i < TURNS.length && best < SAMPLES; i++) {
+				int seen = sightings(p, s, TURNS[i]);
+				if (seen > best) {
+					best = seen;
+					pick = TURNS[i];
+				}
+			}
+			if (pick != 0) {
+				turns.put(s, pick);
+				com.example.defyingtheheavens.DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] shot '{}' stood in rock: turned {} degrees round its subject ({} of {} views clear)",
+						s.name(), pick, best, SAMPLES);
+			}
+		}
+		return turns;
+	}
+
+	/** At how many of its tried moments shot {@code s}, turned {@code turn}, sees what it looks at from where it stands. */
+	private static int sightings(CinematicClient.Playing p, Sequence.Shot s, float turn) {
+		int seen = 0;
+		for (int k = 0; k < SAMPLES; k++) {
+			float t = Mth.lerp(k / (SAMPLES - 1f), s.from(), s.to());
+			Vec3[] at = placed(p, s, t, through(s, t), turn);
+			if (sees(at[1], at[0])) seen++;
+		}
+		return seen;
+	}
+
+	/** Whether nothing stands between {@code look} and {@code pos}, nor in {@code pos} itself. */
+	private static boolean sees(Vec3 look, Vec3 pos) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return true;
+		return mc.level.clip(new ClipContext(look, pos, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
 	}
 
 	/** What a shot's places are measured from at tick {@code t}. */
@@ -94,7 +196,12 @@ public final class CinematicCamera {
 
 	/** [side, up, forward] in the player's start frame, from {@code base}: side is to their right, forward where they faced. */
 	static Vec3 local(CinematicClient.Playing p, Vec3 base, float[] v) {
-		double yaw = Math.toRadians(p.facing);
+		return local(p, base, v, 0);
+	}
+
+	/** As {@link #local(CinematicClient.Playing, Vec3, float[])}, the frame turned {@code turn} degrees about the up axis (a shot turned round its subject). */
+	static Vec3 local(CinematicClient.Playing p, Vec3 base, float[] v, float turn) {
+		double yaw = Math.toRadians(p.facing + turn);
 		double fx = -Math.sin(yaw), fz = Math.cos(yaw); // forward
 		double rx = -Math.cos(yaw), rz = -Math.sin(yaw); // the player's right
 		return base.add(rx * v[0] + fx * v[2], v[1], rz * v[0] + fz * v[2]);
@@ -112,6 +219,20 @@ public final class CinematicCamera {
 			out[k] = 0.5f * (2 * b[k] + (-a[k] + c[k]) * s + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * s * s + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * s * s * s);
 		}
 		return out;
+	}
+
+	/**
+	 * The camera never under water: lifted to just over the surface of any it would stand in (B3, 2026-11-22: shot 9, low at the feet of
+	 * one sitting in water, filmed nothing but the dark of the water from inside it).
+	 */
+	private static Vec3 aboveWater(Vec3 pos) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return pos;
+		net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(pos);
+		if (mc.level.getFluidState(at).isEmpty()) return pos;
+		for (int up = 0; up < 16 && !mc.level.getFluidState(at.above()).isEmpty(); up++) at = at.above();
+		double surface = at.getY() + mc.level.getFluidState(at).getHeight(mc.level, at);
+		return pos.y >= surface + 0.2 ? pos : new Vec3(pos.x, surface + 0.2, pos.z);
 	}
 
 	/** The camera pulled in toward what it looks at when a block stands between them, so it is never inside one. */

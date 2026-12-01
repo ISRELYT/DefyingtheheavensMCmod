@@ -53,16 +53,17 @@ import java.util.UUID;
  * While it plays, the player is held: kept where they sat (their client holds them too, and draws them in the lotus pose), harmed
  * by nothing that can be warded off, and acting on nothing: their blows, uses and block breaks are refused here, the mod's acts they
  * send are dropped (ModPackets#unlessHeld), and their client takes their keys and mouse besides (CinematicClient#swallowKeys,
- * CinematicMouseMixin). At the blast the hostile mobs near are thrown back, unharmed. No block is ever touched: all the
- * cinematic shows is drawn by the clients. It ends when its length is up, on a skip, if the player leaves the game or the world they
- * sat in, or dies; every end lets the hold go and tells those watching.
+ * CinematicMouseMixin). At the blast the hostile mobs near are thrown back, unharmed. All the cinematic shows is drawn by the clients;
+ * the only blocks it touches are a roof's over the player, where the pillar carves a shaft to the sky as it strikes (BreakthroughShaft:
+ * the user's ask, 2026-11-22; the gamerule breakthroughCarves). It ends when its length is up, on a skip, if the player leaves the game or
+ * the world they sat in, or dies; every end lets the hold go and tells those watching.
  *
  * Who sees it: the player (the whole of it: their camera taken, the letterbox, the title) and everyone tracking them (the shapes in
  * the world only, from where they stand); anyone who starts tracking them mid-way joins at the right moment. A concealed player is
  * already out of outsiders' tracking (Concealments), so nothing here gives them away.
  *
- * Until step B2 makes the hero look right, a real breakthrough plays its cinematic only in a game started with the dev flag
- * (DevTools): everyone else keeps the old burst. `/breakthroughfx` (dev flag only) plays any cinematic without a tribulation.
+ * A real breakthrough plays its cinematic in every game (since the end of step B2: before, only in a game started with the dev flag),
+ * unless the player's own setting turns it off. `/breakthroughfx` (dev flag only) plays any cinematic without a tribulation.
  */
 public final class Cinematics {
 	/** FULL and SHORT: the player's camera is taken. OBSERVER: their own client shows only what others see (a dev preview). */
@@ -72,15 +73,22 @@ public final class Cinematics {
 	public enum Pref { FULL, SHORT, OFF }
 
 	/**
-	 * Whether the short versions are made (the plan's step B4). Until they are, every breakthrough plays its full version (the record of
-	 * those seen is kept all the same, so the short ones begin where they should), and none can be asked for short.
+	 * Whether the short versions are made (the plan's step B4: made 2026-11-23). Before they were, every breakthrough played its full
+	 * version (the record of those seen was kept all the same, so the short ones begin where they should), and none could be asked for
+	 * short. Each realm with a cinematic has its short version (CinematicTimes; on the client a cut of its full film, Sequence#story).
 	 */
-	public static final boolean SHORT_READY = false;
+	public static final boolean SHORT_READY = true;
 
 	/** How far round the player hostile mobs are thrown back at the blast, and how hard. */
 	private static final double BLAST_REACH = 12, BLAST_PUSH = 1.6;
 	/** Ticks the server holds on past a cinematic's length (see tick). */
 	static final int END_GRACE = 2;
+	/**
+	 * Ticks more, at most, that the server waits past END_GRACE for the player's client to say its film has run its length and handed back
+	 * (CINEMATIC_DONE; step B3, from B2b's review: a client further behind than END_GRACE was let go before its own screen handed back).
+	 * Two seconds: a client further behind is let go by the server's clock as before; no client can keep itself held longer.
+	 */
+	static final int END_CAP = 40;
 
 	/** A capture's choice for a player's next breakthrough (VfxCapture): every view of a run plays the same version with the same seed. */
 	private record Forced(Version version, long seed) {}
@@ -96,8 +104,17 @@ public final class Cinematics {
 		final float facing;
 		final long start;
 		final ResourceKey<Level> world;
-		final int length, blast;
+		/** Film ticks, as the clients are told them (CinematicTimes.ticks gives the world's: the server's own clock below). */
+		final int length, blast, pillar;
 		boolean blasted;
+		/** Under a roof, the shaft its pillar carves to the sky (null: none), and whether it is all carved. */
+		BreakthroughShaft shaft;
+		boolean carved;
+		/** The server's time the carving took (ns, in all and in its longest tick) and over how many ticks: said once it is carved. */
+		long carveNanos, carveLongest;
+		int carveTicks;
+		/** Whether the player's client has said its film ran its length and handed back (CINEMATIC_DONE). */
+		boolean clientDone;
 		/** Everyone told it began (the player and those who saw them), so all of them are told it ended, wherever they are by then. */
 		final Set<UUID> told = new HashSet<>();
 
@@ -114,6 +131,7 @@ public final class Cinematics {
 			this.world = p.level().dimension();
 			this.length = times.length();
 			this.blast = times.blast();
+			this.pillar = times.pillar();
 		}
 	}
 
@@ -157,6 +175,8 @@ public final class Cinematics {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ModPackets.CINEMATIC_SKIP, (server, player, handler, buf, sender) ->
 				server.execute(() -> end(server, player.getUUID(), "skipped")));
+		ServerPlayNetworking.registerGlobalReceiver(ModPackets.CINEMATIC_DONE, (server, player, handler, buf, sender) ->
+				server.execute(() -> clientDone(player.getUUID())));
 		ServerPlayNetworking.registerGlobalReceiver(ModPackets.CINEMATIC_PREF, (server, player, handler, buf, sender) -> {
 			int i = buf.readVarInt();
 			server.execute(() -> PREFS.put(player.getUUID(), Pref.values()[Math.max(0, Math.min(Pref.values().length - 1, i))]));
@@ -173,17 +193,44 @@ public final class Cinematics {
 					end(p.server, p.getUUID(), "stopped by /breakthroughfx stop");
 					return 1;
 				}))
+				// `/breakthroughfx flourish [stage]`: Heavenly Being's stage flourish (step B4) for the one who runs it, no tribulation.
+				.then(Commands.literal("flourish").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					flourish(p, Realm.HEAVENLY_BEING, Stage.MID, TwoPaths.Path.HEAVEN, p.serverLevel().getRandom().nextLong());
+					return 1;
+				}).then(Commands.argument("stage", StringArgumentType.word()).executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					Stage stage;
+					try {
+						stage = VfxCapture.stage(StringArgumentType.getString(ctx, "stage").toLowerCase(Locale.ROOT));
+					} catch (IllegalArgumentException e) {
+						stage = Stage.EARLY;
+					}
+					if (stage == Stage.EARLY) {
+						ctx.getSource().sendFailure(Component.literal("breakthroughfx flourish: a stage after Early (mid, late, gp)"));
+						return 0;
+					}
+					flourish(p, Realm.HEAVENLY_BEING, stage, TwoPaths.Path.HEAVEN, p.serverLevel().getRandom().nextLong());
+					return 1;
+				})))
 				.then(Commands.argument("spec", StringArgumentType.greedyString()).executes(ctx ->
 						play(ctx.getSource(), StringArgumentType.getString(ctx, "spec"))))));
 	}
 
 	/**
-	 * A tribulation survived: its cinematic, where there is one. @return true when one plays (the caller then skips the old burst of
-	 * sounds and particles; the chat line, the healing and the milestones stay as they are)
+	 * A tribulation survived: its cinematic, where there is one; a new stage within a realm that has one, its stage flourish (step B4).
+	 * @return true when one plays, or a film of theirs plays already over a new stage (the caller then skips the old burst of sounds and
+	 * particles; the chat line, the healing and the milestones stay as they are)
 	 */
 	public static boolean onBreakthrough(ServerPlayer p, Realm realm, Stage stage, TwoPaths.Path path) {
-		if (!DevTools.ENABLED) return false; // step B1: the grey box plays only in a game started with the dev flag (see the class note)
 		Forced forced = FORCED.remove(p.getUUID()); // a capture's choice is for this breakthrough alone, whether it plays or not
+		// A new stage within the realm: the flourish, whatever the player's setting for films (the brief §6.10: Off shows the flourish at
+		// most). Never while a film of theirs still plays: their film is then the mark, and nothing is drawn over it, the old burst neither
+		// (B4's gate, round 1: it would have burst in the film's world).
+		if (stage != Stage.EARLY && CinematicTimes.of(realm) != null) {
+			if (!HOLDS.containsKey(p.getUUID())) flourish(p, realm, stage, path, p.serverLevel().getRandom().nextLong());
+			return true;
+		}
 		if (versionFor(realm, stage, Pref.FULL, false) == null) return false;
 		if (forced != null) {
 			start(p, realm, stage, path, forced.version(), forced.seed());
@@ -193,6 +240,18 @@ public final class Cinematics {
 		if (version == null) return false;
 		start(p, realm, stage, path, version, p.serverLevel().getRandom().nextLong());
 		return true;
+	}
+
+	/**
+	 * Which version {@link #onBreakthrough} would play for {@code p} now, or null for none, asked without playing one or forgetting a
+	 * capture's choice (TribulationManager: a survived tribulation's storm lingers into the film it opens under, step B3, as long as that
+	 * version's opening: B4's gate, round 1, found it lingering through the whole short version).
+	 */
+	public static Version filmFor(ServerPlayer p, Realm realm, Stage stage, TwoPaths.Path path) {
+		if (versionFor(realm, stage, Pref.FULL, false) == null) return null;
+		Forced forced = FORCED.get(p.getUUID());
+		if (forced != null) return forced.version();
+		return versionFor(realm, stage, PREFS.getOrDefault(p.getUUID(), Pref.FULL), CultivationManager.own(p).hasSeenCinematic(key(path, realm)));
 	}
 
 	/**
@@ -233,15 +292,47 @@ public final class Cinematics {
 			CultivationManager.markDirty(p.server);
 		}
 		p.setDeltaMovement(Vec3.ZERO);
+		// Under a roof, the shaft its pillar will carve to the sky, planned now so every client plays the film as under open sky.
+		long planning = System.nanoTime();
+		h.shaft = BreakthroughShaft.plan(p.serverLevel(), p, h.at);
+		planning = System.nanoTime() - planning;
+		if (h.shaft != null) {
+			// With the server's time it took to plan (every block of every column asked of the sects and formations: B3's gate, round 2).
+			DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] under a roof: a shaft of {} columns from y {} to the sky at y {}, carved at the pillar (planned in {} ms)",
+					h.shaft.width(), net.minecraft.util.Mth.floor(h.at.y) + 2, h.shaft.top, String.format(Locale.ROOT, "%.2f", planning / 1e6));
+		} else if (BreakthroughShaft.lastRefusal != null && BreakthroughShaft.lastRefusal.startsWith("the middle stops")) {
+			// Under a roof the shaft couldn't open: said, so a pillar that only struck the ceiling can be told why.
+			DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] under a roof, no shaft: {}", BreakthroughShaft.lastRefusal);
+		}
 		sendStart(p, p, h);
 		for (ServerPlayer viewer : PlayerLookup.tracking(p)) if (viewer != p) sendStart(viewer, p, h);
 		DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] {} into {} ({}, {}, seed {}) begins for {}", key(path, realm), realm.getId(), version.name().toLowerCase(Locale.ROOT),
-				h.length + " ticks", seed, p.getGameProfile().getName());
+				CinematicTimes.ticks(h.length) + " ticks (" + h.length + " film ticks at pace " + CinematicTimes.PACE + ")", seed, p.getGameProfile().getName());
+	}
+
+	/** {@code id}'s setting for films, as their client's word sets it (CINEMATIC_PREF); for the game tests. */
+	static void setPref(UUID id, Pref pref) {
+		PREFS.put(id, pref);
 	}
 
 	/** Whether {@code p} is held in a cinematic now. */
 	public static boolean isPlaying(ServerPlayer p) {
 		return HOLDS.containsKey(p.getUUID());
+	}
+
+	/**
+	 * The player's client says its film ran its length and handed back (CINEMATIC_DONE): the hold is let go as soon as the server's own
+	 * clock is past the length too (tick), never sooner. Nothing if none is held.
+	 */
+	static void clientDone(UUID player) {
+		Hold h = HOLDS.get(player);
+		if (h != null) h.clientDone = true;
+	}
+
+	/** Whether {@code p}'s cinematic will carve (or has carved) a shaft to the sky over them (BreakthroughShaft). */
+	public static boolean shaftOver(ServerPlayer p) {
+		Hold h = HOLDS.get(p.getUUID());
+		return h != null && h.shaft != null;
 	}
 
 	/** Whether {@code player} is a server's player held in a cinematic (a client's own copy of the player is its own client's to guard). */
@@ -268,13 +359,28 @@ public final class Cinematics {
 				continue;
 			}
 			long age = level.getGameTime() - h.start;
-			if (!h.blasted && age >= h.blast) {
+			if (!h.blasted && age >= CinematicTimes.ticks(h.blast)) {
 				h.blasted = true;
 				throwBack(level, h.at);
 			}
-			// The server's own clock ends it, whatever the client did or didn't (no client can keep it held): END_GRACE ticks after its length,
-			// so the player's client, a tick or so behind, has finished handing back by itself before the server's word arrives.
-			if (age >= h.length + END_GRACE) {
+			// The pillar strikes: under a roof, its shaft carved up to the sky, a few layers a tick (the server's time it took, said when done).
+			if (h.shaft != null && !h.carved && age >= CinematicTimes.ticks(h.pillar)) {
+				long carving = System.nanoTime();
+				h.carved = h.shaft.carve(level, p);
+				long took = System.nanoTime() - carving;
+				h.carveNanos += took;
+				h.carveLongest = Math.max(h.carveLongest, took);
+				h.carveTicks++;
+				if (h.carved) {
+					DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] the shaft carved to y {} in {} ticks: {} ms of the server's time in all, the most in one tick {} ms",
+							h.shaft.top, h.carveTicks, String.format(Locale.ROOT, "%.2f", h.carveNanos / 1e6), String.format(Locale.ROOT, "%.2f", h.carveLongest / 1e6));
+				}
+			}
+			// It ends END_GRACE ticks after its length once the player's client has said its film ran out and handed back (CINEMATIC_DONE),
+			// so a client a little behind is never cut off mid-hand-back by the server's word; without that word, the server's own clock ends
+			// it END_CAP ticks later, whatever the client did or didn't (no client can keep itself held longer). Never before its length.
+			int over = CinematicTimes.ticks(h.length) + END_GRACE;
+			if (age >= over && (h.clientDone || age >= over + END_CAP)) {
 				end(server, h.player, null);
 				continue;
 			}
@@ -312,6 +418,12 @@ public final class Cinematics {
 		// who watched them sit would otherwise go on drawing it where they sat until its length was up.
 		Set<UUID> tell = new HashSet<>(h.told);
 		ServerPlayer p = server.getPlayerList().getPlayer(id);
+		// A shaft begun is never left half-open (a skip, a death or a leaving in the moment it opens in): the rest of it at once.
+		ServerLevel world = server.getLevel(h.world);
+		if (h.shaft != null && !h.carved && h.shaft.begun() && p != null && world != null) {
+			while (!h.shaft.carve(world, p)) {}
+			h.carved = true;
+		}
 		if (p != null) {
 			tell.add(id);
 			for (ServerPlayer viewer : PlayerLookup.tracking(p)) tell.add(viewer.getUUID());
@@ -339,7 +451,39 @@ public final class Cinematics {
 		buf.writeFloat(h.facing);
 		buf.writeLong(h.start);
 		buf.writeVarInt(h.length);
+		// The obsession its player named (its sign is written into the soul in the film), or -1: none.
+		FourAxis.Axis obsession = CultivationManager.own(subject).obsession();
+		buf.writeVarInt(obsession == null ? -1 : obsession.ordinal());
+		// Under a roof, the top of the shaft its pillar carves (the film then plays as under open sky), or NaN: none.
+		buf.writeDouble(h.shaft == null ? Double.NaN : h.shaft.top);
 		ServerPlayNetworking.send(to, ModPackets.CINEMATIC_START, buf);
+	}
+
+	/**
+	 * The stage flourish for {@code p} (step B4; the brief §7.18): a new stage within {@code realm}, in about six seconds, nothing held and
+	 * no camera taken; drawn on the clients of the player and everyone who sees them (StageFlourish). Nothing on the server but the word.
+	 */
+	static void flourish(ServerPlayer p, Realm realm, Stage stage, TwoPaths.Path path, long seed) {
+		long start = p.serverLevel().getGameTime();
+		List<ServerPlayer> to = new ArrayList<>(PlayerLookup.tracking(p));
+		if (!to.contains(p)) to.add(p);
+		for (ServerPlayer viewer : to) {
+			FriendlyByteBuf buf = PacketByteBufs.create();
+			buf.writeVarInt(p.getId());
+			buf.writeUUID(p.getUUID());
+			buf.writeVarInt(realm.ordinal());
+			buf.writeVarInt(stage.ordinal());
+			buf.writeVarInt(path.ordinal());
+			buf.writeLong(seed);
+			buf.writeDouble(p.getX());
+			buf.writeDouble(p.getY());
+			buf.writeDouble(p.getZ());
+			buf.writeFloat(p.getYRot());
+			buf.writeLong(start);
+			ServerPlayNetworking.send(viewer, ModPackets.CINEMATIC_FLOURISH, buf);
+		}
+		DefyingTheHeavens.LOGGER.info("[DTH-CINEMATIC] {}: the stage flourish into {} {} ({}), told to {} client(s)", p.getGameProfile().getName(),
+				realm.getId(), stage.name().toLowerCase(Locale.ROOT), path.name().toLowerCase(Locale.ROOT), to.size());
 	}
 
 	private static void sendEnd(ServerPlayer to, UUID id) {

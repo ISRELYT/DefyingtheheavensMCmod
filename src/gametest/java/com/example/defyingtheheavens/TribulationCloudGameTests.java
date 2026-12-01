@@ -302,6 +302,28 @@ public class TribulationCloudGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void aBoltsFlickerNeverLightsTheSkyAgain(GameTestHelper helper) {
+        // B4's review, round 3 (2026-11-23; the user: "Yes, fix both"): vanilla's flicker struck a sky-lighting bolt again within the
+        // second and lit the sky a second time. Only a bolt's first stroke lights it, and a dim bolt's never (LightningBoltMixin).
+        TribulationLightning bolt = ModEntities.TRIBULATION_LIGHTNING.create(helper.getLevel());
+        bolt.setDim(false);
+        boolean first = true;
+        for (int tick = 1; tick <= TribulationLightning.FIRST_LIFE_TICKS; tick++) {
+            bolt.tickCount = tick;
+            first &= bolt.flashesSky();
+        }
+        bolt.tickCount = TribulationLightning.FIRST_LIFE_TICKS + 1;
+        boolean again = bolt.flashesSky();
+        bolt.tickCount = 12;
+        again |= bolt.flashesSky();
+        helper.assertTrue(first && !again, "Its first stroke lights the sky, its flicker's later strokes never");
+        bolt.setDim(true);
+        bolt.tickCount = 1;
+        helper.assertTrue(!bolt.flashesSky(), "A dim bolt never lights it");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void theBoltGrowsWithTheTribulationAsItsCloudDoes(GameTestHelper helper) {
         helper.assertTrue(TribulationManager.boltScale(Realm.FOUNDATION_BUILDING, Stage.EARLY) == 1.0f
                 && Math.abs(TribulationManager.boltScale(Realm.CORE_FORMATION, Stage.EARLY) - 1.45f) < 1.0e-5,
@@ -330,11 +352,37 @@ public class TribulationCloudGameTests implements FabricGameTest {
         return player;
     }
 
-    /** The trial's cloud: the one over the player (it follows them, drifting a few blocks about), not another test's. */
+    /**
+     * The trial's cloud: the one over the player (it follows them, drifting a few blocks about), not another test's, nor a finished
+     * trial's still clearing away (step B3: a survived tribulation's storm thins away rather than vanishing).
+     */
     private TribulationCloud cloudFor(GameTestHelper helper, ServerPlayer player) {
         var clouds = helper.getLevel().getEntitiesOfClass(TribulationCloud.class,
-                new AABB(player.blockPosition()).inflate(8, 120, 8));
+                new AABB(player.blockPosition()).inflate(8, 120, 8), cloud -> !cloud.clearing());
         helper.assertTrue(clouds.size() == 1, "Exactly one server-tracked cloud exists for the trial");
         return clouds.get(0);
+    }
+
+    /**
+     * A survived tribulation's storm is let go rather than taken away at once (step B3, the user's rolling storm carried into the film):
+     * it holds, thins, and is gone once cleared, by itself, with no trial keeping it.
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLetGoStormHoldsThinsAndIsGone(GameTestHelper helper) {
+        TribulationCloud cloud = ModEntities.TRIBULATION_CLOUD.create(helper.getLevel());
+        helper.assertTrue(cloud != null, "A storm can be made");
+        net.minecraft.core.BlockPos at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 30, 1));
+        cloud.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        cloud.configure(Realm.FOUNDATION_BUILDING);
+        helper.getLevel().addFreshEntity(cloud);
+        helper.assertTrue(!cloud.clearing() && cloud.presence(0) == 1, "A storm holds whole while its trial lasts");
+        cloud.clear(5, 10);
+        helper.assertTrue(cloud.clearing() && cloud.presence(0) == 1, "Let go, it holds a while first");
+        helper.runAfterDelay(10, () -> helper.assertTrue(!cloud.isRemoved() && cloud.presence(0) > 0 && cloud.presence(0) < 1,
+                "...then thins away (" + cloud.presence(0) + " of it left)"));
+        helper.runAfterDelay(18, () -> {
+            helper.assertTrue(cloud.isRemoved(), "...and is gone once cleared");
+            helper.succeed();
+        });
     }
 }

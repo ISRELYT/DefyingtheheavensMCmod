@@ -226,6 +226,7 @@ public final class DemonPath {
 	 */
 	public static int addCultivation(PlayerCultivation c, double amount) {
 		int rank = rank(c);
+		amount = c.seatShare(rank, amount); // a keeper's: half toward Entering Nirvana, none where barred (RealmSeat)
 		if (rank < 0 || amount <= 0) return 0;
 		double cultivation = c.demon().cultivation() + amount;
 		int gained = 0;

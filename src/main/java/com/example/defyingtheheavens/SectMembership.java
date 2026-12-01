@@ -528,7 +528,7 @@ public final class SectMembership {
 		Sect sect = seat == null ? null : seat.sect();
 		buf.writeBoolean(sect != null);
 		if (sect != null) {
-			buf.writeUtf(sect.name);
+			buf.writeUtf(PlanetLife.named(sect));
 			buf.writeInt(sect.alignment);
 			buf.writeVarInt(seat.title().ordinal());
 			buf.writeInt(sect.standing(seat.who()));
@@ -583,7 +583,7 @@ public final class SectMembership {
 			}
 			buf.writeBoolean(near != null);
 			if (near != null) {
-				buf.writeUtf(near.name);
+				buf.writeUtf(PlanetLife.named(near));
 				buf.writeInt(near.alignment);
 				buf.writeVarInt((int) Math.sqrt(best));
 				buf.writeUtf(TalkSystem.direction(player.blockPosition(), near.core));

@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,half=lower,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_lower_dark"
+    },
+    "facing=north,half=upper,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_upper_dark"
+    },
+    "facing=north,half=lower,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_lower"
+    },
+    "facing=north,half=upper,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_upper"
+    },
+    "facing=east,half=lower,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_lower_dark",
+      "y": 90
+    },
+    "facing=east,half=upper,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_upper_dark",
+      "y": 90
+    },
+    "facing=east,half=lower,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_lower",
+      "y": 90
+    },
+    "facing=east,half=upper,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_upper",
+      "y": 90
+    },
+    "facing=south,half=lower,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_lower_dark",
+      "y": 180
+    },
+    "facing=south,half=upper,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_upper_dark",
+      "y": 180
+    },
+    "facing=south,half=lower,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_lower",
+      "y": 180
+    },
+    "facing=south,half=upper,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_upper",
+      "y": 180
+    },
+    "facing=west,half=lower,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_lower_dark",
+      "y": 270
+    },
+    "facing=west,half=upper,lit=false": {
+      "model": "defying-the-heavens:block/sacred_seat_upper_dark",
+      "y": 270
+    },
+    "facing=west,half=lower,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_lower",
+      "y": 270
+    },
+    "facing=west,half=upper,lit=true": {
+      "model": "defying-the-heavens:block/sacred_seat_upper",
+      "y": 270
+    }
+  }
+}

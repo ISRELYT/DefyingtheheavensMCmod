@@ -427,15 +427,16 @@ public final class MeditationManager {
 			double bonus = steady * session.bonusSeconds; // a reward's seconds at the meditation's own pace, not the pace set
 			double gathered = perSecond * 0.5 + bonus;
 			session.bonusSeconds = 0;
-			// What is gathered goes by the scripture Circulation follows (its element's qi here: HeavenMethods#cultivationFactor), and the
-			// scriptures' layers behind the realm settle in on it, gathered or not (understanding what one holds isn't cultivating).
+			// What is gathered goes by the land's qi of the elements one's roots hold (HeavenMethods#cultivationFactor: since 2026-11-23 the
+			// user's rule, no scripture's element in it).
 			double factor = heavenMethods(p, c, session, tick, gathered, refined);
 			// Turtle Breath: half the pace, no element's lands (its years a third: CultivationMethod#yearsFactor).
 			if (method == CultivationMethod.TURTLE_BREATH) {
 				factor = CultivationMethods.TURTLE_PACE * HeavenMethods.methodFactor(c, 0.2, false);
 				session.methodSaving = 1;
 			}
-			// Dao Field Attunement: its stage's Dao field's law, whatever one's element, twice as fast (MethodGrounds; nothing elsewhere).
+			// Dao Field Attunement: its stage's Dao field's law, whatever the land's mix, twice as fast (MethodGrounds; nothing elsewhere; all
+			// five roots wanted since 2026-11-23: CultivationMethods#barredBy).
 			if (method == CultivationMethod.DAO_FIELD_ATTUNEMENT) {
 				factor = HeavenMethods.methodFactor(c, 0.2, false) * MethodGrounds.FIELD_PACE;
 				session.methodSaving = 1;
@@ -656,27 +657,26 @@ public final class MeditationManager {
 	}
 
 	/**
-	 * Half a second of the heaven path's method and arts (see HeavenMethods), the living's. Returns what {@code gathered} is multiplied by for
-	 * the cultivation bar: Qi Circulation run by the art it follows, by that art's element's share of the qi here (HeavenMethods#cultivationFactor;
-	 * with no art, the plain pace), and by a stele of the method practised near (SteleTeachings); one gathering nothing is told why once a login.
+	 * Half a second of the heaven path's method (see HeavenMethods), the living's. Returns what {@code gathered} is multiplied by for the
+	 * cultivation bar: Qi Circulation by the land's qi of the elements one's roots hold, on average (HeavenMethods#rootsShareAt,
+	 * #cultivationFactor: the user's rule of 2026-11-23, no scripture's element in it any more), and by a stele of the method practised near
+	 * (SteleTeachings); one gathering nothing is told why once a login.
 	 */
 	private static double heavenMethods(ServerPlayer p, PlayerCultivation c, Session session, int tick, double gathered, double refined) {
 		if (!HeavenMethods.canLearn(c)) {
 			session.methodSaving = 1;
-			return HeavenMethods.cultivationFactor(c, null, 0, false);
+			return HeavenMethods.methodFactor(c, 0.2, false);
 		}
-		HeavenState s = c.heaven();
-		HeavenMethod practised = HeavenMethods.practised(s);
 		// Meditation gathering nothing here (CultivationMethods#whyNoGain): no Qi Circulation at all, no volume of the realm in the method
-		// practised, Four Axis's axes, a method of its own way, Turtle Breath out of seclusion.
+		// practised, Four Axis's axes, a method of its own way, Turtle Breath out of seclusion, a method the roots don't hold.
 		Component why = CultivationMethods.whyNoGain(p, c, TwoPaths.Path.HEAVEN);
 		if (why != null && !c.isSuppressed()) tellNoGain(p, TwoPaths.Path.HEAVEN, c.getRealm(), why);
-		double share = practised == null ? 0 : HeavenMethods.shareAt(p, practised.element());
+		double share = HeavenMethods.rootsShareAt(p, c);
 		boolean stele = session.steleNear(CultivationMethods.practised(c, TwoPaths.Path.HEAVEN));
-		// What the method saves of the years (Lifespan#saving, the user's call, 2026-10-22): its own part of the gain, by its art's element's
+		// What the method saves of the years (Lifespan#saving, the user's call, 2026-10-22): its own part of the gain, by the roots' elements'
 		// share of the qi here and its stele (not a pill's nor the clothing's part).
-		session.methodSaving = (practised == null ? 1 : HeavenMethods.elementFactor(share)) * (stele ? SteleTeachings.BONUS : 1);
-		return HeavenMethods.cultivationFactor(c, practised, share, stele);
+		session.methodSaving = HeavenMethods.elementFactor(share) * (stele ? SteleTeachings.BONUS : 1);
+		return HeavenMethods.cultivationFactor(c, share, stele);
 	}
 
 	/**

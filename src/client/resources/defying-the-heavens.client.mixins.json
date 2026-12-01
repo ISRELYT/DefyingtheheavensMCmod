@@ -45,6 +45,7 @@
     "ReceivingLevelScreenMixin",
     "RecipeBookCategoriesInvoker",
     "RecipeBookCategoriesMixin",
+    "RenderChunkRegionMixin",
     "SoulFlightMixin",
     "SoulInputMixin",
     "SoulRiverMixin",

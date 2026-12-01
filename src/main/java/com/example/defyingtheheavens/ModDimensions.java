@@ -34,6 +34,11 @@ public final class ModDimensions {
 	public static final ResourceKey<Level> ASTRAL_VOID = ResourceKey.create(Registries.DIMENSION, DefyingTheHeavens.id("astral_void"));
 	public static final ResourceKey<Level> ASTRAL_SURFACES = ResourceKey.create(Registries.DIMENSION, DefyingTheHeavens.id("astral_surfaces"));
 	/**
+	 * The Decaying Corpse Realms' lands (the Astral brief's Part F; CorpseRealms): every corpse's land in a square of its own (CorpseLand,
+	 * CorpseLandGenerator), under its shield's lid. A lower realm (its cap holds inside, as the user chose).
+	 */
+	public static final ResourceKey<Level> CORPSE_REALMS = ResourceKey.create(Registries.DIMENSION, DefyingTheHeavens.id("corpse_realms"));
+	/**
 	 * The Great Void Realm (the user's name, 2026-10-25), above the Jade Firmament (the Upper Realm): floating continents under a
 	 * starlit void, its qi a hundred times the lower realms' (PlayerCultivation#GREAT_VOID_QI_MULTIPLIER), home of Dao Integration to
 	 * Entering Nirvana; reached from Void Shattering on by a Void Breach torn high in the Jade Firmament's sky (VoidBreach).
@@ -70,6 +75,7 @@ public final class ModDimensions {
 	public static final ResourceKey<LevelStem> SOUL_RIVER_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("soul_river"));
 	public static final ResourceKey<LevelStem> ASTRAL_VOID_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("astral_void"));
 	public static final ResourceKey<LevelStem> ASTRAL_SURFACES_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("astral_surfaces"));
+	public static final ResourceKey<LevelStem> CORPSE_REALMS_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("corpse_realms"));
 	public static final ResourceKey<LevelStem> GREAT_VOID_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("great_void"));
 	public static final ResourceKey<LevelStem> VOID_BREACH_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("void_breach"));
 	public static final ResourceKey<LevelStem> IMMORTAL_REALM_STEM = ResourceKey.create(Registries.LEVEL_STEM, DefyingTheHeavens.id("immortal_realm"));
@@ -84,6 +90,7 @@ public final class ModDimensions {
 	public static final ResourceKey<DimensionType> SOUL_RIVER_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("soul_river"));
 	public static final ResourceKey<DimensionType> ASTRAL_VOID_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("astral_void"));
 	public static final ResourceKey<DimensionType> ASTRAL_SURFACES_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("astral_surfaces"));
+	public static final ResourceKey<DimensionType> CORPSE_REALMS_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("corpse_realms"));
 	public static final ResourceKey<DimensionType> GREAT_VOID_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("great_void"));
 	public static final ResourceKey<DimensionType> VOID_BREACH_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("void_breach"));
 	public static final ResourceKey<DimensionType> IMMORTAL_REALM_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, DefyingTheHeavens.id("immortal_realm"));
@@ -99,6 +106,7 @@ public final class ModDimensions {
 	public static final ResourceLocation SOUL_RIVER_EFFECTS = DefyingTheHeavens.id("soul_river");
 	public static final ResourceLocation ASTRAL_VOID_EFFECTS = DefyingTheHeavens.id("astral_void");
 	public static final ResourceLocation ASTRAL_SURFACES_EFFECTS = DefyingTheHeavens.id("astral_surfaces");
+	public static final ResourceLocation CORPSE_REALMS_EFFECTS = DefyingTheHeavens.id("corpse_realms");
 	public static final ResourceLocation GREAT_VOID_EFFECTS = DefyingTheHeavens.id("great_void");
 	public static final ResourceLocation VOID_BREACH_EFFECTS = DefyingTheHeavens.id("void_breach");
 	public static final ResourceLocation IMMORTAL_REALM_EFFECTS = DefyingTheHeavens.id("immortal_realm");
@@ -169,7 +177,21 @@ public final class ModDimensions {
 	 * call): Four Axis cultivators roam it unsuppressed, after their axes of virtue (FourAxis); its qi is still its places' own.
 	 */
 	public static boolean isLowerRealm(ResourceKey<Level> dimension) {
-		return dimension == Level.OVERWORLD || dimension == Level.NETHER || dimension == Level.END;
+		// The corpse realms too (Part F): lower worlds under a lid, the cap held inside as in the Overworld (the user's choice, 2026-11-22).
+		return dimension == Level.OVERWORLD || dimension == Level.NETHER || dimension == Level.END || dimension == CORPSE_REALMS;
+	}
+
+	/** The Decaying Corpse Realms' lands (Part F). */
+	public static boolean isCorpseRealm(ResourceKey<Level> dimension) {
+		return dimension == CORPSE_REALMS;
+	}
+
+	/**
+	 * A world whose hour is the place's own (PlanetDay): the planets' lands (each planet turns), and the corpse realms' (those adrift
+	 * in the dark between the systems have none but night).
+	 */
+	public static boolean hasOwnHours(ResourceKey<Level> dimension) {
+		return dimension == ASTRAL_SURFACES || dimension == CORPSE_REALMS;
 	}
 
 	/** Space or a planet's land: the Astral Realm (see {@link AstralRealm}). */
@@ -382,6 +404,24 @@ public final class ModDimensions {
 				PlanetTerrain.HEIGHT,
 				BlockTags.INFINIBURN_OVERWORLD,
 				ASTRAL_SURFACES_EFFECTS,
+				0.0f,
+				new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)));
+
+		// The corpse realms' lands (Part F): as the planets' (the Overworld's height, its day and night: a corpse turns once a day), their own sky.
+		context.register(CORPSE_REALMS_TYPE, new DimensionType(
+				OptionalLong.empty(),
+				true,
+				false,
+				false,
+				true,
+				1.0,
+				true,
+				false,
+				PlanetTerrain.MIN_Y,
+				PlanetTerrain.HEIGHT,
+				PlanetTerrain.HEIGHT,
+				BlockTags.INFINIBURN_OVERWORLD,
+				CORPSE_REALMS_EFFECTS,
 				0.0f,
 				new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)));
 

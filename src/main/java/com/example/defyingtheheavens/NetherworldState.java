@@ -88,6 +88,19 @@ public final class NetherworldState {
 	public int pathRank() { return pathRank; }
 	public double pathCultivation() { return pathCultivation; }
 
+	/** Its owner's Seat and any keeper's bar on their cultivation (PlayerCultivation#setSeatBound, RealmSeat): not saved. */
+	private boolean seatBound, cultivationBarred;
+
+	void setSeatBound(boolean bound) { seatBound = bound; }
+
+	void setCultivationBarred(boolean barred) { cultivationBarred = barred; }
+
+	/** {@code amount} of the ghost path's gain at {@code rank} as its owner's Seat and any bar leave it (GhostMethods#addCultivation). */
+	public double seatShare(int rank, double amount) {
+		if (cultivationBarred) return 0;
+		return seatBound && rank == RealmSeat.BOUND_RANK ? amount * RealmSeat.BOUND_SHARE : amount;
+	}
+
 	/** The ghost path at {@code rank} (-1: not begun), {@code cultivation} through its stage. */
 	public void setPath(int rank, double cultivation) {
 		this.pathRank = Math.max(-1, Math.min(rank, PlayerCultivation.LAST_RANK));

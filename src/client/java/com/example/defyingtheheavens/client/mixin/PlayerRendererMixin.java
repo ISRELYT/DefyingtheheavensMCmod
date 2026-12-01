@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * A ghost's own hand in first person (empty-handed, or holding a map) is the dead's cyan light, as the rest of it is to everyone
  * else (SoulRenderer#drawGhostArm): drawn once the model is posed for the hand, in place of the skin. It goes by the look
- * (ClientGhosts#drawnAsLight): the living in a Ghost King's form too, the dead in a human form not.
+ * (ClientGhosts#drawnAsLight): the living in a Ghost King's form too, the dead in a human form not. A soul playing a puppet's is the
+ * puppet's arm (ClientPuppetPilot#drawArm).
  */
 @Mixin(PlayerRenderer.class)
 public abstract class PlayerRendererMixin {
@@ -24,6 +25,12 @@ public abstract class PlayerRendererMixin {
 			shift = At.Shift.AFTER), cancellable = true)
 	private void dth$ghostlyHand(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, ModelPart arm,
 								 ModelPart sleeve, CallbackInfo ci) {
+		// A player's own soul playing a puppet: the puppet's arm, never the player's skin (ClientPuppetPilot#drawArm; a bee's, none).
+		if (com.example.defyingtheheavens.client.ClientPuppetPilot.drawArm(pose, buffers, light, player, arm,
+				arm == ((PlayerRenderer) (Object) this).getModel().rightArm)) {
+			ci.cancel();
+			return;
+		}
 		// A body of the dead walked in (CorpseWalk): its own hand, paled or rotting, or a skeleton's (ClientBodies#drawCorpseArm).
 		if (com.example.defyingtheheavens.client.ClientBodies.drawCorpseArm(pose, buffers, light, player, arm, sleeve,
 				arm == ((PlayerRenderer) (Object) this).getModel().rightArm)) {

@@ -210,22 +210,38 @@ final class LegendSites {
 	}
 
 	/**
-	 * Where the dead sun fell (the Sun-Shooting Bow's): on the barren or ashen world nearest the Overworld (a moon of it, it may be), on its
-	 * east-facing side, which is its land's middle in the surfaces (PlanetTerrain: longitude and latitude nought). None of either kind (it
-	 * never happens), the nearest world of any.
+	 * Where the dead sun fell (the Sun-Shooting Bow's): on {@link #deadStarWorld}, on its east-facing side, which is its land's middle in the
+	 * surfaces (PlanetTerrain: longitude and latitude nought).
 	 */
 	static BlockPos deadStar(ServerLevel level) {
-		AstralPlanets planets = AstralPlanets.forSeed(AstralPlanets.astralSeed(level.getServer().getWorldData().worldGenOptions().seed()));
+		AstralPlanets.Planet fell = deadStarWorld(AstralPlanets.forSeed(AstralPlanets.astralSeed(level.getServer().getWorldData().worldGenOptions().seed())));
+		return fell == null ? new BlockPos(0, level.getMinBuildHeight(), 0) : new BlockPos(fell.landX(), level.getMinBuildHeight(), fell.landZ());
+	}
+
+	/**
+	 * The world the dead sun fell on: the barren or ashen world (a moon, it may be) that lay nearest the Overworld as the systems lay before
+	 * space became a ball (AstralPlanets#oldPlace, 2026-11-24), so a world made before it keeps its crater on the world it was raised on. In
+	 * the ball it is still the nearest of its kind in three worlds of four, and one of Taiyang's own as often; else a median 5,400 blocks
+	 * from the Overworld, at most some 45,000 (1,506 worlds measured). None of either kind (it never happens), the nearest world of any.
+	 */
+	static AstralPlanets.Planet deadStarWorld(AstralPlanets planets) {
+		net.minecraft.world.phys.Vec3 home = new net.minecraft.world.phys.Vec3(0, AstralPlanets.OLD_SPACE_Y, 0);
 		AstralPlanets.Planet best = null, any = null;
+		double bestDistance = Double.MAX_VALUE, anyDistance = Double.MAX_VALUE;
 		for (AstralPlanets.Planet planet : planets.planets()) {
 			if (planet.isOverworld()) continue;
-			double d = planet.pos().distanceToSqr(AstralPlanets.OVERWORLD_POS);
-			if (any == null || d < any.pos().distanceToSqr(AstralPlanets.OVERWORLD_POS)) any = planet;
+			double d = planets.oldPlace(planet.index()).distanceToSqr(home);
+			if (d < anyDistance) {
+				any = planet;
+				anyDistance = d;
+			}
 			boolean dead = planet.kind() == AstralPlanets.Kind.BARREN || planet.kind() == AstralPlanets.Kind.ASHEN;
-			if (dead && (best == null || d < best.pos().distanceToSqr(AstralPlanets.OVERWORLD_POS))) best = planet;
+			if (dead && d < bestDistance) {
+				best = planet;
+				bestDistance = d;
+			}
 		}
-		AstralPlanets.Planet fell = best != null ? best : any;
-		return fell == null ? new BlockPos(0, level.getMinBuildHeight(), 0) : new BlockPos(fell.landX(), level.getMinBuildHeight(), fell.landZ());
+		return best != null ? best : any;
 	}
 
 	/**

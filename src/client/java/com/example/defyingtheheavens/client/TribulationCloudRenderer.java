@@ -16,10 +16,13 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** Realm-scaled storm banks whose individual clusters gather and swell at staggered times. */
+/**
+ * Realm-scaled storm banks whose individual clusters gather and swell at staggered times. Under a shader pack the storm is drawn
+ * over the pack's finished frame instead ({@link TribulationLayer}): the pack drew it added onto the sky, pale and see-through.
+ */
 public class TribulationCloudRenderer extends EntityRenderer<TribulationCloud> {
 	private static final ResourceLocation TEXTURE = new ResourceLocation("defying-the-heavens", "textures/entity/tribulation_cloud.png");
-	private static final RenderType CLOUD_LAYER = createCloudLayer();
+	static final RenderType CLOUD_LAYER = createCloudLayer();
 
 	private static RenderType createCloudLayer() {
 		RenderType emissive = RenderType.entityTranslucentEmissive(TEXTURE);
@@ -40,6 +43,14 @@ public class TribulationCloudRenderer extends EntityRenderer<TribulationCloud> {
 
 	@Override
 	public void render(TribulationCloud cloud, float yaw, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
+		// In the film's rolling look, in the effects' layer (the user, 2026-11-22); this blocky storm is only its stand-in if that fails.
+		if (TribulationStorm.takes(cloud, partialTick)) return;
+		if (TribulationLayer.takes(cloud, partialTick, poses)) return; // a shader pack is on: drawn over its frame
+		draw(cloud, partialTick, poses, buffers.getBuffer(CLOUD_LAYER));
+	}
+
+	/** The storm's cells into {@code vertices} (CLOUD_LAYER's): as the world is drawn, or later over a shader pack's frame (TribulationLayer). */
+	static void draw(TribulationCloud cloud, float partialTick, PoseStack poses, VertexConsumer vertices) {
 		// Shared world time keeps shape animation consistent for observers joining later.
 		double time = cloud.level().getGameTime() + (double) partialTick;
 		float age = (float) (time % 1000000);
@@ -55,7 +66,6 @@ public class TribulationCloudRenderer extends EntityRenderer<TribulationCloud> {
 		poses.pushPose();
 		poses.scale(cloud.stormScale() * 2.0f, (1.5f + tier * 0.18f) * (1.0f + grown * 0.5f), cloud.stormScale() * 2.0f);
 		poses.mulPose(Axis.YP.rotationDegrees(Mth.sin(age * 0.0015f) * 8.0f));
-		VertexConsumer vertices = buffers.getBuffer(CLOUD_LAYER);
 
 		// A rounded, irregular silhouette about 17 blocks across. Individual lobes rise and sink slightly.
 		for (int x = -2; x <= 2; x++) {

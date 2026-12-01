@@ -41,10 +41,11 @@ import java.util.UUID;
  *   its sky into space ({@link ModDimensions#ASTRAL_VOID}), over the Overworld's lit side. Below Nascent Soul the sky thins to nothing
  *   and they are told so. Where they rose from is remembered: flying back into the Overworld's sky brings them down there, in the
  *   realm they left (over the nearest island in the Upper Realm). No Realm Suppression holds anyone here (not a lower realm).</li>
- *   <li><b>Space.</b> Stars and their planets (AstralPlanets), drawn by the client; nothing there is a block. One always flies there,
- *   at a speed of one's realm ({@link #spaceSpeed}), on no qi; qi gathers at a quarter of the lower realms' ({@link #SPACE_QI}). A
- *   star burns whoever comes too near. Vestiges of the Void hunt there (VoidVestige). Every block flown there costs years, the same
- *   for everyone ({@link #YEARS_PER_BLOCK}: the user's ask, 2026-10-21; {@link #travel}).</li>
+ *   <li><b>Space.</b> Stars and their planets (AstralPlanets), drawn by the client; nothing there is a block. A ball round home, with
+ *   a bound one is turned back at. One always flies there, where one looks (client SpaceFlight: up and down as fast as level), at a speed
+ *   of one's realm ({@link #spaceSpeed}), on no qi; qi gathers at a quarter of the lower realms' ({@link #SPACE_QI}). A star burns
+ *   whoever comes too near. Vestiges of the Void hunt there (VoidVestige). Every block flown there costs years, the same for everyone
+ *   ({@link #YEARS_PER_BLOCK}: the user's ask, 2026-10-21; {@link #travel}).</li>
  *   <li><b>The planets.</b> Flying into a planet's atmosphere sets one down in its sky (ModDimensions#ASTRAL_SURFACES), over the very
  *   land one flew down toward (PlanetTerrain#landUnder), the first landing harmless; the land there is made ready ahead, and if it
  *   isn't yet, one is held a moment at the edge. Each planet has its own qi (AstralPlanets.Planet#qi). Flying back up past
@@ -99,6 +100,13 @@ public final class AstralRealm {
 	/** ...that far ahead along its way (ticks). */
 	private static final int AHEAD_TICKS = 40;
 	/**
+	 * One coming in slower than this a tick (blocks, toward the planet's middle) has no land made ready ahead, nor one who'd meet its air
+	 * later than {@link #AHEAD_MAX} ticks on: a planet turns its land under those waiting above it (PlanetDay), so what lies under them
+	 * now isn't where they'll come down.
+	 */
+	private static final double MIN_CLOSING = 0.05;
+	private static final double AHEAD_MAX = 200;
+	/**
 	 * One flying space faster than this a tick (blocks: a chunk a tick) loads none of its empty chunks while it does ({@link #zooming}):
 	 * the server can't make them as fast, and making, sending and saving the ones it can ate its ticks (measured 2026-10-22: a True
 	 * Immortal's sprint, over a hundred chunks a tick, held the server at 60 to 100 ms a tick).
@@ -136,13 +144,31 @@ public final class AstralRealm {
 	public static void registerWorldgen() {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, DefyingTheHeavens.id("planet_surface"), PlanetSurfaceGenerator.CODEC);
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, DefyingTheHeavens.id("planets"), PlanetBiomeSource.CODEC);
+		// A new planet's climate in vanilla's router (PlanetClimate, Part C): built in code, never read from a datapack.
+		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, DefyingTheHeavens.id("planet_climate"), PlanetClimate.Input.CODEC.codec());
+		// The corpse realms' lands (Part F): their generator, their biomes, and their land's fields in vanilla's router (CorpseLand).
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, DefyingTheHeavens.id("corpse_land"), CorpseLandGenerator.CODEC);
+		Registry.register(BuiltInRegistries.BIOME_SOURCE, DefyingTheHeavens.id("corpses"), CorpseBiomeSource.CODEC);
+		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, DefyingTheHeavens.id("corpse_climate"), CorpseLand.Input.CODEC.codec());
 	}
 
 	public static void register() {
 		// The catalog first, before any world (or chunk) is made.
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> AstralPlanets.forSeed(AstralPlanets.astralSeed(server.getWorldData().worldGenOptions().seed())));
+		PlanetNoise.register(); // the new planets' generator (Part C), built from each server's own registries
+		CorpseNoise.register(); // the corpse realms' lands' generator (Part F), likewise
+		CorpseRealms.register(); // the corpse realms' shields: in, the lid, the wall, the gate (Part F)
+		CorpseUnrest.register(); // the corpse realms' unrest: tremors, rot, outbreaks, the risen (Part F)
+		RealmSeat.register(); // the corpse realms' Seats and their keepers: the rite, the shield's say, the burdens (Part G)
+		MasterHall.register(); // their Masters' Halls on their Sacred Mountains, built as a player first comes near; their barriers (Part G, G2a)
+		SacredKeepers.register(); // their NPC keepers in the halls with their attendants, the risen one put down, departures (Part G, G2c)
+		SeatSummons.register(); // the keepers' summons in soul to their halls (Part G, G2c)
+		KeeperPowers.register(); // a keeper's powers at home: its strikes' later parts, its sky's state sent (Part G, G2d)
+		PlanetLife.register(); // the land made before the planets' structures (Part D), read as the server starts
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendSeed(handler.getPlayer()));
+		PlanetSleep.register(); // sleeping on a planet's land skips its own night, kept with the world (after the seed on joining)
 		ServerTickEvents.END_SERVER_TICK.register(AstralRealm::tick);
+		AstralVisits.register(); // systems reached, planets landed on, courses (the Astral brief's Part B)
 		// Things dropped in space (a death's too) and the experience let loose there hang where they are, slowing to a stop as
 		// anything dropped does: with no ground under them they fell into the void and were gone. Without the little hop up a
 		// thing is let go with (weightless, it carried them ten blocks up), they hang at the height they were let go.
@@ -151,17 +177,28 @@ public final class AstralRealm {
 				entity.setNoGravity(true);
 				entity.setDeltaMovement(entity.getDeltaMovement().multiply(1, 0, 1));
 			}
+			// Left in space where the old flat layout had it (space became a ball, 2026-11-24): put right on the next tick (oldLayout).
+			if (ModDimensions.isSpace(level.dimension()) && !(entity instanceof net.minecraft.world.entity.player.Player)
+					&& AstralPlanets.inOldLayout(entity.position())) {
+				LEFT_IN_OLD_SPACE.add(entity);
+			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
 		AstralCommand.register();
 	}
 
-	/** S2C astral_seed: the Astral Realm's seed, from which the client works out the same stars and planets. */
+	/**
+	 * S2C astral_seed: the Astral Realm's seed, from which the client works out the same stars and planets; then the planets whose land
+	 * stays old (PlanetGenerations), so its painter paints each planet as its land is made.
+	 */
 	public static void sendSeed(ServerPlayer player) {
 		AstralPlanets planets = AstralPlanets.get();
 		if (planets == null) return;
 		FriendlyByteBuf buf = PacketByteBufs.create();
 		buf.writeLong(planets.seed());
+		java.util.Set<Integer> old = PlanetGenerations.old();
+		buf.writeVarInt(old.size());
+		for (int index : old) buf.writeVarInt(index);
 		ServerPlayNetworking.send(player, ModPackets.ASTRAL_SEED, buf);
 	}
 
@@ -281,6 +318,47 @@ public final class AstralRealm {
 		}
 		VestigeSpawner.tick(space, planets);
 		Settlements.tick(server, surfaces, planets);
+		oldLayout(planets);
+	}
+
+	/**
+	 * {@code p}, in space where the old flat layout had them (logged out there before space became a ball, 2026-11-24: the systems moved,
+	 * and where they hung is empty now, below the ball: AstralPlanets#inOldLayout), set down at home, where they rose from, and told why
+	 * (true); the jump costs no years. False for anyone else. Package-private for the game tests.
+	 */
+	static boolean leftInOldSpace(ServerPlayer p) {
+		if (!ModDimensions.isSpace(p.level().dimension()) || !AstralPlanets.inOldLayout(p.position())) return false;
+		comeHome(p);
+		p.sendSystemMessage(Component.translatable(ModLang.MSG_SPACE_REARRANGED).withStyle(ChatFormatting.LIGHT_PURPLE));
+		return true;
+	}
+
+	/** Things loaded in space where the old flat layout had them, to be put right (oldLayout): never more than a tick's worth. */
+	private static final java.util.List<net.minecraft.world.entity.Entity> LEFT_IN_OLD_SPACE = new ArrayList<>();
+
+	/**
+	 * Space became a ball on 2026-11-24 (AstralPlanets#ball): its systems moved, and where they hung is empty now, below the ball. What
+	 * was left there loads only when someone flies over it, and is put right then. A Vestige of the Void is let go (more rise in the new
+	 * space, VestigeSpawner). Anything else (a thing dropped, a body, a beast) moves with its system, to the same place by it
+	 * (AstralPlanets#fromOldLayout), but a body whose owner's ways keep where it is (a clone's, a projected soul's, the inner realm's, a
+	 * puppet, a soul vessel): moved, those ways would look for it where it was. Players: {@link #tickSpace}.
+	 */
+	private static void oldLayout(AstralPlanets planets) {
+		if (LEFT_IN_OLD_SPACE.isEmpty()) return;
+		for (net.minecraft.world.entity.Entity e : LEFT_IN_OLD_SPACE) putRight(e, planets);
+		LEFT_IN_OLD_SPACE.clear();
+	}
+
+	/** {@code e}, if it is in space where the old flat layout had it, put right as {@link #oldLayout} says. Package-private for the game tests. */
+	static void putRight(net.minecraft.world.entity.Entity e, AstralPlanets planets) {
+		if (e.isRemoved() || !ModDimensions.isSpace(e.level().dimension()) || !AstralPlanets.inOldLayout(e.position()) || e.isPassenger()) return;
+		if (e instanceof VoidVestige) {
+			e.discard();
+		} else if (!(e instanceof CloneBodyEntity || e instanceof SoulBodyEntity || e instanceof InnerBodyEntity || e instanceof PuppetEntity
+				|| e instanceof SoulVesselEntity || e instanceof net.minecraft.world.entity.player.Player)) {
+			Vec3 to = planets.fromOldLayout(e.position());
+			e.teleportTo(to.x, to.y, to.z);
+		}
 	}
 
 	// --- The Overworld's sky ---
@@ -292,7 +370,7 @@ public final class AstralRealm {
 		}
 		AstralData.get(p.server).setDeparture(p.getUUID(), p.getX(), p.getZ(), ModDimensions.isUpperRealm(p.level().dimension()));
 		AstralPlanets.Planet overworld = planets.overworld();
-		Vec3 way = overworldWay(planets, p.getX(), p.getZ());
+		Vec3 way = overworldWay(planets, p.getX(), p.getZ(), PlanetDay.worldDay(p.server));
 		Vec3 at = overworld.pos().add(way.scale(overworld.atmosphere() + LEAVE_MARGIN));
 		move(p, space, at, way);
 		p.sendSystemMessage(Component.translatable(ModLang.MSG_ASTRAL_ENTER).withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -300,30 +378,29 @@ public final class AstralRealm {
 	}
 
 	/**
-	 * Where over the Overworld one rises out of it: its side lit by its star, turned a little for every 20,000 blocks one rose from
-	 * the world's middle (so fliers from far apart come out apart).
+	 * Where over the Overworld one rises out of it at world day time {@code worldDay}: over its home meridian as the Overworld has turned
+	 * to its hour (PlanetDay: on its lit side by day, in its shadow by night), a third of the way to its north pole, turned a little for every
+	 * 20,000 blocks one rose from the world's middle (so fliers from far apart come out apart).
 	 */
-	static Vec3 overworldWay(AstralPlanets planets, double x, double z) {
-		Vec3 sun = planets.star(0).pos().subtract(planets.overworld().pos()).normalize();
-		Vec3 base = new Vec3(0, 0.55, 0).add(sun.scale(0.85)).normalize();
-		double turn = Mth.clamp(x / 20000.0, -1.2, 1.2), tilt = Mth.clamp(-z / 20000.0, -0.6, 0.6);
-		double c = Math.cos(turn), s = Math.sin(turn);
-		Vec3 turned = new Vec3(base.x * c + base.z * s, base.y, -base.x * s + base.z * c);
-		return turned.add(0, tilt, 0).normalize();
+	static Vec3 overworldWay(AstralPlanets planets, double x, double z, long worldDay) {
+		double lon = Mth.clamp(x / 20000.0, -1.2, 1.2), lat = Math.asin(0.545) + Mth.clamp(-z / 20000.0, -0.6, 0.6);
+		Vec3 home = new Vec3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+		return PlanetDay.frame(planets, planets.overworld(), worldDay).toSpace(home).normalize();
 	}
 
 	// --- Space ---
 
 	private static void tickSpace(ServerPlayer p, ServerLevel space, ServerLevel surfaces, AstralPlanets planets, int now) {
 		UUID id = p.getUUID();
+		if (leftInOldSpace(p)) return;
 		keepTicking(p, space);
 		PlayerCultivation c = CultivationManager.get(p);
 		if (c.setPlaceQi(spaceQi(c))) CultivationManager.sync(p);
 
-		// Space has a floor and a ceiling, far above and below anything in it: one is kept between them.
-		if (p.getY() < AstralPlanets.SPACE_FLOOR || p.getY() > AstralPlanets.SPACE_CEILING) {
-			double y = Mth.clamp(p.getY(), AstralPlanets.SPACE_FLOOR + 1, AstralPlanets.SPACE_CEILING - 1);
-			p.connection.teleport(p.getX(), y, p.getZ(), p.getYRot(), p.getXRot());
+		// Space is a ball with a bound, far past anything in it (AstralPlanets#SPACE_RADIUS): one is kept within it.
+		if (!AstralPlanets.inBound(p.position(), 0)) {
+			Vec3 in = AstralPlanets.intoBound(p.position(), 1);
+			p.connection.teleport(in.x, in.y, in.z, p.getYRot(), p.getXRot());
 		}
 
 		Hold hold = HOLDS.get(id);
@@ -331,7 +408,7 @@ public final class AstralRealm {
 			AstralPlanets.Planet planet = planets.planet(hold.planet);
 			if (planet != null && (SpatialArrivals.ready(surfaces, hold.column) || now - hold.since >= HOLD_TICKS)) {
 				HOLDS.remove(id);
-				land(p, surfaces, planet, hold.at);
+				land(p, surfaces, planet, hold.column);
 			} else if (p.position().distanceToSqr(hold.at) > 0.25) {
 				p.connection.teleport(hold.at.x, hold.at.y, hold.at.z, p.getYRot(), p.getXRot());
 			}
@@ -346,6 +423,7 @@ public final class AstralRealm {
 		// they come down where their way met it.
 		boolean flew = from != null && from.distanceToSqr(at) > 1 && from.distanceTo(at) <= maxStep(p);
 		zoom(p, flew && from.distanceToSqr(at) > ZOOM_STEP * ZOOM_STEP, now);
+		Vec3 end = at;
 		if (into == null && flew) {
 			AstralPlanets.Crossing crossing = planets.atmosphereAlong(from, at);
 			if (crossing != null) {
@@ -353,15 +431,31 @@ public final class AstralRealm {
 				at = crossing.at();
 			}
 		}
+		// A corpse realm's shield (Part F): one comes down over its land under where one met it (the swift, where their way met it); of a
+		// shield and a planet's air both met in one step, the one met first (round 1's technical review: the air was taken always).
+		AstralPlanets.Corpse shield = into == null ? planets.corpseShieldAt(end, 0) : null;
+		Vec3 met = end;
+		if (shield == null && flew) {
+			AstralPlanets.CorpseCrossing crossing = planets.corpseShieldAlong(from, end);
+			if (crossing != null && (into == null || from.distanceToSqr(crossing.at()) < from.distanceToSqr(at))) {
+				shield = crossing.corpse();
+				met = crossing.at();
+			}
+		}
+		if (shield != null && CorpseLand.hasLand(shield.index())) {
+			CorpseRealms.enter(p, shield, met);
+			return;
+		}
 		if (into != null) {
 			if (into.isOverworld()) {
 				comeHome(p);
 				return;
 			}
-			BlockPos column = landingColumn(into, at);
+			// The land under where one met its air, as the planet lies now (PlanetDay: it turns); held to while the land is made.
+			BlockPos column = landingColumn(into, at, PlanetDay.worldDay(p.server));
 			SpatialArrivals.prepare(surfaces, column);
 			if (SpatialArrivals.ready(surfaces, column) || p.isCreative() || p.isSpectator()) {
-				land(p, surfaces, into, at);
+				land(p, surfaces, into, column);
 			} else {
 				HOLDS.put(id, new Hold(into.index(), at, column, now));
 				p.displayClientMessage(Component.translatable(ModLang.MSG_ASTRAL_HOLD, into.name()), true);
@@ -374,23 +468,46 @@ public final class AstralRealm {
 		if (now % 10 == 0) {
 			AstralPlanets.Planet near = null;
 			Vec3 meet = at;
-			Vec3 step = flew ? at.subtract(from) : Vec3.ZERO;
+			// The last tick's move, a slow one too (one coasting in under a block a tick: round 2's technical review), but no teleport.
+			Vec3 step = from != null && from.distanceTo(at) <= maxStep(p) ? at.subtract(from) : Vec3.ZERO;
+			// How many ticks off the meeting is: a planet turns its land under one waiting above it (PlanetDay: 40 blocks of it a tick), so
+			// the land made ready is the land that will be under one then.
+			double eta = 0;
 			if (step.lengthSqr() > SWIFT_AHEAD * SWIFT_AHEAD) {
 				AstralPlanets.Crossing ahead = planets.atmosphereAlong(at, at.add(step.scale(AHEAD_TICKS)));
 				if (ahead != null) {
 					near = ahead.planet();
 					meet = ahead.at();
+					eta = meet.distanceTo(at) / step.length();
 				}
 			} else {
 				near = planets.atmosphereAt(at, LOAD_AHEAD);
+				if (near != null) {
+					// Coming in slowly: where the way will meet its air at the speed one closes on it now. None made ready for one hanging
+					// there or drawing off (the land under them moves on; coming down, they're held till it's made: HOLDS).
+					Vec3 out = at.subtract(near.pos());
+					double off = out.length(), closing = -step.dot(out) / Math.max(1e-6, off);
+					eta = closing < MIN_CLOSING ? Double.MAX_VALUE : Math.max(0, off - near.atmosphere()) / closing;
+					if (eta > AHEAD_MAX) near = null;
+					else meet = at.add(step.scale(eta));
+				}
 			}
 			if (near != null && !near.isOverworld()) {
-				BlockPos column = landingColumn(near, meet);
+				// The land under the meeting as the planet will lie then: one meets the air at the first tick inside it (eta rounded up), and
+				// a planet's land turns only while the days go by (doDaylightCycle). A tick's turn either side made ready too (40 blocks), for
+				// a way bent or a speed changed since this look (round 1's technical review, DN).
+				boolean turning = p.server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+				long when = PlanetDay.worldDay(p.server) + (turning ? (long) Math.ceil(eta) : 0);
+				BlockPos column = landingColumn(near, meet, when);
 				Long last = PREPARED.get(id);
 				long key = new net.minecraft.world.level.ChunkPos(column).toLong();
 				if (last == null || last != key) {
 					PREPARED.put(id, key);
 					SpatialArrivals.prepare(surfaces, column);
+					if (turning) {
+						SpatialArrivals.prepare(surfaces, landingColumn(near, meet, when - 1));
+						SpatialArrivals.prepare(surfaces, landingColumn(near, meet, when + 1));
+					}
 				}
 			}
 		}
@@ -544,14 +661,18 @@ public final class AstralRealm {
 	}
 
 	/**
-	 * The land under where one meets the planet's atmosphere at {@code at}, in the surfaces; or, if that is a lava sea or a lava
-	 * river, the nearest ground that isn't (looked for out to {@link #SAFE_REACH}), so nobody comes down into fire.
+	 * The land under where one meets the planet's atmosphere at {@code at}, in the surfaces, as the planet has turned at world day time
+	 * {@code worldDay} (PlanetDay#frame); or, if that is a lava sea or a lava river, the nearest ground that isn't (looked for out to
+	 * {@link #SAFE_REACH}), so nobody comes down into fire.
 	 */
-	static BlockPos landingColumn(AstralPlanets.Planet planet, Vec3 at) {
-		double[] land = PlanetTerrain.landUnder(at.subtract(planet.pos()));
+	static BlockPos landingColumn(AstralPlanets.Planet planet, Vec3 at, long worldDay) {
+		AstralPlanets planets = AstralPlanets.get();
+		Vec3 way = at.subtract(planet.pos());
+		double[] land = PlanetTerrain.landUnder(planets == null ? way : PlanetDay.frame(planets, planet, worldDay).toLand(way));
 		PlanetTerrain terrain = PlanetTerrain.of(planet);
 		double dx = land[0], dz = land[1];
-		if (lava(terrain.column(dx, dz, false))) {
+		// A new planet's land (PlanetNoise) has no lava seas: those are the volcanic worlds', which keep the old land.
+		if (!PlanetNoise.isNew(planet) && lava(terrain.column(dx, dz, false))) {
 			search:
 			for (int reach = 48; reach <= SAFE_REACH; reach += 48) {
 				int points = Math.max(8, reach / 24);
@@ -573,15 +694,23 @@ public final class AstralRealm {
 	/** Coming down over lava, the landing is moved at most this far (blocks) to find ground. */
 	private static final int SAFE_REACH = 2400;
 
+	/**
+	 * The top of the land (or of the water over it) at {@code column} of {@code planet}'s land: a new planet's by vanilla's own noise
+	 * (PlanetNoise#surface, no chunk made), an old one's from its PlanetTerrain (its spires too).
+	 */
+	static int arrivalTop(AstralPlanets.Planet planet, BlockPos column) {
+		if (PlanetNoise.isNew(planet)) return PlanetNoise.surface(planet, column.getX(), column.getZ(), true);
+		PlanetTerrain.Column c = PlanetTerrain.of(planet).column(column.getX() - planet.landX(), column.getZ() - planet.landZ(), false);
+		return Math.max(c.ground() + Math.max(0, c.spire()), c.fluidTop());
+	}
+
 	private static boolean lava(PlanetTerrain.Column c) {
 		return c.underFluid() && c.fluid() == PlanetTerrain.Fluid.LAVA;
 	}
 
-	/** Down through {@code planet}'s sky, over the land below where one met it ({@code at}; never over lava). */
-	private static void land(ServerPlayer p, ServerLevel surfaces, AstralPlanets.Planet planet, Vec3 at) {
-		BlockPos column = landingColumn(planet, at);
-		PlanetTerrain.Column c = PlanetTerrain.of(planet).column(column.getX() - planet.landX(), column.getZ() - planet.landZ(), false);
-		int y = Math.min(ARRIVAL_MAX_Y, Math.max(c.ground() + Math.max(0, c.spire()), c.fluidTop()) + ARRIVAL_ABOVE);
+	/** Down through {@code planet}'s sky, over {@code column}: the land below where one met it as it lay then (landingColumn; never lava). */
+	private static void land(ServerPlayer p, ServerLevel surfaces, AstralPlanets.Planet planet, BlockPos column) {
+		int y = Math.min(ARRIVAL_MAX_Y, arrivalTop(planet, column) + ARRIVAL_ABOVE);
 		Vec3 to = new Vec3(column.getX() + 0.5, y, column.getZ() + 0.5);
 		CultivationManager.get(p).setFallProtected(true); // the first landing from the sky is harmless
 		move(p, surfaces, to, null);
@@ -632,7 +761,8 @@ public final class AstralRealm {
 		}
 		double dx = Mth.clamp(p.getX() - planet.landX(), -AstralPlanets.LAND_RADIUS, AstralPlanets.LAND_RADIUS);
 		double dz = Mth.clamp(p.getZ() - planet.landZ(), -AstralPlanets.LAND_POLE, AstralPlanets.LAND_POLE);
-		Vec3 way = PlanetTerrain.directionOver(dx, dz);
+		// Out over where one stood, as the planet has turned now (PlanetDay#frame: over its night side by night).
+		Vec3 way = PlanetDay.frame(planets, planet, PlanetDay.worldDay(p.server)).toSpace(PlanetTerrain.directionOver(dx, dz));
 		Vec3 at = planet.pos().add(way.scale(planet.atmosphere() + LEAVE_MARGIN));
 		move(p, space, at, way);
 		p.sendSystemMessage(Component.translatable(ModLang.MSG_ASTRAL_LEAVE, planet.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -646,8 +776,8 @@ public final class AstralRealm {
 
 	// --- Moving between them ---
 
-	/** To {@code at} in {@code to}, looking along {@code facing} (null: as one looks now), flying on if one was. */
-	private static void move(ServerPlayer p, ServerLevel to, Vec3 at, Vec3 facing) {
+	/** To {@code at} in {@code to}, looking along {@code facing} (null: as one looks now), flying on if one was. Package-private: CorpseRealms. */
+	static void move(ServerPlayer p, ServerLevel to, Vec3 at, Vec3 facing) {
 		float yaw = p.getYRot(), pitch = p.getXRot();
 		if (facing != null) {
 			yaw = (float) (Mth.atan2(facing.z, facing.x) * Mth.RAD_TO_DEG) - 90.0f;
@@ -670,8 +800,8 @@ public final class AstralRealm {
 		RealmSuppressionHandler.update(p);
 	}
 
-	/** A line over the hotbar, at most every {@code every} ticks. */
-	private static void tell(ServerPlayer p, String key, int every, Object... args) {
+	/** A line over the hotbar, at most every {@code every} ticks. Package-private: CorpseRealms. */
+	static void tell(ServerPlayer p, String key, int every, Object... args) {
 		int now = p.server.getTickCount();
 		Integer last = TOLD.get(p.getUUID());
 		if (last != null && now - last < every && now >= last) return;
@@ -709,6 +839,7 @@ public final class AstralRealm {
 		NO_WAY_HOME.clear();
 		ZOOMING.clear();
 		TICK_SEEN.clear();
+		LEFT_IN_OLD_SPACE.clear();
 		VestigeSpawner.clear();
 		Settlements.clear();
 	}

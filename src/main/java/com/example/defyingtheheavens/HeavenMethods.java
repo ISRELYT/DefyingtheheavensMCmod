@@ -25,11 +25,15 @@ import net.minecraft.world.level.LightLayer;
  * no layers settle since 2026-11-16 (the user's ask: "get rid of the whole layer system besides laws"). It goes no further than its own
  * realm.
  * <p>
- * <b>The rate.</b> Circulation's gathering is multiplied by the scripture one practises ({@link #practised}, {@link #cultivationFactor}):
- * the element's share of the qi where one sits ({@link #elementFactor}: x{@link #SHARE_FLOOR} where there is none of it, x1 at an even
- * fifth, up to x{@link #FACTOR_CAP} where it runs thick) x {@link #STELE_BONUS} beside a stele of the method practised x a Qi Gathering
- * Pill's and cultivator clothing's boost to gathering; with none practised, the plain pace. The dead can't take them up (their meridians are
- * the ghost path's now), nor a mortal (closed meridians).
+ * <b>The rate.</b> Circulation's gathering is multiplied by the land's qi of the elements one's roots hold ({@link #roots},
+ * {@link #cultivationFactor}; the user's rule of 2026-11-23: "the element you need to cultivate should be governed by your roots ... qi
+ * circulation can sustain all 5 ... Arts or spells shouldn't govern cultivation speed at all"): their share of the qi where one sits, on
+ * average ({@link #rootsShare}, the user's pick; {@link #elementFactor}: x{@link #SHARE_FLOOR} where there is none of them, x1 at an even
+ * fifth, up to x{@link #FACTOR_CAP} where they run thick), so a body holding all five gathers x1 anywhere and a True Element Root swings the
+ * most, x {@link #STELE_BONUS} beside a stele of the method practised x a Qi Gathering Pill's and cultivator clothing's boost to gathering.
+ * The scripture practised changes nothing of it (it was its element's share until then). The dead can't take them up (their meridians are
+ * the ghost path's now), nor a mortal (closed meridians); and a scripture of an element one's roots don't hold is neither learned nor used
+ * ({@link #refusal(PlayerCultivation, HeavenMethod)}; its arts and passive sealed: Spell#isKnown, HeavenPassives#amount).
  * <p>
  * <b>Learning.</b> An Art Manual (TechniqueManualItem), read, at once; a cultivator who is Warm to you may teach theirs (TalkSystem). The
  * steles teach methods, not scriptures (SteleTeachings).
@@ -40,7 +44,10 @@ import net.minecraft.world.level.LightLayer;
  * elements they do.
  */
 public final class HeavenMethods {
-	/** The element's share of the qi: x{@code SHARE_FLOOR + SHARE_GAIN x share}, no more than {@code FACTOR_CAP}; an even fifth is x1. */
+	/**
+	 * The roots' elements' share of the qi, on average ({@link #rootsShare}): x{@code SHARE_FLOOR + SHARE_GAIN x share}, no more than
+	 * {@code FACTOR_CAP}; an even fifth is x1.
+	 */
 	public static final double SHARE_FLOOR = 0.75, SHARE_GAIN = 1.25, FACTOR_CAP = 1.5;
 	/** A stele of the method practised near (SteleTeachings, which teach methods since 2026-11-16). */
 	public static final double STELE_BONUS = SteleTeachings.BONUS;
@@ -163,7 +170,8 @@ public final class HeavenMethods {
 	// --- The rate ---
 
 	/**
-	 * The method meditation cultivates by: the one practised, else (none chosen) the one that goes furthest; null with none known.
+	 * The scripture practised: the one chosen, else (none chosen) the one that goes furthest; null with none known. Since 2026-11-23 it no
+	 * longer sets the pace (the roots do: {@link #cultivationFactor}); a reflection, a puppet's body and the Methods tab still name it.
 	 */
 	public static HeavenMethod practised(HeavenState s) {
 		HeavenMethod active = s.activeMethod();
@@ -175,9 +183,53 @@ public final class HeavenMethods {
 		return best;
 	}
 
-	/** The element's factor on the rate where {@code share} of the qi is of it. */
+	/**
+	 * {@link #practised(HeavenState)} of {@code c}, its roots asked (the user's rule, 2026-11-23: an art not aligned with one's roots is not
+	 * used): the chosen one if its element is theirs, else the one going furthest that is; null with none (a reflection's art: MirrorReflection;
+	 * the Methods tab's "Practising").
+	 */
+	public static HeavenMethod practised(PlayerCultivation c) {
+		HeavenState s = c.heaven();
+		HeavenMethod active = s.activeMethod();
+		if (active != null && c.rootsAllow(active.element())) return active;
+		HeavenMethod best = null;
+		for (HeavenMethod method : s.known()) {
+			if (!c.rootsAllow(method.element())) continue;
+			if (best == null || method.layers() > best.layers() || method.layers() == best.layers() && s.layer(method) > s.layer(best)) best = method;
+		}
+		return best;
+	}
+
+	/** The factor on the rate where {@code share} of the qi is of one's roots' elements, on average ({@link #rootsShare}). */
 	public static double elementFactor(double share) {
 		return Math.min(FACTOR_CAP, SHARE_FLOOR + SHARE_GAIN * Math.max(0, Math.min(1, share)));
+	}
+
+	/**
+	 * The elements {@code c}'s roots hold (Physique#rootCount; the user's rule of 2026-11-23): a Three Element Root's three, a True Element
+	 * Root's one (PlayerCultivation#getRootElements); every other body's all five, Qi Circulation sustaining them all.
+	 */
+	public static java.util.Set<QiElement> roots(PlayerCultivation c) {
+		java.util.Set<QiElement> held = c.getRootElements();
+		if (c.rootCount() == 0 || held.isEmpty()) return java.util.EnumSet.copyOf(java.util.Arrays.asList(QiElement.five()));
+		return java.util.EnumSet.copyOf(held);
+	}
+
+	/**
+	 * The share of the qi that is of {@code c}'s roots' elements, on average over them (the user's pick, 2026-11-23: "Average them"), each
+	 * element's share where one sits by {@code share}: an even fifth for all five anywhere in the living worlds, one root's own share for a True
+	 * Element Root.
+	 */
+	public static double rootsShare(PlayerCultivation c, java.util.function.ToDoubleFunction<QiElement> share) {
+		java.util.Set<QiElement> roots = roots(c);
+		double total = 0;
+		for (QiElement element : roots) total += share.applyAsDouble(element);
+		return total / roots.size();
+	}
+
+	/** {@link #rootsShare} where {@code p} sits (in the Inner Realm, the body's place: {@link #shareAt}). */
+	public static double rootsShareAt(ServerPlayer p, PlayerCultivation c) {
+		return rootsShare(c, element -> shareAt(p, element));
 	}
 
 	/** What share of the qi where {@code p} sits is {@code element} (QiElement#share); in the Inner Realm, the body's place. */
@@ -195,21 +247,22 @@ public final class HeavenMethods {
 	}
 
 	/**
-	 * What a heaven scripture of an element with {@code share} of the qi here makes of meditation's cultivation: the element's factor,
-	 * {@link #STELE_BONUS} beside a stele of the method practised, and a Qi Gathering Pill's and cultivator clothing's boosts to
-	 * gathering.
+	 * What {@code share} of the qi here being of one's roots' elements (on average: {@link #rootsShare}) makes of meditation's cultivation:
+	 * its factor, {@link #STELE_BONUS} beside a stele of the method practised, and a Qi Gathering Pill's and cultivator clothing's boosts to
+	 * gathering. Turtle Breath and Dao Field Attunement take it at an even fifth (no land of theirs: MeditationManager).
 	 */
 	public static double methodFactor(PlayerCultivation c, double share, boolean byStele) {
 		return elementFactor(share) * (byStele ? STELE_BONUS : 1.0) * boosts(c);
 	}
 
 	/**
-	 * What Qi Circulation makes of meditation's cultivation, attuned to {@code method}'s Art ({@link #practised}), where {@code share} of
-	 * the qi is its element's: {@link #methodFactor}; with no art to follow, the plain pace (x1) with a Qi Gathering Pill's and clothing's
-	 * boosts, and a stele's of the method (whether it gathers at all is Qi Circulation's volume's: MeditationManager, CultivationMethods#whyNoGain).
+	 * What Qi Circulation makes of meditation's cultivation where {@code rootsShare} of the qi is of {@code c}'s roots' elements, on average
+	 * ({@link #rootsShare}): {@link #methodFactor}, whatever scripture is known or practised (the user's rule, 2026-11-23: "Arts or spells
+	 * shouldn't govern cultivation speed at all"; whether it gathers at all is Qi Circulation's volume's: MeditationManager,
+	 * CultivationMethods#whyNoGain).
 	 */
-	public static double cultivationFactor(PlayerCultivation c, HeavenMethod method, double share, boolean byStele) {
-		return method == null ? (byStele ? STELE_BONUS : 1.0) * boosts(c) : methodFactor(c, share, byStele);
+	public static double cultivationFactor(PlayerCultivation c, double rootsShare, boolean byStele) {
+		return methodFactor(c, rootsShare, byStele);
 	}
 
 	/** A Qi Gathering Pill's and cultivator clothing's boosts to gathering. */

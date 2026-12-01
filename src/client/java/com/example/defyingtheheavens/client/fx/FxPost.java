@@ -15,8 +15,10 @@ import org.joml.Matrix4f;
  * haze hardly at all), a vignette, then a radial blur out from the push's or the whip's aim. Run from GameRendererMixin once the world,
  * the shader pack's frame and the senses' layer are done, so with a pack or without. The grade, the vignette and the blur are the
  * breakthrough player's own ({@link #grade}, {@link #radial}, set each frame by whoever owns them); everyone else gets the layer and
- * its bloom alone, their own pixels untouched where nothing is added and never over their first-person hand. The split colour and the
- * shockwave's warp join this chain in step B2's second half. Made ready ahead of need ({@link #warm}: FxLayer#warmUp), let go on leaving
+ * its bloom alone, their own pixels untouched where nothing is added and never over their first-person hand. The brief's split colour and
+ * shockwave warp as screen passes are not built: B2b drew the prism's split colours and the blast's ring in the world, where watchers see
+ * them too, and left the passes to step B3 (B2b's technical review, round 1, asked that this be said). Made ready ahead of need
+ * ({@link #warm}: FxLayer#warmUp), let go on leaving
  * the world; anything in it that throws closes it and ends the cinematics (Fx#failed), the frame left as the world drew it.
  */
 public final class FxPost {
@@ -65,6 +67,14 @@ public final class FxPost {
 	public static void light(float boost, float bloom) {
 		fxBoost = boost;
 		bloomStrength = bloom;
+	}
+
+	/**
+	 * This frame's bloom lowered to at most {@code bloom} (the lowest asked for wins): a close-up filled by one big body of light would
+	 * otherwise bloom to more than twice its own brightness and wash out to cream.
+	 */
+	public static void bloomAtMost(float bloom) {
+		bloomStrength = Math.min(bloomStrength, bloom);
 	}
 
 	/**

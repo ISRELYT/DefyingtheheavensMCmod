@@ -26,9 +26,12 @@ import org.joml.Vector3f;
  * as they turn side-on.
  */
 public final class Fx {
-	/** How a batch is drawn: light in the texture's colours, light through the heat ramp (white-hot cores), or covering (smoke, cloud). */
+	/**
+	 * How a batch is drawn: light in the texture's colours, light through the heat ramp (white-hot cores), covering (smoke, cloud), or a
+	 * picture's brightness through the heat ramp (a player's own skin as light: the golden soul, {@link #beginSkin}).
+	 */
 	public enum Mode {
-		LIGHT(0), HEAT(1), COVER(2);
+		LIGHT(0), HEAT(1), COVER(2), SKIN(3);
 
 		final float id;
 
@@ -38,6 +41,17 @@ public final class Fx {
 	}
 
 	private static ShaderInstance shader;
+	/**
+	 * The ghost path's palette for the batches begun from now (the shader's FxCold: 0 their own colours, 1 warm light turned to yin cyan
+	 * and teal, greys given a teal cast): set while a film playing in the Netherworld draws (HeroFx#paint; B3, 2026-11-22), 0 otherwise.
+	 */
+	public static float cold;
+	/**
+	 * How much of what is drawn from now shows (every vertex's alpha times this; 1 all of it): a cut of a film (the short version, step
+	 * B4) eases its whole world in over its takeover and out over its hand-back on its own clock, since it opens and ends part-way through
+	 * the full film's story (HeroFx#paint). Put back to 1 after.
+	 */
+	public static float fade = 1;
 
 	public static void register() {
 		CoreShaderRegistrationCallback.EVENT.register(context ->
@@ -94,9 +108,24 @@ public final class Fx {
 	public static void begin(ResourceLocation texture, Mode mode, float gain) {
 		end();
 		FxTextures.bind(texture);
+		open(mode, gain);
+	}
+
+	/**
+	 * Starts a batch of {@code skin} (a player's) in {@link Mode#SKIN}: its brightness is the heat, so the skin shows as light; the
+	 * texture is left as it is (its filtering and mipmaps are everyone else's: FxTextures#bindAsIs).
+	 */
+	public static void beginSkin(ResourceLocation skin, float gain) {
+		end();
+		FxTextures.bindAsIs(skin);
+		open(Mode.SKIN, gain);
+	}
+
+	private static void open(Mode mode, float gain) {
 		RenderSystem.setShader(() -> shader);
 		shader.safeGetUniform("FxMode").set(mode.id);
 		shader.safeGetUniform("FxGain").set(gain);
+		shader.safeGetUniform("FxCold").set(cold);
 		if (mode == Mode.COVER) {
 			RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
 					GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
@@ -184,7 +213,7 @@ public final class Fx {
 
 	public static void v(double x, double y, double z, float u, float v, float r, float g, float b, float a) {
 		buf.vertex(pose, (float) (x - camX), (float) (y - camY), (float) (z - camZ))
-				.color(clamp(r), clamp(g), clamp(b), clamp(a)).uv(u, v).endVertex();
+				.color(clamp(r), clamp(g), clamp(b), clamp(a * fade)).uv(u, v).endVertex();
 		count++;
 	}
 

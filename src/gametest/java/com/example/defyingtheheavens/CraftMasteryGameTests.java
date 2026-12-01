@@ -77,6 +77,10 @@ public class CraftMasteryGameTests implements FabricGameTest {
 		helper.setBlock(CAULDRON, ModBlocks.ALCHEMY_CAULDRON);
 		BlockPos pos = helper.absolutePos(CAULDRON);
 		AlchemyCauldronBlockEntity cauldron = (AlchemyCauldronBlockEntity) level.getBlockEntity(pos);
+		// The box the pills are counted in, emptied first (2026-11-30): the persistent test world kept an earlier run's Core Pills on this
+		// plot (seen: two, 4454 ticks old), their chunk's entities loading after the plot was cleared for the test, so the count could see three or more.
+		// The test body runs within one tick: nothing loads between this and the count.
+		level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).forEach(ItemEntity::discard);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		PlayerCultivation own = CultivationManager.own(player);
@@ -97,6 +101,7 @@ public class CraftMasteryGameTests implements FabricGameTest {
 		helper.assertTrue(!out.isEmpty() && out.size() <= 2, "A Saint's Core Pill never fails (one pill, or two)");
 		helper.assertTrue(own.getMastery(CraftMastery.Craft.ALCHEMY) == before + AlchemyRecipes.forOutput(ModItems.CORE_PILL).practice(),
 				"The brew taught its brewer");
+		out.forEach(ItemEntity::discard);
 		helper.succeed();
 	}
 }

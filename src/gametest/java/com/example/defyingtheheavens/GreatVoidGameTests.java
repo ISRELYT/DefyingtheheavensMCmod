@@ -53,6 +53,43 @@ public class GreatVoidGameTests implements FabricGameTest {
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE)
+	public void aHolyLandsGreatHallOpensBehindAndHoldsTheLecture(GameTestHelper helper) {
+		// The user, 2026-12-01: the Hall of the Great Dao stood empty, and walled at the back from the Patriarch's Palace behind it.
+		net.minecraft.server.level.ServerLevel level = helper.getLevel();
+		net.minecraft.core.BlockPos core = helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+		Sect sect = new Sect(java.util.UUID.randomUUID());
+		sect.dimension = ModDimensions.GREAT_VOID;
+		sect.core = core;
+		sect.posts(Sect.Post.MASTER_SEAT).add(core.offset(0, 6, HolyLandPlan.PALACE_V + 30));
+		int wallV = HolyLandPlan.HALL_V + 33, seatV = HolyLandPlan.HALL_V + 30;
+		if (!level.hasChunkAt(core.offset(12, 0, wallV + 8)) || !level.hasChunkAt(core.offset(-12, 0, wallV + 8))) {
+			helper.succeed(); // too far out to be loaded here: nothing to try
+			return;
+		}
+		int floor = core.getY();
+		net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(),
+				air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		// Its floor from its middle out past its back, its back wall, room to stand inside, and its seat on the axis.
+		for (int u = -12; u <= 12; u++) {
+			for (int v = HolyLandPlan.HALL_V + 10; v <= wallV + 8; v++) {
+				for (int y = floor - 4; y <= floor; y++) level.setBlock(core.offset(u, 0, v).atY(y), stone, 2); // solid under it: the floor found where laid
+				for (int y = floor + 1; y <= floor + 6; y++) level.setBlock(core.offset(u, 0, v).atY(y), v == wallV ? stone : air, 2);
+			}
+		}
+		level.setBlock(core.offset(0, 0, seatV).atY(floor + 1), ModBlocks.RED_MEDITATION_MAT.defaultBlockState(), 2);
+		DefyingTheHeavens.LOGGER.info("[DTH-HALLDOOR] the hall laid out, its doors tried");
+		HolyLandPlan.mendPalaceSteps(level, sect);
+		for (int side = -1; side <= 1; side += 2) {
+			net.minecraft.core.BlockPos door = core.offset(side * 8, 0, wallV);
+			helper.assertTrue(level.getBlockState(door.atY(floor + 1)).isAir() && level.getBlockState(door.atY(floor + 4)).isAir(), "A door through the back wall, side " + side);
+			helper.assertFalse(level.getBlockState(door.atY(floor + 5)).isAir(), "The wall over it kept");
+		}
+		helper.assertFalse(level.getBlockState(core.offset(0, 0, wallV).atY(floor + 1)).isAir(), "None behind the dais, on the axis");
+		helper.assertTrue(core.offset(0, 0, seatV).atY(floor + 1).equals(HolyLandPlan.daoHallSeat(level, sect)), "The hall's own seat found, for the lecture");
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
 	public void aGreatSectsBarrierIsCarriedByItsPeople(GameTestHelper helper) {
 		// The user, 2026-10-27: Holy Lands lagged. Their barrier (radius up to 136) asked some 232 qi a second of the plaza's eight veins' 64, ran
 		// its battery dry in seconds, fell all at once and rose again, over and over.

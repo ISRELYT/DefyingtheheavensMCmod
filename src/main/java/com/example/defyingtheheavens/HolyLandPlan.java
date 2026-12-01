@@ -124,6 +124,7 @@ final class HolyLandPlan {
 		int dx = seat.getX() - sect.core.getX(), dz = seat.getZ() - sect.core.getZ();
 		boolean alongX = Math.abs(dx) > Math.abs(dz);
 		int back = alongX ? Integer.signum(dx) : Integer.signum(dz);
+		daoHallDoors(level, sect, alongX, back); // first: the palace's ground, farther out, may not be loaded yet
 		for (int u = -5; u <= 5; u++) {
 			BlockPos[] column = new BlockPos[3];
 			for (int k = 0; k < 3; k++) {
@@ -135,6 +136,114 @@ final class HolyLandPlan {
 			if (step != Integer.MIN_VALUE) mendFlight(level, column, step, sect.core.getY() - 24);
 		}
 		mendHallSteps(level, sect, alongX, back);
+	}
+
+	/** The Hall of the Great Dao's back doors: so many either side of the axis (clear of the dais, cx ± 5), three wide, four high. */
+	private static final int DOOR_U = 8, DOOR_HIGH = 4;
+
+	/**
+	 * The Hall of the Great Dao opened at the back (the user, 2026-12-01: "it doesnt lead to the hall with the sacred vessel because it has a
+	 * wall there"): a door either side of its dais through its back wall, a flight of steps down off its terrace to the lawn behind, so the
+	 * Spirit Way runs on through it to the Patriarch's Palace. Found as it stands (its floor, then its back wall going out from it), so halls
+	 * built before have them too; done again, it finds them open.
+	 */
+	private static void daoHallDoors(net.minecraft.server.level.ServerLevel level, Sect sect, boolean alongX, int back) {
+		for (int side = -1; side <= 1; side += 2) {
+			int u = side * DOOR_U;
+			BlockPos inside = axisPos(sect, alongX, back, u, HALL_V + HALL_DEPTH / 2);
+			if (!Formations.ready(level, inside.getX(), inside.getZ())) return;
+			int floor = hallFloor(level, inside, sect.core.getY() - 24, sect.core.getY() + 24);
+			if (floor == Integer.MIN_VALUE) continue;
+			int wallV = Integer.MIN_VALUE;
+			for (int v = HALL_V + HALL_DEPTH / 2; v <= HALL_V + HALL_DEPTH + 4; v++) {
+				BlockPos at = axisPos(sect, alongX, back, u, v);
+				if (!Formations.ready(level, at.getX(), at.getZ())) return;
+				if (solid(level, at.atY(floor + 1)) && solid(level, at.atY(floor + 2)) && solid(level, at.atY(floor + DOOR_HIGH))) {
+					wallV = v;
+					break;
+				}
+			}
+			if (wallV == Integer.MIN_VALUE) continue; // open already (or not this hall)
+			// Through the wall (as thick as it is, two at most), three wide.
+			int out = wallV;
+			for (int v = wallV; v <= wallV + 1; v++) {
+				BlockPos at = axisPos(sect, alongX, back, u, v);
+				if (v > wallV && !solid(level, at.atY(floor + 1))) break;
+				for (int du = -1; du <= 1; du++) {
+					BlockPos col = axisPos(sect, alongX, back, u + du, v);
+					for (int y = floor + 1; y <= floor + DOOR_HIGH; y++) level.setBlock(col.atY(y), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+				}
+				out = v;
+			}
+			// Down off the terrace: a step in each row while the lawn lies lower, facing back up to the door.
+			Direction up = alongX ? (back > 0 ? Direction.WEST : Direction.EAST) : (back > 0 ? Direction.NORTH : Direction.SOUTH);
+			net.minecraft.world.level.block.state.BlockState stair = net.minecraft.world.level.block.Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+					.setValue(net.minecraft.world.level.block.StairBlock.FACING, up);
+			net.minecraft.world.level.block.state.BlockState footing = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+			for (int du = -1; du <= 1; du++) {
+				int high = floor + 1;
+				for (int v = out + 1; v <= out + 14; v++) {
+					BlockPos col = axisPos(sect, alongX, back, u + du, v);
+					if (!Formations.ready(level, col.getX(), col.getZ())) break;
+					if (solid(level, col.atY(high))) break; // the terrace still (or a wall): walk on
+					int ground = top(level, col, high - 1, floor - 16);
+					if (ground == Integer.MIN_VALUE || ground >= high - 1) break; // the lawn is met
+					int y = high - 1;
+					level.setBlock(col.atY(y), stair, net.minecraft.world.level.block.Block.UPDATE_ALL);
+					for (int f = y - 1; f > ground; f--) level.setBlock(col.atY(f), footing, net.minecraft.world.level.block.Block.UPDATE_ALL);
+					high = y;
+				}
+			}
+		}
+	}
+
+	/**
+	 * The Hall of the Great Dao's own seat (its dais's red mat on the axis), where a Holy Land's daily lecture is given (NpcLife#lectureLayout;
+	 * the user, 2026-12-01: the hall stood empty), or null where it can't be found (not loaded; not a Holy Land of this layout).
+	 */
+	static BlockPos daoHallSeat(net.minecraft.world.level.Level level, Sect sect) {
+		if (!sect.isHoly() || sect.race != Bloodline.HUMAN || sect.posts(Sect.Post.MASTER_SEAT).isEmpty()) return null;
+		BlockPos found = DAO_SEATS.get(sect.id);
+		if (found != null) return found;
+		found = findDaoHallSeat(level, sect);
+		if (found != null) DAO_SEATS.put(sect.id, found);
+		return found;
+	}
+
+	/** Each Holy Land's hall seat once found (it never moves). */
+	private static final Map<java.util.UUID, BlockPos> DAO_SEATS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static BlockPos findDaoHallSeat(net.minecraft.world.level.Level level, Sect sect) {
+		BlockPos seat = sect.post(Sect.Post.MASTER_SEAT, 0);
+		int dx = seat.getX() - sect.core.getX(), dz = seat.getZ() - sect.core.getZ();
+		boolean alongX = Math.abs(dx) > Math.abs(dz);
+		int back = alongX ? Integer.signum(dx) : Integer.signum(dz);
+		for (int v = HALL_V; v <= HALL_V + HALL_DEPTH; v++) {
+			BlockPos at = axisPos(sect, alongX, back, 0, v);
+			if (!Formations.ready(level, at.getX(), at.getZ())) return null;
+			for (int y = sect.core.getY() - 12; y <= sect.core.getY() + 24; y++) {
+				if (level.getBlockState(at.atY(y)).is(ModBlocks.RED_MEDITATION_MAT)) return at.atY(y);
+			}
+		}
+		return null;
+	}
+
+	/** The point {@code u} across and {@code v} behind a Holy Land's core (its axis toward the palace along x or z, {@code back} its sign). */
+	private static BlockPos axisPos(Sect sect, boolean alongX, int back, int u, int v) {
+		return new BlockPos(sect.core.getX() + (alongX ? back * v : u), 0, sect.core.getZ() + (alongX ? u : back * v));
+	}
+
+	/** A hall's floor at the column: the first block up from {@code from} with room to stand over it, or MIN_VALUE. */
+	private static int hallFloor(net.minecraft.world.level.Level level, BlockPos column, int from, int to) {
+		for (int y = from; y <= to; y++) {
+			if (solid(level, column.atY(y)) && !solid(level, column.atY(y + 1)) && !solid(level, column.atY(y + 2))) return y;
+		}
+		return Integer.MIN_VALUE;
+	}
+
+	private static boolean solid(net.minecraft.world.level.Level level, BlockPos pos) {
+		net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+		return !state.isAir() && !state.canBeReplaced();
 	}
 
 	/** The front court's meditation halls: their doors' middles down the way (before the core), and their front walls' line either side of it. */

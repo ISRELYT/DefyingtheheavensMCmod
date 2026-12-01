@@ -157,7 +157,15 @@ public final class NirvanaCamp {
 			data.setDirty();
 			return;
 		}
-		if (tickingFor < SETTLE_TICKS || now - data.lastArrival < ARRIVES_EVERY || campers(level, middle).size() >= CAMPERS) return;
+		if (tickingFor < SETTLE_TICKS || campers(level, middle).size() >= CAMPERS) return;
+		// A corpse realm's keeper that handed its Seat on, its journey over (SacredKeepers#dueAtShore, Part G's G2c): it comes first, whenever there's room.
+		RealmSeat.Departed keeper = SacredKeepers.dueAtShore(server);
+		if (keeper != null) {
+			arriveAs(level, data.y, random, keeper.keeper()); // (refused only where its body is in the world already: here, then)
+			SacredKeepers.arrivedAtShore(server, keeper);
+			return;
+		}
+		if (now - data.lastArrival < ARRIVES_EVERY) return;
 		arrive(level, data.y, random, true);
 		data.lastArrival = now;
 		data.setDirty();
@@ -193,6 +201,19 @@ public final class NirvanaCamp {
 		level.addFreshEntity(npc);
 		if (newcomer) DefyingTheHeavens.LOGGER.info("One of Entering Nirvana comes to wait on the Shore of Nirvana");
 		return npc;
+	}
+
+	/** Corpse realm keeper {@code k}, come from its realm: by its own id (so its name), at its own rank, walking in at the camp's south edge. */
+	static CultivatorNpc arriveAs(ServerLevel level, int y, RandomSource random, SacredMasters.Keeper k) {
+		CultivatorNpc npc = CultivatorNpc.createFor(level);
+		if (npc == null) return null;
+		npc.setUUID(k.id());
+		double angle = Math.PI * (0.8 + random.nextDouble() * 0.4), out = RADIUS - 2;
+		npc.moveTo(X + 0.5 + Math.sin(angle) * out, y, Z + 0.5 - Math.cos(angle) * out, random.nextFloat() * 360, 0);
+		npc.becomeRogue(k.rank(), 0, random);
+		npc.setRank(k.rank(), true);
+		npc.setSettledAt(new BlockPos(X, y, Z));
+		return level.addFreshEntity(npc) ? npc : null;
 	}
 
 	private static int findFloor(ServerLevel level) {

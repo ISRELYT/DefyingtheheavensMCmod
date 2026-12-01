@@ -226,7 +226,7 @@ public final class Rankings extends SavedData {
 		PlayerCultivation c = npc.cultivation();
 		e.progress = c == null || c.cultivationRequired() <= 0 ? 0 : Math.min(1, c.getCultivation() / c.cultivationRequired());
 		Sect sect = npc.getSectId() == null ? null : SectManager.get(level.getServer(), npc.getSectId());
-		e.sect = sect == null || sect.extinct ? "" : sect.name;
+		e.sect = sect == null || sect.extinct ? "" : PlanetLife.named(sect); // a planet's "of" its planet (Part D)
 		e.title = npc.getTitle() == null ? -1 : npc.getTitle().ordinal();
 		e.faction = npc.getFaction().ordinal();
 		e.seen = level.getGameTime();
@@ -256,7 +256,7 @@ public final class Rankings extends SavedData {
 		int title = sect == null ? -1 : SectMembership.titleOf(sect, p).ordinal();
 		double progress = c.cultivationRequired() <= 0 ? 0 : Math.min(1, c.getCultivation() / c.cultivationRequired());
 		Board board = c.netherworld().ghost() ? Board.NETHERWORLD : living;
-		String sectName = sect == null ? "" : sect.name;
+		String sectName = sect == null ? "" : PlanetLife.named(sect);
 		boolean same = e.player && e.rank == rank && e.board == board && e.living == living && e.title == title && e.sect.equals(sectName)
 				&& Math.abs(e.progress - progress) < 0.01 && e.name.equals(p.getGameProfile().getName());
 		e.player = true;
@@ -329,7 +329,7 @@ public final class Rankings extends SavedData {
 				}
 				if (e.player) continue;
 				e.rank = member.rank;
-				e.sect = sect.name;
+				e.sect = PlanetLife.named(sect);
 				e.title = member.title.ordinal();
 			}
 		}

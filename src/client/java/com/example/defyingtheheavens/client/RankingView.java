@@ -93,9 +93,12 @@ public final class RankingView {
 			Component realm = PlayerCultivation.rankName(CultivatorNpc.realmOf(row.rank()), CultivatorNpc.stageOf(row.rank()));
 			int realmWidth = font.width(realm);
 			String name = (index + 1) + ". " + row.name();
-			int room = w - realmWidth - 10;
+			boolean keeper = !row.seat().isEmpty();
+			int room = w - realmWidth - 10 - (keeper ? 9 : 0);
 			if (font.width(name) > room) name = font.plainSubstrByWidth(name, room - font.width("...")) + "...";
 			g.drawString(font, name, x + 2, ry + 2, row.player() ? 0xFFD54F : index < 10 ? 0xF0E6D0 : 0xC8C0B0, false);
+			// A keeper of a corpse realm's Seat (Part G's G2e): a small gold diamond after the name.
+			if (keeper) HallHud.diamond(g, x + 2 + font.width(name) + 3, ry + 3, 5, HallHud.GOLD);
 			g.drawString(font, realm, x + w - realmWidth - 2, ry + 2, 0x8FB8E8, false);
 		}
 		g.disableScissor();
@@ -103,6 +106,7 @@ public final class RankingView {
 		if (hovered != null) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(Component.literal(hovered.name()));
+			if (!hovered.seat().isEmpty()) lines.add(Component.translatable(ModLang.SEAT_TITLE, hovered.seat()).withStyle(s -> s.withColor(0xF2E2A0)));
 			if (!hovered.sect().isEmpty()) {
 				lines.add(hovered.title() >= 0 ? Component.translatable(ModLang.RANKING_ROW, NpcTitle.byIndex(hovered.title()).getDisplayName(), hovered.sect())
 						: Component.literal(hovered.sect()));
@@ -147,7 +151,13 @@ public final class RankingView {
 			int scoreWidth = font.width(score);
 			String name = (index + 1) + ". " + row.name();
 			int room = w - scoreWidth - 10;
-			if (font.width(name) > room) name = font.plainSubstrByWidth(name, room - font.width("...")) + "...";
+			if (font.width(name) > room) {
+				// A planet's sect "of" its planet (the Astral brief's Part D): its own name cut short, the planet kept.
+				int of = name.lastIndexOf(" of ");
+				String tail = of > 0 ? name.substring(of) : "";
+				if (!tail.isEmpty() && font.width("..." + tail) < room / 2) name = font.plainSubstrByWidth(name.substring(0, of), room - font.width("..." + tail)) + "..." + tail;
+				else name = font.plainSubstrByWidth(name, room - font.width("...")) + "...";
+			}
 			g.drawString(font, name, x + 2, ry + 2, row.own() ? 0xFFD54F : index < 3 ? 0xF0E6D0 : 0xC8C0B0, false);
 			g.drawString(font, score, x + w - scoreWidth - 2, ry + 2, 0x8FB8E8, false);
 		}

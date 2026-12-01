@@ -59,8 +59,9 @@ import java.util.UUID;
  * <ul>
  *   <li>Raising: a raised formation's shell is filled in a few thousand cells a tick (air and other replaceable blocks only;
  *   water, leaves and buildings are left alone), only in loaded chunks. After the first full pass it keeps going round
- *   slowly, putting back blocks that were broken (a core pays qi for each, see FormationCoreBlockEntity#payRepair) and filling
- *   chunks that loaded since.</li>
+ *   slowly, putting back blocks that someone broke (a core pays qi for each, see FormationCoreBlockEntity#payRepair) and closing,
+ *   for nothing, chunks that loaded since and any other gap; each time its land starts ticking again it goes round once at the
+ *   raising pace ({@link #tick}).</li>
  *   <li>Lowering (switched off, out of qi, shattered) and destroying a formation clears every barrier block of it at once in
  *   loaded chunks; unloaded chunks of the shell are remembered ({@link FormationData#pendingClear}) and swept the moment they
  *   load. As a last resort, a barrier block that a random tick finds on no raised formation's shell removes itself.</li>
@@ -333,6 +334,7 @@ public final class Formations {
 		if (!strongEnough(caster, formation)) return false;
 		batter(level, formation, caster, 2, pos);
 		if (formation.isRaised() && formation.kind == Formation.Kind.CORE && level.getBlockEntity(formation.center) instanceof FormationCoreBlockEntity core) core.onBreach();
+		if (formation.isRaised()) formation.breached.add(pos.asLong()); // a breach: mending it costs the core (#build)
 		return true;
 	}
 
@@ -467,10 +469,12 @@ public final class Formations {
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.9f * strength, pitch * 1.6f);
 	}
 
-	/** A player broke through a barrier block. */
+	/** A player broke through a barrier block: a breach, which costs its core qi to mend ({@link #build}). */
 	public static void onBroken(ServerLevel level, BlockPos pos, ServerPlayer player) {
 		Formation formation = onShell(level, pos, null);
-		if (formation != null) assailed(level, formation, player, pos, true);
+		if (formation == null) return;
+		formation.breached.add(pos.asLong());
+		assailed(level, formation, player, pos, true);
 	}
 
 	private static void assailed(ServerLevel level, Formation formation, ServerPlayer player, BlockPos pos, boolean broken) {
@@ -689,14 +693,19 @@ public final class Formations {
 			BlockState state = level.getBlockState(pos);
 			BlockState fill = fillFor(level, pos, state, formation);
 			if (fill == null) continue;
-			if (formation.complete && formation.kind == Formation.Kind.CORE) {
-				// A gap after the first raising: a breach (or newly loaded ground). Mending it costs the core qi.
+			// A breach someone made (#onBroken, #yields) costs the core qi to mend; with its battery empty it stays open for a later round.
+			// Any other gap is closed for nothing, above all land that loaded after the barrier rose. Before 2026-11-22 every gap after the
+			// first round was paid for, and a sect founded with only the land two chunks round its core loaded (SectSites, NpcLedger#wake)
+			// stood with its walls open for many minutes (the user: "why is there no physical barrier when im trying to enter this sect?").
+			long cell = pos.asLong();
+			if (formation.kind == Formation.Kind.CORE && formation.breached.contains(cell)) {
 				if (!coreLooked) {
 					core = level.getBlockEntity(c) instanceof FormationCoreBlockEntity found ? found : null;
 					coreLooked = true;
 				}
 				if (core == null || !core.payRepair()) continue;
 			}
+			formation.breached.remove(cell);
 			if (state.isAir()) {
 				// Most of the shell: open air, nothing around to tell, nor any neighbour's shape to change (looking at each one, it
 				// waited on any not yet loaded).
@@ -739,6 +748,10 @@ public final class Formations {
 				if (!formation.awake) {
 					formation.awake = true;
 					formation.heartbeat = level.getGameTime();
+					// Its land ticking again (someone come near, or woken): once round the whole shell at the raising pace, so land that
+					// loaded since its last round is closed within a couple of seconds rather than the slow round's ten (2026-11-22).
+					formation.cursor = 0;
+					formation.complete = false;
 				}
 				(formation.complete ? standing : rising).add(formation);
 				if (purging) {

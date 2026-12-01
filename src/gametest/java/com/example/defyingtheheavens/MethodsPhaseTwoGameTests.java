@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -11,17 +12,20 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -404,8 +408,69 @@ public class MethodsPhaseTwoGameTests implements FabricGameTest {
 		}
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	/**
+	 * Holds a territory's land in reach for its test (aTerritoryIsMarkedHeldAndLost), as a real holder's own presence keeps it; never saved,
+	 * so a test cut short leaves nothing held.
+	 */
+	private static final TicketType<ChunkPos> TERRITORY_LAND = TicketType.create("dth_territory_land", Comparator.comparingLong(ChunkPos::toLong));
+
+	/**
+	 * A challenger comes on its territory's own land, RADIUS - 4 off its middle in any direction: land its holder's presence keeps loaded.
+	 * This test's holder is only put there the tick the test starts, among a batch of tests whose ground was laid the tick before, and a
+	 * chunk of that ground still coming in (loaded, its entities' promotion still queued on the server thread) hides an entity put into it
+	 * from Level#getEntity: the challenger wasn't found by its id, and the test failed now and then with "A challenger comes for it" when
+	 * heavy work beside the build slowed the land coming in (2026-11-21: under load the land's west chunks were still hidden, 99 of the 360
+	 * ways a challenger could come). So the land the territory will take (about where survivor puts its holder) is held first, and the test
+	 * plays out, all in one tick as before, once all of it ticks (as MethodTiersGameTests and NetherworldSpringsGameTests wait for their
+	 * ground). The wait is long on purpose: the land took 46 ticks to come in on a build with nothing beside it (2026-11-21).
+	 */
+	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200)
 	public void aTerritoryIsMarkedHeldAndLost(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos centre = helper.absolutePos(new BlockPos(1, 2, 1));
+		List<ChunkPos> held = new ArrayList<>();
+		for (int cx = (centre.getX() - Territories.RADIUS) >> 4; cx <= (centre.getX() + Territories.RADIUS) >> 4; cx++) {
+			for (int cz = (centre.getZ() - Territories.RADIUS) >> 4; cz <= (centre.getZ() + Territories.RADIUS) >> 4; cz++) {
+				ChunkPos chunk = new ChunkPos(cx, cz);
+				level.getChunkSource().addRegionTicket(TERRITORY_LAND, chunk, 2, chunk); // ticket level 31: its entities tick
+				held.add(chunk);
+			}
+		}
+		Runnable letGo = () -> {
+			for (ChunkPos chunk : held) level.getChunkSource().removeRegionTicket(TERRITORY_LAND, chunk, 2, chunk);
+		};
+		int[] waited = {0};
+		boolean[] ran = {false};
+		String[] failure = {null};
+		helper.succeedWhen(() -> {
+			if (failure[0] != null) throw new GameTestAssertException(failure[0]);
+			if (ran[0]) return;
+			if (!inReach(level, held)) {
+				if (++waited[0] < 1100) throw new GameTestAssertException("The territory's land is still coming into reach");
+				ran[0] = true;
+				letGo.run();
+				failure[0] = "The territory's land never came into reach";
+				throw new GameTestAssertException(failure[0]);
+			}
+			ran[0] = true;
+			if (waited[0] > 0) DefyingTheHeavens.LOGGER.info("[territory test] its land came into reach after {} ticks", waited[0]);
+			try {
+				markHoldAndLose(helper);
+			} catch (GameTestAssertException e) {
+				failure[0] = e.getMessage();
+				throw e;
+			} catch (RuntimeException e) {
+				DefyingTheHeavens.LOGGER.error("[territory test] threw", e);
+				failure[0] = String.valueOf(e);
+				throw new GameTestAssertException(failure[0]);
+			} finally {
+				letGo.run();
+			}
+		});
+	}
+
+	/** aTerritoryIsMarkedHeldAndLost itself, played out in one tick once the territory's land is in reach. */
+	private static void markHoldAndLose(GameTestHelper helper) {
 		List<ServerPlayer> made = new ArrayList<>();
 		List<DemonBeast> challengers = new ArrayList<>();
 		java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> tower = new java.util.LinkedHashMap<>();
@@ -433,11 +498,15 @@ public class MethodsPhaseTwoGameTests implements FabricGameTest {
 			Territories.challenge(p);
 			// Found by its id, wherever it stands (looked for in a box round its holder, one stood on a neighbouring test's roof was missed:
 			// bug sweep 10, 2026-11-18); on ground near the territory's own height, not on whatever towers over its edge.
-			for (java.util.UUID id : Territories.challengersOf(p.getUUID())) {
+			Set<UUID> sent = Territories.challengersOf(p.getUUID());
+			for (UUID id : sent) {
 				if (helper.getLevel().getEntity(id) instanceof DemonBeast beast) challengers.add(beast);
 			}
 			ServerPlayer holder = p;
-			helper.assertTrue(!challengers.isEmpty() && challengers.stream().allMatch(b -> b.getTarget() == holder), "A challenger comes for it");
+			helper.assertTrue(!challengers.isEmpty() && challengers.stream().allMatch(b -> b.getTarget() == holder), "A challenger comes for it ("
+					+ sent.size() + " sent, " + challengers.size() + " found" + challengers.stream().map(b -> ", " + b.getType().toShortString() + " at "
+					+ b.blockPosition().toShortString() + " hunting " + (b.getTarget() == null ? "nothing" : b.getTarget().getName().getString()))
+					.collect(java.util.stream.Collectors.joining()) + ")");
 			// Where one stands: at the territory's height under a tower, not on the tower's top (the column's heightmap).
 			BlockPos column = BlockPos.containing(home.x + 3, home.y, home.z + 3);
 			for (int dy = -1; dy <= 30; dy++) tower.put(column.above(dy), helper.getLevel().getBlockState(column.above(dy)));
@@ -454,13 +523,20 @@ public class MethodsPhaseTwoGameTests implements FabricGameTest {
 			Territories.mark(p);
 			Territories.died(p);
 			helper.assertTrue(!c.demon().hasTerritory(), "Dead within it: lost");
-			helper.succeed();
 		} finally {
 			challengers.forEach(Entity::discard);
 			tower.forEach((pos, was) -> helper.getLevel().setBlockAndUpdate(pos, was));
 			if (p != null) Territories.forget(p.getUUID());
 			leave(made);
 		}
+	}
+
+	/** Whether every one of {@code chunks} ticks its entities, those kept in it loaded. */
+	private static boolean inReach(ServerLevel level, List<ChunkPos> chunks) {
+		for (ChunkPos chunk : chunks) {
+			if (!level.isPositionEntityTicking(chunk.getWorldPosition()) || !level.areEntitiesLoaded(chunk.toLong())) return false;
+		}
+		return true;
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE)

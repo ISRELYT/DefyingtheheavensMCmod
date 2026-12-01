@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.UUID;
@@ -17,7 +18,8 @@ import java.util.UUID;
  * The strong against a barrier and a way in for them (the user's asks, 2026-10-24): one strong enough to break a barrier wears its stored
  * qi down with each blow, the more the stronger; one a realm above it shatters it whole at once; the weaker do nothing to it. A spell of
  * one strong enough carves what it shelters and its cells. A guest pass of its sect, carried, lets one through while it is good; turning
- * on the sect takes it back. And Heaven-Severing's cut in the land half its blade's height.
+ * on the sect takes it back. And Heaven-Severing's cut in the land half its blade's height. And a gap in a barrier that nobody broke closes
+ * for nothing (2026-11-22: a new world's sects stood with their walls open, every block set after the first round billed as a mending).
  */
 public class BarrierPassGameTests implements FabricGameTest {
 	/** A survival player at {@code realm}'s {@code stage}, out of the player list. */
@@ -105,6 +107,45 @@ public class BarrierPassGameTests implements FabricGameTest {
 				helper.succeed();
 			} finally {
 				takeDown(helper, formation);
+			}
+		});
+	}
+
+	/**
+	 * The user, 2026-11-22: "why is there no physical barrier when im trying to enter this sect?" A sect founded before anyone came near
+	 * rose with only the land two chunks round its core loaded, and every block set after its first round was billed as a mending, so its
+	 * walls stood open. Now a gap nobody broke (here one simply cleared, as land loaded late) closes for nothing, with no core at all to
+	 * pay; a cell a player broke still waits on its core's qi (none here, so it stays open).
+	 */
+	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void aBarrierClosesAGapNobodyBrokeForNothing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Formation formation = Formations.create(level, UUID.randomUUID(), Formation.Kind.CORE, helper.absolutePos(new BlockPos(6, 2, 6)), Formations.MIN_RADIUS);
+		Formations.update(level, formation, PlayerCultivation.rank(Realm.CORE_FORMATION, Stage.EARLY), null, null);
+		Formations.raise(level, formation);
+		BlockPos[] cells = new BlockPos[2];
+		helper.runAfterDelay(20, () -> {
+			int found = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(formation.center.offset(-4, 1, -4), formation.center.offset(4, 4, 4))) {
+				if (found < 2 && level.getBlockState(pos).getBlock() instanceof SectBarrierBlock) cells[found++] = pos.immutable();
+			}
+			if (found < 2) {
+				Formations.dissolve(level, formation.id);
+				helper.fail("Its shell is built");
+			}
+			level.setBlock(cells[0], Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			Formations.onBroken(level, cells[1], at(helper, Realm.CORE_FORMATION, Stage.MID));
+			level.setBlock(cells[1], Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		});
+		helper.runAfterDelay(60, () -> {
+			try {
+				helper.assertTrue(cells[0] != null && level.getBlockState(cells[0]).getBlock() instanceof SectBarrierBlock,
+						"A gap nobody broke is closed for nothing, with no core to pay");
+				helper.assertTrue(level.getBlockState(cells[1]).isAir() && formation.breached.contains(cells[1].asLong()),
+						"A cell a player broke waits on its core's qi to be put back");
+				helper.succeed();
+			} finally {
+				Formations.dissolve(level, formation.id);
 			}
 		});
 	}

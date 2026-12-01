@@ -19,9 +19,14 @@ public final class VesselNurturing {
 	public static final double POUR = 0.5, SHARE = 0.1;
 	public static final int REST = 600, CRACK_ODDS = 20;
 
-	/** Whether {@code p} nurtures its qi in a vessel: one of the living, its heaven path practising Vessel Nurturing. */
+	/**
+	 * Whether {@code p} nurtures its qi in a vessel: one of the living, its heaven path practising Vessel Nurturing, its roots holding metal
+	 * (since 2026-11-23: CultivationMethods#barredBy; no qi poured in for nothing by one it bars).
+	 */
 	public static boolean nurtures(ServerPlayer p) {
-		return !GhostSystem.isGhost(p) && CultivationMethods.practised(CultivationManager.get(p), TwoPaths.Path.HEAVEN) == CultivationMethod.VESSEL_NURTURING;
+		PlayerCultivation c = CultivationManager.get(p);
+		return !GhostSystem.isGhost(p) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.VESSEL_NURTURING
+				&& CultivationMethods.barredBy(c, CultivationMethod.VESSEL_NURTURING) == null;
 	}
 
 	/**

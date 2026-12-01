@@ -39,6 +39,17 @@ import java.util.Random;
  * <li>{@code array_core}: the array's red heart, a rune cut dark in it.</li>
  * <li>{@code soft}: a broad, even glow with no bright middle (light cast on the ground or a cloud base).</li>
  * </ul>
+ * Step B2b's (the hero's Acts 4 to 7):
+ * <ul>
+ * <li>{@code swirl}: a vortex seen from below: three arms of cloud winding in to the middle on a spiral, soft at the rim.</li>
+ * <li>{@code runes}: runes scattered over a square that repeats both ways (flowing inside the golden soul).</li>
+ * <li>{@code eye}: the golden soul's eye, open, its own colours: pale gold at the corners, a violet iris with fine radial lines, a bright
+ * ring at its rim, a dark pupil and a glint; soft at the almond's edge.</li>
+ * <li>{@code sign_longevity}, {@code sign_fortune}, {@code sign_merit}, {@code sign_enlightenment}: the obsession's sign written into the
+ * soul (an endless loop with a stem; a gem; a balance; an eye opening in a sun), each in a double ring, drawn shapes, no writing of any
+ * people; {@code sign_seal}: a plain seal, for one who named none.</li>
+ * <li>{@code petal}: a soft almond pointed at one end (petals and leaves lifting behind the renewal's ring).</li>
+ * </ul>
  */
 public final class FxTex {
 	public static void main(String[] args) throws IOException {
@@ -60,6 +71,16 @@ public final class FxTex {
 		write(out, "array_flame", arrayFlame(1024, 7115));
 		write(out, "array_core", arrayCore(256, 7117));
 		write(out, "soft", soft(128));
+		// Step B2b (the hero's Acts 4 to 7).
+		write(out, "swirl", swirl(512, 7121));
+		write(out, "runes", runes(256, 7123));
+		write(out, "eye", eye(256, 128));
+		write(out, "sign_longevity", signLongevity(256));
+		write(out, "sign_fortune", signFortune(256));
+		write(out, "sign_merit", signMerit(256));
+		write(out, "sign_enlightenment", signEnlightenment(256));
+		write(out, "sign_seal", signSeal(256));
+		write(out, "petal", petal(64));
 	}
 
 	static void write(File dir, String name, BufferedImage img) throws IOException {
@@ -365,6 +386,221 @@ public final class FxTex {
 		return img;
 	}
 
+	// --- Step B2b: the vortex, the golden soul's runes and eye, the obsession's signs, petals ---
+
+	/** A vortex seen from below: three arms on a logarithmic spiral, broken by noise so they read as cloud, soft at the rim. A mask. */
+	static BufferedImage swirl(int size, int seed) {
+		BufferedImage img = image(size, size);
+		double c = (size - 1) / 2.0;
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				double dx = (x - c) / (size / 2.0), dy = (y - c) / (size / 2.0), r = Math.hypot(dx, dy);
+				if (r >= 1) {
+					mask(img, x, y, 0);
+					continue;
+				}
+				double a = Math.atan2(dy, dx);
+				double n = fbm(dx * 3 + 4, dy * 3 + 4, 0, 0, seed, 5);
+				double phase = a * 3 + Math.log(Math.max(r, 0.02)) * 4.2 + (n - 0.5) * 3.0;
+				double arms = Math.pow(0.5 + 0.5 * Math.cos(phase), 1.6);
+				double density = smooth(0.25, 0.75, n * 0.6 + arms * 0.7);
+				double edge = 1 - smooth(0.7, 1.0, r), centre = smooth(0.04, 0.25, r);
+				mask(img, x, y, density * edge * (0.35 + 0.65 * centre));
+			}
+		}
+		return img;
+	}
+
+	/** Runes scattered over a square that repeats both ways (each drawn again a square away where it crosses an edge), with their halo. */
+	static BufferedImage runes(int size, int seed) {
+		Canvas cv = new Canvas(size);
+		Random rnd = new Random(seed);
+		cv.width(size * 0.012);
+		int n = 7;
+		double cell = (double) size / n;
+		for (int i = 0; i < n; i++) {
+			for (int j = 0; j < n; j++) {
+				if (rnd.nextDouble() < 0.3) continue; // gaps, so it never reads as a grid
+				double x = (i + 0.2 + rnd.nextDouble() * 0.6) * cell - size / 2.0, y = (j + 0.2 + rnd.nextDouble() * 0.6) * cell - size / 2.0;
+				double s = cell * (0.45 + rnd.nextDouble() * 0.3), a = (rnd.nextDouble() - 0.5) * 0.6 - Math.PI / 2;
+				long runeSeed = rnd.nextLong();
+				for (int ox = -1; ox <= 1; ox++) for (int oy = -1; oy <= 1; oy++) cv.runeAt(x + ox * size, y + oy * size, a, s, new Random(runeSeed));
+			}
+		}
+		return cv.glowing(size / 128.0);
+	}
+
+	/**
+	 * The golden soul's eye, open, in its own colours (drawn over; its lid opens by how much of it is shown), as the reference's close-up:
+	 * a flat almond of deep plum, near black at the lids, the upper lid's shadow over its top (no white: a white almond read as a cartoon's
+	 * eye); a deep violet-blue iris as tall as the opening, its top and bottom under the lids, lighter toward the pupil and darker at its
+	 * rim, fine white streaks running out from the pupil, a soft bright ring round a black pupil, and a glint. (B2b's art review, round 2:
+	 * a pale lilac disc filling a navy lens, a bright pink ring at its rim, read as an emblem, not an eye.)
+	 */
+	static BufferedImage eye(int w, int h) {
+		BufferedImage img = image(w, h);
+		double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0;
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				double u = (x - cx) / (w / 2.0), v = (y - cy) / (h / 2.0);
+				// The almond, flatter than its card (the reference's opening is about three times as wide as it is tall): two arcs meeting
+				// at the corners.
+				double half = Math.pow(Math.max(0, 1 - u * u), 0.85) * 0.74;
+				double inside = half - Math.abs(v);
+				double alpha = smooth(-0.02, 0.05, inside) * (1 - smooth(0.93, 1.0, Math.abs(u)));
+				if (alpha <= 0) {
+					put(img, x, y, 0, 0, 0, 0);
+					continue;
+				}
+				double ix = u * ((double) w / h), iy = v - 0.06; // round in pixels, a little low: the upper lid over its top
+				double ri = Math.hypot(ix, iy) / 0.9, ang = Math.atan2(iy, ix);
+				// The almond: deep plum, near black at the lids; the upper lid's shadow over its top (the iris's too).
+				double lids = 0.35 + 0.65 * smooth(0, 0.35, inside);
+				double lidShadow = 1 - 0.6 * (1 - smooth(-0.7, -0.1, v));
+				double sr = 0.09 * lids, sg = 0.04 * lids, sb = 0.13 * lids;
+				// The iris: deep violet-blue, lighter toward the pupil, darker at its rim, fine white streaks running out from the pupil.
+				double out = smooth(0.35, 0.98, ri);
+				double ir = lerp(out, 0.42, 0.13), ig = lerp(out, 0.32, 0.08), ib = lerp(out, 0.98, 0.44);
+				double streaks = Math.pow(0.5 + 0.5 * Math.cos(ang * 58 + Math.sin(ang * 9) * 2.5 + ri * 3), 6)
+						* smooth(0.33, 0.46, ri) * (1 - smooth(0.72, 0.97, ri));
+				ir += streaks * 0.5;
+				ig += streaks * 0.5;
+				ib += streaks * 0.3;
+				double ring = Math.exp(-Math.pow((ri - 0.43) / 0.05, 2)); // a soft bright ring round the pupil
+				ir += ring * 0.3;
+				ig += ring * 0.26;
+				ib += ring * 0.2;
+				double rim = smooth(0.86, 0.98, ri); // the darker rim
+				ir *= 1 - 0.45 * rim;
+				ig *= 1 - 0.45 * rim;
+				ib *= 1 - 0.35 * rim;
+				double inIris = 1 - smooth(0.98, 1.03, ri), pupil = 1 - smooth(0.3, 0.35, ri);
+				double glint = 0.9 * Math.exp(-(Math.pow(ix + 0.3, 2) + Math.pow(iy + 0.32, 2)) / 0.004);
+				double r = lerp(inIris, sr, ir), g = lerp(inIris, sg, ig), b = lerp(inIris, sb, ib);
+				r = lerp(pupil, r, 0.02) * lidShadow + glint;
+				g = lerp(pupil, g, 0.01) * lidShadow + glint;
+				b = lerp(pupil, b, 0.04) * lidShadow + glint;
+				put(img, x, y, clamp01(r), clamp01(g), clamp01(b), alpha);
+			}
+		}
+		return img;
+	}
+
+	/** Longevity: an endless loop (a figure of eight lying down), a stem through it, a dot at each quarter. */
+	static BufferedImage signLongevity(int size) {
+		Canvas cv = sealRings(size);
+		double R = size / 2.0 * 0.62;
+		Path2D loop = new Path2D.Double();
+		for (int k = 0; k <= 96; k++) {
+			double t = k * Math.PI * 2 / 96, d = 1 + Math.sin(t) * Math.sin(t);
+			double x = R * Math.cos(t) / d, y = R * Math.sin(t) * Math.cos(t) / d;
+			if (k == 0) loop.moveTo(x, y);
+			else loop.lineTo(x, y);
+		}
+		cv.path(loop);
+		cv.line(0, -R * 0.85, 0, R * 0.85);
+		for (int k = 0; k < 4; k++) cv.dot(Math.cos(k * Math.PI / 2) * R * 1.12, Math.sin(k * Math.PI / 2) * R * 1.12, size * 0.018);
+		return cv.glowing(size / 96.0);
+	}
+
+	/** Fortune: a gem, a diamond in a diamond joined at their points, a dot at its heart. */
+	static BufferedImage signFortune(int size) {
+		Canvas cv = sealRings(size);
+		double R = size / 2.0 * 0.6;
+		cv.path(poly(4, R, Math.PI / 2));
+		cv.path(poly(4, R * 0.55, Math.PI / 2));
+		for (int k = 0; k < 4; k++) {
+			double a = Math.PI / 2 + k * Math.PI / 2;
+			cv.line(Math.cos(a) * R * 0.55, Math.sin(a) * R * 0.55, Math.cos(a) * R, Math.sin(a) * R);
+		}
+		cv.dot(0, 0, size * 0.03);
+		return cv.glowing(size / 96.0);
+	}
+
+	/** Merit: a balance, an upright on a step, its beam level, a pan hanging from each end. */
+	static BufferedImage signMerit(int size) {
+		Canvas cv = sealRings(size);
+		double R = size / 2.0 * 0.6;
+		cv.line(0, -R * 0.75, 0, R * 0.6);
+		cv.line(-R * 0.35, R * 0.6, R * 0.35, R * 0.6);
+		cv.line(-R * 0.8, -R * 0.45, R * 0.8, -R * 0.45);
+		for (int s = -1; s <= 1; s += 2) {
+			cv.line(s * R * 0.8, -R * 0.45, s * R * 0.62, R * 0.05);
+			cv.line(s * R * 0.8, -R * 0.45, s * R * 0.98, R * 0.05);
+			cv.g.draw(new Arc2D.Double(s * R * 0.8 - R * 0.2, R * 0.05 - R * 0.12, R * 0.4, R * 0.24, 180, 180, Arc2D.OPEN));
+		}
+		cv.dot(0, -R * 0.8, size * 0.022);
+		return cv.glowing(size / 96.0);
+	}
+
+	/** Enlightenment: an eye opening in a sun, eight rays round it. */
+	static BufferedImage signEnlightenment(int size) {
+		Canvas cv = sealRings(size);
+		double R = size / 2.0 * 0.6;
+		Path2D lids = new Path2D.Double();
+		lids.moveTo(-R * 0.62, 0);
+		lids.quadTo(0, -R * 0.62, R * 0.62, 0);
+		lids.quadTo(0, R * 0.62, -R * 0.62, 0);
+		cv.path(lids);
+		cv.circle(R * 0.2);
+		cv.dot(0, 0, size * 0.025);
+		for (int k = 0; k < 8; k++) {
+			double a = k * Math.PI / 4, r0 = R * (k % 2 == 0 ? 0.72 : 0.78), r1 = R * (k % 2 == 0 ? 1.0 : 0.92);
+			cv.line(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+		}
+		return cv.glowing(size / 96.0);
+	}
+
+	/** None named: a plain seal, a ring inside the rim, four ticks and a dot. */
+	static BufferedImage signSeal(int size) {
+		Canvas cv = sealRings(size);
+		double R = size / 2.0 * 0.6;
+		cv.circle(R * 0.55);
+		for (int k = 0; k < 4; k++) {
+			double a = Math.PI / 4 + k * Math.PI / 2;
+			cv.line(Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62, Math.cos(a) * R * 0.85, Math.sin(a) * R * 0.85);
+		}
+		cv.dot(0, 0, size * 0.03);
+		return cv.glowing(size / 96.0);
+	}
+
+	/** Every sign's rim: a ring and a finer one inside it; then the stroke for what is drawn inside. */
+	static Canvas sealRings(int size) {
+		Canvas cv = new Canvas(size);
+		double R = size / 2.0;
+		cv.width(size * 0.016);
+		cv.circle(R * 0.86);
+		cv.width(size * 0.008);
+		cv.circle(R * 0.78);
+		cv.width(size * 0.02);
+		return cv;
+	}
+
+	/** A regular polygon of {@code n} corners, {@code r} out, its first corner at angle {@code a}. */
+	static Path2D poly(int n, double r, double a) {
+		Path2D p = new Path2D.Double();
+		for (int k = 0; k <= n; k++) {
+			double t = a + k * Math.PI * 2 / n;
+			if (k == 0) p.moveTo(Math.cos(t) * r, Math.sin(t) * r);
+			else p.lineTo(Math.cos(t) * r, Math.sin(t) * r);
+		}
+		return p;
+	}
+
+	/** A petal or a leaf: a soft almond pointed at one end. A mask. */
+	static BufferedImage petal(int size) {
+		BufferedImage img = image(size, size);
+		double c = (size - 1) / 2.0;
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				double u = (x - c) / (size / 2.0), v = (y - c) / (size / 2.0);
+				double half = 0.42 * Math.pow(Math.max(0, 1 - u * u), 0.7) * (1 - 0.35 * u);
+				mask(img, x, y, smooth(-0.04, 0.08, half - Math.abs(v)) * (1 - smooth(0.9, 1, Math.abs(u))));
+			}
+		}
+		return img;
+	}
+
 	/** Strokes drawn smooth on a square, centred, then given a glow: their own soft halo. */
 	static final class Canvas {
 		final BufferedImage img;
@@ -399,6 +635,10 @@ public final class FxTex {
 
 		void line(double x0, double y0, double x1, double y1) {
 			g.draw(new Line2D.Double(x0, y0, x1, y1));
+		}
+
+		void dot(double x, double y, double r) {
+			g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
 		}
 
 		void path(Path2D p) {

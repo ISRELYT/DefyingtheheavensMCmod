@@ -131,6 +131,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 	private static final EntityDataAccessor<Boolean> DATA_VACANT = SynchedEntityData.defineId(CultivatorNpc.class, EntityDataSerializers.BOOLEAN);
 	/** A body cultivator ({@link #isBodyCultivator}): synced, so its realm is named as the Body Path names it. */
 	private static final EntityDataAccessor<Boolean> DATA_BODY = SynchedEntityData.defineId(CultivatorNpc.class, EntityDataSerializers.BOOLEAN);
+	/** A corpse realm's NPC keeper's look (SacredKeepers#LOOK_*: none, the Withered, the Two-Faced's gracious or dangerous face, any other keeper): synced, for the client to draw it. */
+	private static final EntityDataAccessor<Byte> DATA_KEEPER_LOOK = SynchedEntityData.defineId(CultivatorNpc.class, EntityDataSerializers.BYTE);
 
 	private static final int FLAG_MEDITATING = 1;
 	private static final int FLAG_FLYING = 2;
@@ -267,6 +269,22 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 		entityData.define(DATA_RACE, (byte) 0);
 		entityData.define(DATA_VACANT, false);
 		entityData.define(DATA_BODY, false);
+		entityData.define(DATA_KEEPER_LOOK, (byte) 0);
+	}
+
+	/** Its look as a corpse realm's keeper (SacredKeepers#LOOK_*; 0: none), set by SacredKeepers each time it looks the hall over. */
+	public int keeperLook() { return entityData.get(DATA_KEEPER_LOOK); }
+
+	/** The rank it shows (synced; its realm under any suppression, as its health bar names it): the client's Radiance goes by it. */
+	public int shownRank() { return entityData.get(DATA_SHOWN_RANK); }
+
+	public void setKeeperLook(int look) {
+		if (entityData.get(DATA_KEEPER_LOOK) != look) entityData.set(DATA_KEEPER_LOOK, (byte) look);
+	}
+
+	/** Its strength made again from its rank and where it stands (a keeper's on its own land ×4: SacredKeepers#homeMight). */
+	public void refreshStrength() {
+		refreshStats();
 	}
 
 	@Override
@@ -932,7 +950,9 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 		Realm realm = isMortal() ? Realm.QI_REFINING : realmOf(rank);
 		Stage stage = isMortal() ? Stage.EARLY : stageOf(rank);
 		// A body cultivator's body is the Body Path's: mightier than its realm's in everything (BodyPath#BODY), as a player's on it is.
-		CultivationStats.applyNpc(this, realm, stage, isMortal(), isBodyCultivator() ? BodyPath.BODY : 1, isBodyCultivator());
+		// A corpse realm's keeper on its own land: four times its might (SacredKeepers#homeMight, as a player keeper's: RealmSeat#HOME_MIGHT).
+		double might = (isBodyCultivator() ? BodyPath.BODY : 1) * SacredKeepers.homeMight(this);
+		CultivationStats.applyNpc(this, realm, stage, isMortal(), might, isBodyCultivator());
 		if (oldMax > 0 && getMaxHealth() != oldMax) setHealth(Math.min(getMaxHealth(), oldHealth * getMaxHealth() / oldMax));
 		updateShownRank();
 	}
@@ -979,7 +999,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 					IMMORTAL_MERCHANT ->
 					rank < 0 ? 0 : Math.min(4, rank / Stage.values().length - 1 + random.nextInt(2));
 			case HEAVENLY_KING, HEAVENLY_VENERABLE, DRAGON_KING -> 4;
-			case IMMORTAL_GENERAL -> 3;
+			case IMMORTAL_GENERAL, SACRED_MASTER -> 3;
+			case HALL_ATTENDANT -> 2;
 			case COURT_QUARTERMASTER -> 2;
 			case FALLEN_WAR_GOD -> 0; // a shade: no cloth (GhostCultivatorNpc#equip)
 		};
@@ -1039,9 +1060,10 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 	protected void customServerAiStep() {
 		super.customServerAiStep();
 		ServerLevel level = (ServerLevel) level();
-		// In a secret realm its world's law holds (SecretRealms#lawOf): a lower realm's holds it there as at home.
+		// In a secret realm its world's law holds (SecretRealms#lawOf): a lower realm's holds it there as at home. A planet's people are
+		// held as the lower realms' are (PlanetLife#lowerRealm; the user, 2026-11-28).
 		ResourceKey<Level> law = SecretRealms.lawOf(level, blockPosition());
-		boolean lower = ModDimensions.isLowerRealm(law);
+		boolean lower = ModDimensions.isLowerRealm(law) || PlanetLife.lowerRealm(law);
 		cultivation.setLowerRealmBound(lower);
 		cultivation.setInUpperRealm(ModDimensions.isUpperRealm(law));
 		// One come for a secret realm whose opening has passed it by (left waiting at a Seal, or in a realm since shut): gone.
@@ -1120,8 +1142,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 				}
 			}
 		}
-		// A lower-realm sect member who becomes a Heavenly Being has outgrown the sect.
-		if (lifecycle == Lifecycle.SECT && master == null && ModDimensions.isLowerRealm(level.dimension())
+		// A lower-realm sect member who becomes a Heavenly Being has outgrown the sect (a planet's sects are lower realms' too: PlanetLife#lowerRealm).
+		if (lifecycle == Lifecycle.SECT && master == null && (ModDimensions.isLowerRealm(level.dimension()) || PlanetLife.lowerRealm(level.dimension()))
 				&& getRank() >= PlayerCultivation.rank(Realm.HEAVENLY_BEING, Stage.EARLY)) {
 			beginDeparture(level);
 		}
@@ -1203,7 +1225,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 	 */
 	void advance(double amount) {
 		ResourceKey<Level> law = SecretRealms.lawOf(level(), blockPosition());
-		boolean lower = ModDimensions.isLowerRealm(law);
+		// A planet's people are held as the lower realms' are (PlanetLife#lowerRealm; the user, 2026-11-28).
+		boolean lower = ModDimensions.isLowerRealm(law) || PlanetLife.lowerRealm(law);
 		cultivation.setLowerRealmBound(lower);
 		cultivation.setInUpperRealm(ModDimensions.isUpperRealm(law));
 		advanceUnchecked(amount);
@@ -1804,6 +1827,9 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 		// one who took it on. No seclusion, no ascent.
 		// A personal disciple's course is its master's (PersonalDisciples).
 		if (lifecycle != Lifecycle.ROGUE || isMortal() || Wishes.isThreat(this) || SectMissions.isFoe(this) || master != null) return;
+		// A corpse realm's keeper and its attendants keep to their hall (SacredKeepers): no seclusion, no ascent (the G2c capture: the
+		// corpse realms count as a lower realm, so ones past Heavenly Being set off for the rift the moment they came).
+		if (SacredKeepers.ofHall(this)) return;
 		if (ModDimensions.isUpperRealm(level().dimension())) {
 			if (ascended && level() instanceof ServerLevel level) seekSectOrSeclusion(level);
 			return;
@@ -2130,6 +2156,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 			if (attacker != null && sectId != null && !isAlly(attacker)) SectManager.onMemberAttacked(server, this, attacker);
 			// One waiting on the Shore of Nirvana struck: the whole camp answers (NirvanaCamp#rally).
 			if (attacker != null && NirvanaCamp.isCamper(this)) NirvanaCamp.rally(server, this, attacker);
+			// A corpse realm's keeper (or one of its attendants) struck: its hall answers, and the striker is barred once the fight ends (SacredKeepers).
+			if (attacker instanceof ServerPlayer player && !player.isCreative()) SacredKeepers.onStruck(server, this, player);
 			if (attacker instanceof ServerPlayer player && !player.isCreative()) {
 				// Striking it costs its regard, once a fight (blows in quick succession count as one).
 				long now = server.getGameTime();
@@ -2146,6 +2174,7 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 		super.die(source);
 		if (!(level() instanceof ServerLevel server)) return;
 		if (!livesItsLife()) return; // a reflection (MirrorReflection): no life ended, no killing told of, nobody to mourn it
+		SacredKeepers.onDeath(server, this); // a corpse realm's keeper fallen: its realm unkept (RealmSeat#npcKeeperFell)
 		ServerPlayer killer = killerOf(source);
 		HighRealms.gone(server.getServer(), getUUID()); // a place among the few after Four Axis free again
 		// Off its world's list; its slayer, if one of the listed, takes its place there (Rankings#slain).
@@ -2361,7 +2390,8 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 	/** Not saved with its land once it has gone on along the road unseen ({@link #goneOnTheRoad}): its errand keeps its body. */
 	@Override
 	public boolean shouldBeSaved() {
-		return !goneOnTheRoad && super.shouldBeSaved();
+		// (Nor a keeper's body rising out of its hall, gone: its land unloading mid-rise saved it frozen over the hall. Checkpoint G's review.)
+		return !goneOnTheRoad && !getTags().contains(SacredKeepers.DEPARTING_TAG) && super.shouldBeSaved();
 	}
 
 	/**
@@ -2397,7 +2427,7 @@ public class CultivatorNpc extends PathfinderMob implements CultivatorEntity, Me
 		// The Shore's campers keep to their camp, the Relic Keepers to their altars, the Southern Heavenly Gate's guards to their posts, the
 		// Immortal Realm's merchants to their stalls, the Celestial Court's people to theirs; a legend's keepers go their own ways (Legends).
 		return lifecycle == Lifecycle.ROGUE && sectId == null && !isMortal() && !NirvanaCamp.isCamper(this) && !SacredRelics.isKeeper(this)
-				&& !ImmortalGate.isGuard(this) && !CityMarkets.isMerchant(this) && !CelestialCourt.isCourtier(this)
+				&& !ImmortalGate.isGuard(this) && !CityMarkets.isMerchant(this) && !CelestialCourt.isCourtier(this) && !SacredKeepers.ofHall(this)
 				&& !getTags().contains(Legends.HOLDER_TAG);
 	}
 

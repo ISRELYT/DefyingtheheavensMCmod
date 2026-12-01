@@ -72,7 +72,7 @@ public class MirrorReflection extends CultivatorNpc {
 		int rank = Math.max(0, TwoPaths.higherRank(c, true) - (half ? 2 : 0));
 		r.becomeRogue(rank, 0, level.getRandom());
 		r.entityData.set(OWNER, Optional.of(owner.getUUID()));
-		r.method = HeavenMethods.practised(c.heaven());
+		r.method = HeavenMethods.practised(c); // never an art the owner's roots seal (2026-11-23)
 		r.half = half;
 		r.fadesAt = fadesAt;
 		for (EquipmentSlot slot : EquipmentSlot.values()) {

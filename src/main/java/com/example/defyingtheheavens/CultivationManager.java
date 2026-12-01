@@ -63,6 +63,8 @@ public final class CultivationManager {
 	 * (TwoPaths#cultivatesGhost): the Heavenly Tribulation, or the ghost path's, the Netherworld's (the dead's only one).
 	 */
 	public static void tryBreakthrough(ServerPlayer player) {
+		// A soul summoned to a Master's Hall (SeatSummons): its body sits elsewhere; no tribulation for a soul nothing can strike (Checkpoint G).
+		if (SeatSummons.isSummoned(player)) return;
 		// A clone breaks through to nothing (Clones): its realm is its maker's, sitting in the main body.
 		if (Clones.inClone(player)) {
 			player.displayClientMessage(Component.translatable(ModLang.MSG_CLONE_CANNOT), true);
@@ -92,6 +94,7 @@ public final class CultivationManager {
 		Ability ability = Ability.byIndex(index);
 		PlayerCultivation c = get(player);
 		if (ability == null || !ability.isUnlocked(c)) return;
+		if (SeatSummons.isSummoned(player)) return; // a soul summoned to a Master's Hall: its abilities sit with its body (Checkpoint G)
 		// Soul Projection is an act: its switch sends the soul out, or calls it home (the switch shows where it is).
 		if (ability == Ability.SOUL_PROJECTION) {
 			SoulProjection.toggle(player);
@@ -138,6 +141,11 @@ public final class CultivationManager {
 		// And one's sleeve (Sleeves): a place in it offered to the one looked at, or (sneaking) everyone in it let out.
 		if (ability == Ability.SLEEVE) {
 			Sleeves.act(player);
+			return;
+		}
+		// And a corpse realm's keeper's powers at home (KeeperPowers, Part G's G2d).
+		if (KeeperPowers.isPower(ability)) {
+			KeeperPowers.act(player, ability);
 			return;
 		}
 		// And the Body Path's techniques (BodyTechniques): its acts done for vigor, Blood Frenzy switched on or off.

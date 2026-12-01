@@ -20,11 +20,14 @@ final class PlanetLooks {
 		int cloud = 0xFFFFFF, atmosphere;
 		float thickness = 0.06f, strength = 1.0f;
 		switch (planet.kind()) {
-			case OCEAN -> { cover = 0.55 + r.nextDouble() * 0.15; atmosphere = 0x6AA6FF; }
-			case JUNGLE, SWAMP -> { cover = 0.55 + r.nextDouble() * 0.15; atmosphere = 0x7AC8D8; }
+			// The wet worlds cloudier than the rest, but their land showing through (Phase 5's review: at 0.55 to 0.7 the jungle and swamp
+			// worlds were all cloud from orbit, and at 0.42 to 0.54 an ocean world's islands were half hidden); a swamp's clouds murkier.
+			case OCEAN -> { cover = 0.36 + r.nextDouble() * 0.12; atmosphere = 0x6AA6FF; }
+			case JUNGLE -> { cover = 0.36 + r.nextDouble() * 0.12; atmosphere = 0x7AC8D8; }
+			case SWAMP -> { cover = 0.36 + r.nextDouble() * 0.12; atmosphere = 0x7AC8D8; cloud = 0xD8DED2; }
 			case VERDANT, TEMPERATE, TAIGA -> { cover = 0.4 + r.nextDouble() * 0.15; atmosphere = 0x6FA8FF; }
 			case BLOSSOM -> { cover = 0.35 + r.nextDouble() * 0.15; atmosphere = 0xB8A8FF; }
-			case MUSHROOM -> { cover = 0.45 + r.nextDouble() * 0.15; atmosphere = 0xD69CE8; cloud = 0xF4E8F8; }
+			case MUSHROOM -> { cover = 0.32 + r.nextDouble() * 0.12; atmosphere = 0xD69CE8; cloud = 0xF4E8F8; }
 			case DESERT, SAVANNA -> { cover = 0.1 + r.nextDouble() * 0.12; atmosphere = 0xFFC88A; cloud = 0xFFF4E4; }
 			case MESA -> { cover = 0.08 + r.nextDouble() * 0.1; atmosphere = 0xFFA878; cloud = 0xFFEEDC; }
 			case FROZEN -> { cover = 0.3 + r.nextDouble() * 0.15; atmosphere = 0xA8E4FF; }

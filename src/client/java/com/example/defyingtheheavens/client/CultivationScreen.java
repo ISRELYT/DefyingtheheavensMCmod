@@ -4,6 +4,8 @@ import com.example.defyingtheheavens.Ability;
 import com.example.defyingtheheavens.AlchemyRecipes;
 import com.example.defyingtheheavens.Alignment;
 import com.example.defyingtheheavens.CelestialCourt;
+import com.example.defyingtheheavens.Cinematics;
+import com.example.defyingtheheavens.client.cinematic.CinematicSettings;
 import com.example.defyingtheheavens.ModItems;
 import com.example.defyingtheheavens.PillItem;
 import com.example.defyingtheheavens.CultivationBoost;
@@ -124,7 +126,9 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		METHODS(ModLang.TAB_METHODS),
 		SPELLS(ModLang.TAB_SPELLS),
 		SECT(ModLang.TAB_SECT),
-		JOURNAL(ModLang.TAB_JOURNAL);
+		JOURNAL(ModLang.TAB_JOURNAL),
+		/** The breakthrough films' settings (CinematicSettings): last, over the Codex at the column's foot (the user's pick, 2026-11-22). */
+		SETTINGS(ModLang.TAB_SETTINGS);
 
 		final String key;
 
@@ -191,6 +195,13 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 	private static int journalPage;
 	private final List<RowButton<Integer>> journalPageButtons = new ArrayList<>();
 	private final RankingView rankingView = new RankingView();
+	/** The Settings tab's choices as drawn this frame: the films' (Full, Off), the flashes' (reduced or not), Reduce motion's (on or not). */
+	private final List<RowButton<Cinematics.Pref>> filmChoices = new ArrayList<>();
+	private final List<RowButton<Boolean>> flashChoices = new ArrayList<>();
+	private final List<RowButton<Boolean>> motionChoices = new ArrayList<>();
+	/** The camera shake's slider as drawn this frame (its track: x of -1 while none is), and whether it is held. */
+	private int shakeX = -1, shakeY, shakeW;
+	private boolean shakeHeld;
 	/** Where the scrollbar was drawn this frame (null: none on this tab), and where its thumb is held (-1: not held). */
 	private ScrollBar bar;
 	private int barGrab = -1;
@@ -557,6 +568,11 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		journalPageButtons.clear();
 		statPlusButtons.clear();
 		sectButtons.clear();
+		filmChoices.clear();
+		flashChoices.clear();
+		motionChoices.clear();
+		shakeX = -1;
+		settingsTip = null;
 		bar = null;
 		switch (tab) {
 			case CULTIVATION -> renderCultivationHall(g, player, mouseX, mouseY);
@@ -584,12 +600,14 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 					renderJournal(g, mouseX, mouseY);
 				}
 			}
+			case SETTINGS -> renderSettings(g, mouseX, mouseY);
 		}
 
 		super.render(g, mouseX, mouseY, partialTick);
 		// The ability (or spell) being dragged in a wheel editor rides on the pointer, over everything.
 		if (dragged != null) AbilityWheel.drawIcon(g, dragged, mouseX - 8, mouseY - 8, 16, true);
 		if (draggedSpell != null) SpellWheelScreen.drawIcon(g, draggedSpell, mouseX - 8, mouseY - 8, 16, true);
+		if (settingsTip != null) g.renderTooltip(font, settingsTip, mouseX, mouseY);
 	}
 
 	// --- Cultivation: realm, stage, cultivation progress and what comes next (the Hall's panel: renderCultivationHall) ---
@@ -880,25 +898,28 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 	}
 
 	/**
-	 * The heaven scripture practised (its element's share of the qi here quickening Qi Circulation: HeavenMethods#methodFactor), or that
-	 * there is none (the plain pace), and what meditating on the heavens' qi adds a second: nothing without the practised method's volume
-	 * of the realm (HeavenMethods#canGain). A scripture has no layers since 2026-11-16 (the user's ask: no layers but the Laws').
+	 * The heaven path's method practised (since 2026-11-23 the user's rule: no scripture sets the pace, the roots' elements' share of the qi
+	 * here does: HeavenMethods#cultivationFactor), and what meditating on the heavens' qi adds a second: nothing without the practised method's
+	 * volume of the realm (HeavenMethods#canGain).
 	 */
 	private Detail methodFact(Player player, PlayerCultivation c, HeavenMethod method, double boost) {
 		if (TwoPaths.heavenRank(c, false) < 0) return null;
 		boolean gains = HeavenMethods.canGain(c);
 		double rate = gains ? heavenRate(player, c, method, boost) : 0;
-		Component name = method == null ? Component.translatable(ModLang.METHOD_LINE_NONE) : method.getDisplayName();
+		Component name = CultivationMethods.practised(c, TwoPaths.Path.HEAVEN).getDisplayName();
 		Component line = c.isMaxed() ? Component.translatable(ModLang.METHOD_BAR, name)
 				: !gains ? Component.translatable(ModLang.METHOD_LINE_NO_VOLUME, name)
 				: Component.translatable(ModLang.METHOD_LINE, name, one(rate));
 		return new Detail(line, boost > 1.0 && rate > 0 ? 0x7FE0A0 : 0xF0D78C);
 	}
 
-	/** What meditating on the heavens' qi adds a second here, at the pace set (0 while held down). */
+	/**
+	 * What meditating on the heavens' qi adds a second here, at the pace set (0 while held down): by the roots' elements' share of the qi here
+	 * ({@link #rootsShareHere}), whatever scripture is practised ({@code method} unused for it since 2026-11-23).
+	 */
 	private double heavenRate(Player player, PlayerCultivation c, HeavenMethod method, double boost) {
 		return c.meditationCultivationPerSecond(RingOfPowerItem.cultivationBonus(player)) * boost
-				* HeavenMethods.cultivationFactor(c, method, method == null ? 0 : shareHere(method.element()), false) * c.meditationSpeed();
+				* HeavenMethods.cultivationFactor(c, rootsShareHere(c), false) * c.meditationSpeed();
 	}
 
 	/**
@@ -1083,7 +1104,7 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		double saving = ghost ? com.example.defyingtheheavens.Lifespan.saving(boost, 1, com.example.defyingtheheavens.Lifespan.ghostPlaceSaving(ClientNetherworldData.density()), stone)
 				: demon ? com.example.defyingtheheavens.Lifespan.saving(boost, 1, com.example.defyingtheheavens.Lifespan.placeSaving(c, DemonPath.realm(rank)), stone)
 				: body ? com.example.defyingtheheavens.Lifespan.saving(boost, 1, com.example.defyingtheheavens.Lifespan.placeSaving(c, BodyPath.realm(rank)), stone)
-				: com.example.defyingtheheavens.Lifespan.saving(boost, method == null ? 1 : HeavenMethods.elementFactor(shareHere(method.element())),
+				: com.example.defyingtheheavens.Lifespan.saving(boost, HeavenMethods.elementFactor(rootsShareHere(c)),
 						com.example.defyingtheheavens.Lifespan.placeSaving(c), stone);
 		double cultivated = ghost ? c.netherworld().pathCultivation() : demon ? c.demon().cultivation() : body ? c.body().cultivation() : c.getCultivation();
 		double years = 0;
@@ -2256,6 +2277,12 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+		// The wheel over the shake's slider moves it by five.
+		if (tab == Tab.SETTINGS && overShake(mouseX, mouseY)) {
+			CinematicSettings.shake = Mth.clamp(CinematicSettings.shake + (delta > 0 ? 5 : -5), 0, 100);
+			CinematicSettings.changed();
+			return true;
+		}
 		if (tab == Tab.CULTIVATION && cultMaxScroll > 0) {
 			// Its scroll is in the artifact's pixels, three to one of the frame's.
 			cultScroll = Mth.clamp(cultScroll - (int) Math.round(delta * SCROLL_STEP * 3), 0, cultMaxScroll);
@@ -2296,9 +2323,13 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		return super.mouseScrolled(mouseX, mouseY, delta);
 	}
 
-	/** A held scrollbar thumb follows the pointer. */
+	/** A held scrollbar thumb follows the pointer, and so does a held slider. */
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+		if (button == 0 && shakeHeld) {
+			setShake(mouseX);
+			return true;
+		}
 		if (button == 0 && barGrab >= 0 && bar != null) {
 			setScroll(bar.scrollFor(mouseY - barGrab));
 			return true;
@@ -2383,6 +2414,30 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 				if (!page.contains(mouseX, mouseY)) continue;
 				statPage = page.value();
 				if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+				return true;
+			}
+			// The Settings tab: a choice taken at once, the shake's slider taken hold of (kept when let go).
+			for (RowButton<Cinematics.Pref> film : filmChoices) {
+				if (!film.contains(mouseX, mouseY)) continue;
+				CinematicSettings.cinematics = film.value();
+				settingChanged();
+				return true;
+			}
+			for (RowButton<Boolean> flashes : flashChoices) {
+				if (!flashes.contains(mouseX, mouseY)) continue;
+				CinematicSettings.reducedFlashes = flashes.value();
+				settingChanged();
+				return true;
+			}
+			for (RowButton<Boolean> motion : motionChoices) {
+				if (!motion.contains(mouseX, mouseY)) continue;
+				CinematicSettings.reduceMotion = motion.value();
+				settingChanged();
+				return true;
+			}
+			if (tab == Tab.SETTINGS && overShake(mouseX, mouseY)) {
+				shakeHeld = true;
+				setShake(mouseX);
 				return true;
 			}
 			for (RowButton<Integer> page : journalPageButtons) {
@@ -2496,6 +2551,11 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 	 */
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		if (button == 0 && shakeHeld) {
+			shakeHeld = false;
+			settingChanged();
+			return true;
+		}
 		if (button == 0 && barGrab >= 0) {
 			barGrab = -1;
 			return true;
@@ -3109,7 +3169,7 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 			addTop.accept(Component.translatable(ModLang.METHODS_HEAVEN_PASSIVE, Component.translatable(ModLang.passiveKey(element)),
 					Component.translatable(ModLang.passiveKey(element) + ".amount", passiveAmount(amount))), element.getGlowColor() | 0x404040);
 		}
-		HeavenMethod active = HeavenMethods.practised(h);
+		HeavenMethod active = HeavenMethods.practised(c); // never a sealed one (its element not the roots')
 		if (dead) {
 			addTop.accept(Component.translatable(ModLang.METHODS_HEAVEN_DEAD), 0x9E9E9E);
 		} else if (c.isMortal()) {
@@ -3122,11 +3182,14 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 						: Component.translatable(ModLang.MSG_HEAVEN_NO_VOLUME, c.getRealm().getDisplayName()), 0xFFC107);
 			}
 		}
-		if (!dead && !c.isMortal() && active != null) {
-			// The practised scripture's element: its share of the qi here, and what it makes of Qi Circulation's pace.
-			double share = shareHere(active.element());
-			addTop.accept(Component.translatable(ModLang.METHODS_HEAVEN_SHARE, active.element().getDisplayName(), Math.round(share * 100),
-					String.format(Locale.ROOT, "%.2f", HeavenMethods.elementFactor(share))), 0xB0A070);
+		if (!dead && !c.isMortal()) {
+			// The roots' elements (since 2026-11-23 the user's rule: they, not the scripture practised, set the pace): their share of the qi
+			// here all told, and what it makes of Qi Circulation's pace (by their share on average: HeavenMethods#rootsShare).
+			java.util.Set<QiElement> roots = HeavenMethods.roots(c);
+			double all = 0;
+			for (QiElement element : roots) all += shareHere(element);
+			addTop.accept(Component.translatable(ModLang.METHODS_HEAVEN_SHARE, Physiques.rootsLine(roots), Math.round(all * 100),
+					String.format(Locale.ROOT, "%.2f", HeavenMethods.elementFactor(rootsShareHere(c)))), 0xB0A070);
 		}
 		// Each element: its header, the methods of it known, then how many are not.
 		List<HeavenMethod> known = new ArrayList<>();
@@ -3190,7 +3253,7 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 				g.drawString(font, method.getDisplayName(), x + 20, y, isActive ? 0xFFD700 : 0xE0E0E0);
 				if (isActive) {
 					right(g, Component.translatable(ModLang.METHODS_ACTIVE), rightEdge, y, 0x69F0AE);
-				} else if (!dead) {
+				} else if (!dead && c.rootsAllow(element)) { // a sealed one (its element not the roots'), nothing to practise
 					int w = font.width(Component.translatable(ModLang.BTN_PRACTISE)) + 10;
 					RowButton<HeavenMethod> button = new RowButton<>(method, rightEdge - w, y - 3, w);
 					boolean visible = button.y() >= viewTop && button.y() + SWITCH_H <= viewBottom;
@@ -3241,6 +3304,14 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 	private static double meditationBoost(Player player) {
 		if (player == null) return 1.0;
 		return ClientInnerPlace.active() ? ClientInnerPlace.boost() : CultivationBoost.of(player).multiplier();
+	}
+
+	/**
+	 * What share of the qi where the player stands is of {@code c}'s roots' elements, on average (HeavenMethods#rootsShare), as the server
+	 * reckons it (in the Inner Realm, the body's).
+	 */
+	private static double rootsShareHere(PlayerCultivation c) {
+		return HeavenMethods.rootsShare(c, CultivationScreen::shareHere);
 	}
 
 	/** What share of the qi where the player stands is {@code element} (QiElement#share), as the server reckons it (in the Inner Realm, the body's). */
@@ -3301,8 +3372,14 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		return opening(taught, spell -> GhostMethods.opensAt(method, spell.layer()), Math.max(0, GhostMethods.ghostRank(c.netherworld())), c.isMortal());
 	}
 
-	/** {@link #opening} of the heaven scripture {@code method}: its element's arts of every realm it spans, by the realm (the dead's lie dormant). */
+	/**
+	 * {@link #opening} of the heaven scripture {@code method}: its element's arts of every realm it spans, by the realm (the dead's lie dormant);
+	 * one of an element the roots don't hold, sealed (the user's rule, 2026-11-23: Spell#isKnown, HeavenPassives#amount).
+	 */
 	private static Opening heavenOpening(PlayerCultivation c, HeavenMethod method) {
+		if (!c.rootsAllow(method.element())) {
+			return new Opening(Component.translatable(ModLang.METHODS_HEAVEN_SEALED_ART, method.element().getDisplayName()), 0xC07070);
+		}
 		List<Spell> taught = new ArrayList<>();
 		for (Spell spell : Spell.values()) if (spell.taughtBy(method)) taught.add(spell);
 		return opening(taught, Spell::realmNeeded, PlayerCultivation.rank(c.getRealm(), c.getStage()), c.isMortal() || c.netherworld().ghost());
@@ -3648,6 +3725,109 @@ public class CultivationScreen extends Screen implements HallFrame.Framed {
 		String[] units = {"M", "B", "T", "Q"};
 		int u = Math.min(units.length - 1, (int) (Math.log10(a) / 3) - 2);
 		return String.format(Locale.ROOT, "%.2f%s", v / Math.pow(1000, u + 2), units[u]);
+	}
+
+	// --- Settings: the player's own, for the breakthrough films (CinematicSettings) ---
+
+	/**
+	 * The films' settings (the VFX plan's settings screen, B3; the brief §6.10; its place the user's pick, 2026-11-22: "In the hall."), a
+	 * row each, its name at the left, its choices at the right and what it does under it: the films Full or Off (Short faded till the short
+	 * ones are made: Cinematics#SHORT_READY), the camera's shake on a slider from 0 to 100%, the flashes Full or Reduced, Reduce motion Off
+	 * or On. Each takes hold at once and is kept in the file named at the foot (CinematicSettings#changed).
+	 */
+	private void renderSettings(GuiGraphics g, int mouseX, int mouseY) {
+		int x = left + 14, right = left + WIDTH - 14, y = top + CONTENT_Y + 2;
+		boolean later = choices(g, filmChoices, List.of(Cinematics.Pref.values()), pref -> Component.translatable(pref == Cinematics.Pref.FULL
+						? ModLang.SETTINGS_FULL : pref == Cinematics.Pref.SHORT ? ModLang.SETTINGS_SHORT : ModLang.ABILITY_OFF),
+				CinematicSettings.cinematics, pref -> pref == Cinematics.Pref.SHORT && !Cinematics.SHORT_READY, right, y, mouseX, mouseY);
+		if (later) settingsTip = Component.translatable(ModLang.SETTINGS_SHORT_LATER);
+		y = settingText(g, ModLang.SETTINGS_FILMS, ModLang.SETTINGS_FILMS_HINT, x, right, y);
+		shakeSlider(g, right, y, mouseX, mouseY);
+		y = settingText(g, ModLang.SETTINGS_SHAKE, ModLang.SETTINGS_SHAKE_HINT, x, right, y);
+		choices(g, flashChoices, List.of(false, true), reduced -> Component.translatable(reduced ? ModLang.SETTINGS_REDUCED : ModLang.SETTINGS_FULL),
+				CinematicSettings.reducedFlashes, reduced -> false, right, y, mouseX, mouseY);
+		y = settingText(g, ModLang.SETTINGS_FLASHES, ModLang.SETTINGS_FLASHES_HINT, x, right, y);
+		choices(g, motionChoices, List.of(false, true), on -> Component.translatable(on ? ModLang.ABILITY_ON : ModLang.ABILITY_OFF),
+				CinematicSettings.reduceMotion, on -> false, right, y, mouseX, mouseY);
+		settingText(g, ModLang.SETTINGS_MOTION, ModLang.SETTINGS_MOTION_HINT, x, right, y);
+		g.drawString(font, Component.translatable(ModLang.SETTINGS_FILE), x, top + HEIGHT - 16, 0x6C6C6C, false);
+	}
+
+	/** The tooltip the Settings tab wants this frame (a faded choice pointed at), drawn over everything; null: none. */
+	private Component settingsTip;
+
+	/** A setting's name at the left of its row (its choices at the right) and, under it in grey, what it does: the next row's top. */
+	private int settingText(GuiGraphics g, String name, String hint, int x, int right, int y) {
+		g.drawString(font, Component.translatable(name), x, y + (SWITCH_H - 8) / 2, 0xE6D3A3, false);
+		int lineY = y + SWITCH_H + 3;
+		for (FormattedCharSequence line : font.split(Component.translatable(hint), right - x)) {
+			g.drawString(font, line, x, lineY, 0x9E9E9E, false);
+			lineY += 10;
+		}
+		return lineY + 9;
+	}
+
+	/**
+	 * A row of choices ending at {@code right}, as the Stats and Journal tabs' page buttons: the one chosen open in jade; one not to be had
+	 * yet faded, never pressed. Their buttons go into {@code into}. @return whether a faded one is pointed at
+	 */
+	private <T> boolean choices(GuiGraphics g, List<RowButton<T>> into, List<T> values, java.util.function.Function<T, Component> label,
+								T chosen, java.util.function.Predicate<T> faded, int right, int y, int mouseX, int mouseY) {
+		int total = -4;
+		for (T v : values) total += font.width(label.apply(v)) + 12 + 4;
+		int x = right - total;
+		boolean fadedPointedAt = false;
+		for (T v : values) {
+			Component text = label.apply(v);
+			RowButton<T> button = new RowButton<>(v, x, y, font.width(text) + 12);
+			boolean off = faded.test(v), open = v.equals(chosen), over = button.contains(mouseX, mouseY);
+			if (off) fadedPointedAt |= over;
+			else into.add(button);
+			drawRowButton(g, button, text, !off && over, off ? 0x5A5A5A : open ? 0xFFD54F : 0x9E9E9E, open);
+			x += button.w() + 4;
+		}
+		return fadedPointedAt;
+	}
+
+	/** The camera's shake on a slider, 0 to 100% in fives: a dark track, gold up to the value and a bright mark there, the value at the right. */
+	private void shakeSlider(GuiGraphics g, int right, int y, int mouseX, int mouseY) {
+		Component value = Component.translatable(ModLang.SETTINGS_PERCENT, CinematicSettings.shake);
+		shakeW = 112;
+		shakeX = right - font.width("100%") - 6 - shakeW;
+		shakeY = y;
+		boolean lit = shakeHeld || overShake(mouseX, mouseY);
+		HallHud.panel(g, shakeX, y, shakeX + shakeW, y + SWITCH_H, lit ? HallHud.FRAME_LIT : HALL_FRAME, lit ? TAB_HOVER : TAB_IDLE);
+		int fill = Math.round((shakeW - 4) * CinematicSettings.shake / 100f);
+		if (fill > 0) g.fill(shakeX + 2, y + 2, shakeX + 2 + fill, y + SWITCH_H - 2, 0xFF8C6A1E);
+		int mark = shakeX + 2 + fill;
+		g.fill(mark - 1, y + 1, mark + 1, y + SWITCH_H - 1, 0xFFFFD54F);
+		g.drawString(font, value, right - font.width(value), y + (SWITCH_H - 8) / 2, 0xFFD54F, false);
+	}
+
+	/** Whether the pointer is on the shake's slider (as drawn this frame). */
+	private boolean overShake(double mouseX, double mouseY) {
+		return shakeX >= 0 && mouseX >= shakeX && mouseX < shakeX + shakeW && mouseY >= shakeY && mouseY < shakeY + SWITCH_H;
+	}
+
+	/** The shake set from where the pointer is along its slider, in fives. */
+	private void setShake(double mouseX) {
+		CinematicSettings.shake = Mth.clamp((int) Math.round((mouseX - shakeX - 2) / (shakeW - 4) * 20) * 5, 0, 100);
+	}
+
+	/** A setting changed on the Settings tab: kept and told at once (CinematicSettings#changed), with the menu's click. */
+	private void settingChanged() {
+		CinematicSettings.changed();
+		if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+	}
+
+	/** Closed with the shake's slider still held (the release never came): what it was dragged to is kept. */
+	@Override
+	public void removed() {
+		if (shakeHeld) {
+			shakeHeld = false;
+			CinematicSettings.changed();
+		}
+		super.removed();
 	}
 
 	/** A tab in the Hall's column of tabs ({@link #navRow}). */

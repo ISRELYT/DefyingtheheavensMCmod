@@ -112,6 +112,10 @@ public final class ModPackets {
 	public static final ResourceLocation CINEMATIC_END = new ResourceLocation(DefyingTheHeavens.MOD_ID, "cinematic_end");
 	/** C2S: the player skips their own cinematic (or their client could not play it): the hold let go. */
 	public static final ResourceLocation CINEMATIC_SKIP = new ResourceLocation(DefyingTheHeavens.MOD_ID, "cinematic_skip");
+	/** C2S: the player's own cinematic has run its length on their screen and handed back: the hold may be let go (Cinematics#tick). */
+	public static final ResourceLocation CINEMATIC_DONE = new ResourceLocation(DefyingTheHeavens.MOD_ID, "cinematic_done");
+	/** S2C: a stage flourish begins for a player (a new stage within a realm with a cinematic; Cinematics#flourish): to them and those who see them. */
+	public static final ResourceLocation CINEMATIC_FLOURISH = new ResourceLocation(DefyingTheHeavens.MOD_ID, "cinematic_flourish");
 	/** C2S: the player's own setting for cinematics: full, short or off (CinematicSettings on their client). */
 	public static final ResourceLocation CINEMATIC_PREF = new ResourceLocation(DefyingTheHeavens.MOD_ID, "cinematic_pref");
 	/** S2C: the years flying through space has cost this trip, the years left, and the years flying straight home would cost (AstralRealm); or none, out of space. */
@@ -290,6 +294,8 @@ public final class ModPackets {
 	public static final ResourceLocation STORAGE_TRUST = new ResourceLocation(DefyingTheHeavens.MOD_ID, "storage_trust");
 	/** S2C: the Astral Realm's seed (AstralRealm#sendSeed), from which the client works out the stars and planets. */
 	public static final ResourceLocation ASTRAL_SEED = new ResourceLocation(DefyingTheHeavens.MOD_ID, "astral_seed");
+	/** S2C: every planet's nights slept away (PlanetSleep#send: count, then planet seed and ticks), on joining and whenever one is. */
+	public static final ResourceLocation PLANET_NIGHTS = new ResourceLocation(DefyingTheHeavens.MOD_ID, "planet_nights");
 	/** S2C: "Name Your Obsession" (Obsession), before the tribulation into Heavenly Being; C2S: the one named (and whose path's tribulation). */
 	public static final ResourceLocation OBSESSION_ASK = new ResourceLocation(DefyingTheHeavens.MOD_ID, "obsession_ask");
 	public static final ResourceLocation OBSESSION_NAME = new ResourceLocation(DefyingTheHeavens.MOD_ID, "obsession_name");
@@ -980,6 +986,9 @@ public final class ModPackets {
 				buf.writeVarInt(e.title + 1);
 				buf.writeVarInt(e.faction);
 				buf.writeBoolean(e.player);
+				// The realm whose Seat it holds, a player or an NPC keeper ("": none; Part G's G2e).
+				String seat = RealmSeat.seatRealm(player.server, e.id);
+				buf.writeUtf(seat == null ? "" : seat, 128);
 			}
 		}
 		// The Sect Lists (SectList): the player's own sect's world and place there (-1, 0: none), then each world's ten.

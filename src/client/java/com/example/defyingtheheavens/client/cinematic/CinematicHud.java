@@ -24,7 +24,10 @@ public final class CinematicHud {
 		Minecraft mc = Minecraft.getInstance();
 		Sequence seq = p.seq;
 		int w = g.guiWidth(), h = g.guiHeight();
-		float t = p.elapsed(partial);
+		float own = p.shown(partial);
+		// The overlays and the title are the story's (the short version's those of the full film's moment it shows: Playing#story); the
+		// letterbox slides in and out by the film's own clock.
+		float t = p.story(own);
 		for (Sequence.Overlay o : seq.overlays) {
 			if (t < o.from() || t >= o.to()) continue;
 			float lt = t - o.from();
@@ -60,13 +63,14 @@ public final class CinematicHud {
 		}
 		// The letterbox: 2.35:1, sliding in at the start and out at the end.
 		float full = Math.max(0, (h - w / 2.35f) / 2f);
-		float in = Ease.CUBIC_OUT.between(t, 0, seq.letterbox), out = 1 - Ease.CUBIC_IN.between(t, p.length - seq.letterbox, p.length);
+		float in = Ease.CUBIC_OUT.between(own, 0, seq.letterbox), out = 1 - Ease.CUBIC_IN.between(own, p.length - seq.letterbox, p.length);
 		int bar = Math.round(full * Math.min(in, out));
 		g.fill(0, 0, w, bar, 0xFF000000);
 		g.fill(0, h - bar, w, h, 0xFF000000);
-		// The title: the realm reached, by the path's own names, and the stage under it.
+		// The title: the realm reached, by the path's own names, and the stage under it. Gone with the letterbox at the latest (the short
+		// version ends before the full film's title fades: step B4); the full film's own fade is the earlier one, so it is as it was.
 		if (t >= seq.titleFrom && t < seq.titleTo) {
-			float a = Math.min(Ease.SMOOTH.between(t, seq.titleFrom, seq.titleFrom + 12), 1 - Ease.SMOOTH.between(t, seq.titleTo - 12, seq.titleTo));
+			float a = Math.min(Math.min(Ease.SMOOTH.between(t, seq.titleFrom, seq.titleFrom + 12), 1 - Ease.SMOOTH.between(t, seq.titleTo - 12, seq.titleTo)), out);
 			if (a > 0.02f) {
 				int rank = PlayerCultivation.rank(p.realm, p.stage);
 				Component title = switch (p.path) {

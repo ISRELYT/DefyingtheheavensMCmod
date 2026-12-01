@@ -227,12 +227,47 @@ public final class NpcLife {
 			}
 			weather(level, npcs);
 			tribulations(level, npcs, now);
+			// On a planet's land the hour is where it's asked (PlanetDay, 2026-11-28: the planets turn): a sect keeps the hour at its core
+			// (its bell, its sleep, its lectures and rites by its own sky), a rogue and a remark the hour where the cultivator stands.
+			boolean planet = ModDimensions.isPlanetSurface(level.dimension());
 			for (Map.Entry<UUID, List<CultivatorNpc>> entry : bySect.entrySet()) {
 				Sect sect = SectManager.get(server, entry.getKey());
-				if (sect != null && !sect.extinct) live(level, sect, entry.getValue(), phase, now);
+				if (sect == null || sect.extinct) continue;
+				if (!planet) {
+					live(level, sect, entry.getValue(), phase, now);
+					continue;
+				}
+				PlanetDay.enter(sect.core.getX() + 0.5, sect.core.getZ() + 0.5);
+				try {
+					live(level, sect, entry.getValue(), Phase.of(timeOfDay(level)), now);
+				} finally {
+					PlanetDay.leave();
+				}
 			}
 			rogues(level, rogues, phase, now);
-			for (CultivatorNpc npc : npcs) remark(level, npc, now);
+			for (CultivatorNpc npc : npcs) {
+				if (!planet) {
+					remark(level, npc, now);
+					continue;
+				}
+				PlanetDay.enter(npc.getX(), npc.getZ());
+				try {
+					remark(level, npc, now);
+				} finally {
+					PlanetDay.leave();
+				}
+			}
+		}
+	}
+
+	/** The phase of the day at {@code at} in {@code level}: on a planet's land by its own hour there (PlanetDay), elsewhere the level's. */
+	public static Phase phaseAt(Level level, BlockPos at) {
+		if (!ModDimensions.isPlanetSurface(level.dimension())) return Phase.of(timeOfDay(level));
+		PlanetDay.enter(at.getX() + 0.5, at.getZ() + 0.5);
+		try {
+			return Phase.of(timeOfDay(level));
+		} finally {
+			PlanetDay.leave();
 		}
 	}
 
@@ -750,8 +785,11 @@ public final class NpcLife {
 	 * the dais. Null if there is nowhere. Package-private for the game tests.
 	 */
 	static LectureLayout lectureLayout(ServerLevel level, Sect sect) {
-		if (!sect.posts(Sect.Post.MASTER_SEAT).isEmpty()) {
-			BlockPos seat = sect.post(Sect.Post.MASTER_SEAT, 0);
+		// A Holy Land's in its Hall of the Great Dao, before the hall's own seat (the user, 2026-12-01: the hall stood empty), not up in the
+		// Patriarch's Palace; elsewhere before the master's seat.
+		BlockPos daoSeat = HolyLandPlan.daoHallSeat(level, sect);
+		if (daoSeat != null || !sect.posts(Sect.Post.MASTER_SEAT).isEmpty()) {
+			BlockPos seat = daoSeat != null ? daoSeat : sect.post(Sect.Post.MASTER_SEAT, 0);
 			Direction forward = toward(seat, sect.core);
 			Direction side = forward.getClockWise();
 			BlockPos lectern = seat.relative(forward, 4).below(2);
@@ -1252,26 +1290,35 @@ public final class NpcLife {
 	// =====================================================================================================================
 
 	private static void rogues(ServerLevel level, List<CultivatorNpc> rogues, Phase phase, long now) {
-		long time = timeOfDay(level);
+		// On a planet's land each rogue keeps the hour where it stands (PlanetDay); elsewhere the level's, as ever.
+		boolean planet = ModDimensions.isPlanetSurface(level.dimension());
 		for (CultivatorNpc npc : rogues) {
-			Activity a = npc.activity();
-			// A wandering mortal lies down where it is for the night (cultivators meditate through it: WanderGoal).
-			if (npc.isMortal()) {
-				if (phase == Phase.NIGHT && a == null && free(npc) && npc.onGround() && !npc.isInWater()) {
-					begin(npc, new Activity(Kind.SLEEP, npc.blockPosition(), now + ticksUntil(time, 0) + level.random.nextInt(800)));
-				} else if (phase != Phase.NIGHT && a != null && a.kind == Kind.SLEEP) {
-					a.until = Math.min(a.until, now + level.random.nextInt(600));
+			if (planet) PlanetDay.enter(npc.getX(), npc.getZ());
+			try {
+				long time = timeOfDay(level);
+				Phase here = planet ? Phase.of(time) : phase;
+				Activity a = npc.activity();
+				// A wandering mortal lies down where it is for the night (cultivators meditate through it: WanderGoal).
+				if (npc.isMortal()) {
+					if (here == Phase.NIGHT && a == null && free(npc) && npc.onGround() && !npc.isInWater()) {
+						begin(npc, new Activity(Kind.SLEEP, npc.blockPosition(), now + ticksUntil(time, 0) + level.random.nextInt(800)));
+					} else if (here != Phase.NIGHT && a != null && a.kind == Kind.SLEEP) {
+						a.until = Math.min(a.until, now + level.random.nextInt(600));
+					}
 				}
+			} finally {
+				if (planet) PlanetDay.leave();
 			}
 		}
-		// Two rogues who meet pass a few words (by day; the Netherworld's dead in its endless night).
-		if (phase == Phase.NIGHT && !ModDimensions.isNetherworld(level.dimension()) || level.random.nextInt(15) != 0) return;
+		// Two rogues who meet pass a few words (by day, on a planet's land the day where they stand; the Netherworld's dead in its endless night).
+		if (!planet && phase == Phase.NIGHT && !ModDimensions.isNetherworld(level.dimension()) || level.random.nextInt(15) != 0) return;
 		List<CultivatorNpc> idle = new ArrayList<>();
 		for (CultivatorNpc npc : rogues) {
 			if (idle(npc) && !npc.isMeditating() && npc.onGround() && watched(level, npc.position(), WATCHED / 2)) idle.add(npc);
 		}
 		if (idle.size() < 2) return;
 		CultivatorNpc a = idle.get(level.random.nextInt(idle.size()));
+		if (planet && phaseAt(level, a.blockPosition()) == Phase.NIGHT) return;
 		CultivatorNpc b = nearest(a, idle, 16);
 		if (b != null && !a.isHostileTo(b) && !b.isHostileTo(a)) startTalk(level, null, null, a, b, false, now);
 	}

@@ -1,5 +1,7 @@
 package com.example.defyingtheheavens;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -52,6 +54,12 @@ public final class Formation {
 	boolean complete;
 	/** Runtime only: tended at the last tick (its land ticking); see Formations#tick. */
 	boolean awake;
+	/**
+	 * Runtime only: the cells of its shell someone broke (by hand: Formations#onBroken; a spell's wound: Formations#yields), as
+	 * BlockPos#asLong. Only these cost its core qi to put back (Formations#build); every other gap in the shell (land loaded after it
+	 * rose, leaves rotted away, ground dug out of it) is closed for nothing. Forgotten when it is raised, lowered or resized.
+	 */
+	final LongSet breached = new LongOpenHashSet();
 
 	public Formation(UUID id, Kind kind, BlockPos center, int radius) {
 		this.id = id;
@@ -80,12 +88,14 @@ public final class Formation {
 		this.radius = radius;
 		cursor = 0;
 		complete = false;
+		breached.clear();
 	}
 
 	void setRaised(boolean raised) {
 		this.raised = raised;
 		cursor = 0;
 		complete = false;
+		breached.clear();
 	}
 
 	void setRank(int rank) { this.rank = rank; }

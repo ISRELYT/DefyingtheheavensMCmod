@@ -40,6 +40,14 @@ public final class ClientGhosts {
 		com.example.defyingtheheavens.Lingering.clientSoul = player -> SOULS.contains(player.getId());
 		ClientTickEvents.END_CLIENT_TICK.register(ClientGhosts::tick);
 		HudRenderCallback.EVENT.register(ClientGhosts::overlay);
+		// A death that rises as one of the dead: respawned at once, the death screen closed (GhostSystem#RISE; never in hardcore).
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(GhostSystem.RISE, (client, handler, buf, sender) ->
+				client.execute(() -> {
+					if (client.player == null || client.level == null || client.level.getLevelData().isHardcore()) return;
+					if (!client.player.isDeadOrDying()) return;
+					client.player.respawn();
+					if (client.screen instanceof net.minecraft.client.gui.screens.DeathScreen) client.setScreen(null);
+				}));
 	}
 
 	/** The Ghost Kings among them (GhostSystem#isKing). */

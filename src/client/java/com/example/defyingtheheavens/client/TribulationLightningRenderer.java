@@ -18,7 +18,9 @@ import org.joml.Matrix4f;
  * draws its layered quads in (0.45, 0.45, 0.5) with additive blending; the same layers in this blue build up to a glowing blue
  * core. Drawn here rather than by vanilla's renderer so the greater tribulations' bolts can be thicker
  * (TribulationManager#boltScale) while their zig-zag stays vanilla's: scaled whole, the bigger bolts sprawled far across the
- * sky (the user's ask, 2026-10-19: "only thicker and keep the old spread").
+ * sky (the user's ask, 2026-10-19: "only thicker and keep the old spread"). Under a shader pack the bolt is drawn over the pack's
+ * finished frame instead ({@link TribulationLayer}): the pack, not knowing it for lightning, cut away the water and clouds behind it
+ * and cast its shadow on the ground.
  */
 public class TribulationLightningRenderer extends LightningBoltRenderer {
 	private static final int RED = 38;
@@ -35,6 +37,12 @@ public class TribulationLightningRenderer extends LightningBoltRenderer {
 
 	@Override
 	public void render(LightningBolt bolt, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+		if (TribulationLayer.takes(bolt, poseStack)) return; // a shader pack is on: drawn over its frame
+		draw(bolt, poseStack, buffers.getBuffer(RenderType.lightning()));
+	}
+
+	/** The bolt into {@code vertices} (lightning's): as the world is drawn, or later over a shader pack's frame (TribulationLayer). */
+	static void draw(LightningBolt bolt, PoseStack poseStack, VertexConsumer vertices) {
 		poseStack.pushPose();
 		// Use the owning storm's server-synced height, including bolts striking lower terrain (vanilla's bolt is 128 tall).
 		float height = bolt instanceof TribulationLightning stormBolt
@@ -45,7 +53,7 @@ public class TribulationLightningRenderer extends LightningBoltRenderer {
 		// A spell's bolt in its own colour (Spring Thunder's jade: TribulationLightning#tint).
 		int tint = bolt instanceof TribulationLightning stormBolt ? stormBolt.tint() : 0;
 		poseStack.scale(1.0f, height / 128.0f, 1.0f);
-		drawBolt(bolt.seed, poseStack.last().pose(), buffers.getBuffer(RenderType.lightning()), thickness,
+		drawBolt(bolt.seed, poseStack.last().pose(), vertices, thickness,
 				tint != 0 ? tint >> 16 & 255 : ghost ? GHOST_RED : RED, tint != 0 ? tint >> 8 & 255 : ghost ? GHOST_GREEN : GREEN,
 				tint != 0 ? tint & 255 : ghost ? GHOST_BLUE : BLUE);
 		poseStack.popPose();

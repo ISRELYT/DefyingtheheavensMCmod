@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * shapes the land round a structure's pieces as it is generated, knows nothing of its buildings: this hands it their boxes too, and the land
  * is drawn up under each and cut away over it as round a village's houses (the user's ask, 2026-10-25: the cities "dont need to be on
  * perfectly flat ground", as Minecraft's and Terralith's structures don't). The sects' and the cities' buildings, which vanilla does know,
- * have their land drawn up a block more, to their paving (SectBeard).
+ * have their land drawn up a block more, to their paving (SectBeard); on the new planets' land (PlanetNoise's generator, Part D) and the
+ * Overworld's (2026-11-28) banked up under them too (SectBeard#bank, SectBeard#banked).
  */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
@@ -27,7 +28,7 @@ public abstract class NoiseBasedChunkGeneratorMixin {
 			target = "Lnet/minecraft/world/level/levelgen/Beardifier;forStructuresInChunk(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/level/levelgen/Beardifier;"))
 	private Beardifier dth$capitalBeard(StructureManager structures, ChunkPos pos, Operation<Beardifier> original,
 			@Local(argsOnly = true) ChunkAccess chunk, @Local(argsOnly = true) RandomState random) {
-		Beardifier vanilla = SectBeard.raised(structures, pos, original.call(structures, pos));
+		Beardifier vanilla = SectBeard.raised(structures, pos, original.call(structures, pos), SectBeard.banked(this));
 		return ImmortalCapital.beard((NoiseBasedChunkGenerator) (Object) this, chunk, random, vanilla);
 	}
 }

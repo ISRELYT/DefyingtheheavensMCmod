@@ -89,7 +89,7 @@ public final class VfxCheck {
 			case "calibrate" -> {
 				for (String f : pos.subList(1, pos.size())) {
 					Frame m = new Frame();
-					measure(m, ImageIO.read(Path.of(f).toFile()), 1, false);
+					measure(m, ImageIO.read(Path.of(f).toFile()), 1, false, false);
 					System.out.printf(Locale.ROOT, "%s luma %.4f p98 %.4f sat %.4f hot #%06X main #%06X%n", f, m.luma, m.p98, m.sat, m.hot, m.dom);
 				}
 			}
@@ -103,8 +103,14 @@ public final class VfxCheck {
 		String file;
 		long gameTime;
 		int tick;
+		/** The clock a breakthrough film was drawn by in this frame (film ticks; the recorder's filmClock), NaN without one. */
+		double film = Double.NaN;
+		/** When its client drew it, by the client's own clock (ms from the view's start; the recorder's msSinceBegin), NaN without one. */
+		double ms = Double.NaN;
 		/** Mean luma, its 98th percentile, its spread (standard deviation: near 0 for a blank frame), mean saturation. */
 		double luma, p98, spread, sat;
+		/** Whether these were measured inside a film's letterbox bars (#letterboxed), not over the whole frame. */
+		boolean bars;
 		int hot, dom;
 		/** The brightest luma in each cell of a 128x72 grid over the frame (a thin bolt still lights its cells), for finding strikes, and
 		 *  how much bluer than red that brightest pixel is (a bolt is blue-white; grass, sky light coming back and the HUD are not). */
@@ -123,6 +129,8 @@ public final class VfxCheck {
 		long tick0, serverTick0, heardAt = Long.MIN_VALUE, plateUntil;
 		/** Where (ticks from t0) the reference's white-out is set on the curve: our own white-out's, 0 for a breakthrough without a cinematic. */
 		double refAlign;
+		/** How much slower than written its film plays (CinematicTimes.PACE, from the capture's record; 1 for the runs before it). */
+		double pace = 1;
 		/** A cinematic on this camera's own screen (its client's record): when it began (game time) and how long it ran, its letterbox with it. */
 		long cinematicStart = Long.MIN_VALUE;
 		int cinematicLength;
@@ -185,6 +193,7 @@ public final class VfxCheck {
 			if (v.perf) {
 				perf(v, rep);
 				particles(v, rep);
+				settings(v, rep);
 				continue;
 			}
 			if (v.cells) {
@@ -200,10 +209,12 @@ public final class VfxCheck {
 			sheets(v, rep);
 			beatFrames(v, rep);
 			flashes(v, rep);
+			filmClock(v, rep);
 			frameColours(v, rep);
 			palette(v, rep);
 			frameTime(v, rep, false);
 			particles(v, rep);
+			cues(v, rep);
 			if (kind.endsWith("meditation") && v.name.equals("first")) clarity(v, rep);
 			if (kind.endsWith("wall")) wall(v, rep);
 			if (first && opt.containsKey("ffmpeg")) mp4(v, rep, Path.of(opt.get("ffmpeg")));
@@ -254,6 +265,9 @@ public final class VfxCheck {
 			v.beats.add(new Beat(str(b, "name"), (int) num(b, "tick")));
 		}
 		v.refAlign = v.record.containsKey("refAlign") ? num(v.record, "refAlign") : 0;
+		// How much slower than written the film plays (CinematicTimes.PACE, the capture's record; 1 for the runs before it, 2026-11-21): its
+		// shots and placeholderFrom are film ticks, the frames the world's.
+		v.pace = v.record.containsKey("pace") ? num(v.record, "pace") : 1;
 		// A cinematic played on this camera's own screen: a beat in the middle of each of its shots, named as its client played them.
 		Map<String, Object> cinematic = v.client.containsKey("cinematic") ? obj(v.client.get("cinematic")) : null;
 		if (cinematic != null && bool(cinematic, "own")) {
@@ -262,7 +276,12 @@ public final class VfxCheck {
 			long off = v.cinematicStart - v.serverTick0;
 			for (Object o : list(cinematic.get("shots"))) {
 				Map<String, Object> s = obj(o);
-				int mid = (int) (off + ((long) num(s, "from") + (long) num(s, "to")) / 2);
+				// A cut of the full film (the short version, step B4) may keep slivers of shots at its cuts: under 8 film ticks of one is no
+				// beat. The short's one: 5 ticks of shot 16, the aftermath's first after the white-out has cleared (its 173-178, the full
+				// film's 561-566), before its cut to the soul above the body; named in the effect note's calls. (Round 1's, 5 ticks of shot 2
+				// inside the takeover's blend, is gone: the short opens on shot 3.)
+				if ((long) num(s, "to") - (long) num(s, "from") < 8) continue;
+				int mid = (int) Math.round(off + v.pace * ((long) num(s, "from") + (long) num(s, "to")) / 2.0);
 				if (v.beats.stream().noneMatch(b -> Math.abs(b.tick() - mid) <= 2)) v.beats.add(new Beat("Shot " + str(s, "name"), mid));
 			}
 			v.beats.sort(Comparator.comparingInt(Beat::tick));
@@ -277,6 +296,8 @@ public final class VfxCheck {
 				f.file = c[0];
 				f.gameTime = Long.parseLong(c[1]);
 				f.tick = (int) (f.gameTime - v.tick0);
+				if (c.length > 6 && !c[6].isBlank()) f.film = Double.parseDouble(c[6]);
+				if (c.length > 5 && !c[5].isBlank()) f.ms = Double.parseDouble(c[5]);
 				if (!c[0].startsWith("cells/")) v.frames.add(f);
 			}
 		}
@@ -301,11 +322,25 @@ public final class VfxCheck {
 		v.frames.parallelStream().forEach(f -> {
 			try {
 				BufferedImage img = ImageIO.read(v.dir.resolve(f.file).toFile());
-				if (img != null) measure(f, img, 2, letterboxed(v, f));
+				f.bars = letterboxed(v, f);
+				// A view whose own HUD shows (an observer's, a flourish's player's, any frame outside a film's bars) keeps it out of its colours.
+				if (img != null) measure(f, img, 2, f.bars, v.hud && !f.bars);
 			} catch (IOException e) {
 				f.luma = -1;
 			}
 		});
+	}
+
+	/**
+	 * Whether the frame's pixel (x, y) is on the viewer's own HUD at GUI scale {@code g}: the hotbar's band with the hearts, armour, food
+	 * and experience bar over it (182 GUI pixels wide, 50 up from the bottom), the mod's panel at the top left (name, health, qi), and the
+	 * crosshair.
+	 */
+	static boolean hud(int x, int y, int w, int h, int g) {
+		int cx = w / 2, cy = h / 2;
+		if (y >= h - 50 * g && Math.abs(x - cx) <= 92 * g) return true;
+		if (x < 118 * g && y < 36 * g) return true;
+		return Math.abs(x - cx) <= 8 * g && Math.abs(y - cy) <= 8 * g;
 	}
 
 	/**
@@ -315,51 +350,60 @@ public final class VfxCheck {
 	 */
 	static boolean letterboxed(View v, Frame f) {
 		if (v.cinematicStart == Long.MIN_VALUE) return false;
-		long t = f.gameTime - v.cinematicStart;
+		double t = (f.gameTime - v.cinematicStart) / v.pace; // film ticks, as the letterbox slides
 		return t >= 11 && t <= v.cinematicLength - 11;
 	}
 
 	/**
 	 * The frame's mean luma (Rec. 709), its 98th percentile, its mean HSV saturation, its hottest 2%'s colour and its main colour; inside a
-	 * 2.35:1 letterbox's bars when {@code letterboxed}.
+	 * 2.35:1 letterbox's bars when {@code letterboxed}. With {@code ownHud} (the view's own HUD shows), its colours (the hottest 2% and the
+	 * main colour) leave that HUD out (step L, 2026-11-23): the hotbar's band with its hearts, armour, food and experience bar, the mod's
+	 * panel at the top left (name, health, qi) and the crosshair, at the frame's own GUI scale. At night the effect from 24 blocks can be
+	 * under 2% of the frame, and the HUD's greys and blue were then the hottest 2% judged, lit or unlit alike. The HUD is the viewer's,
+	 * not the effect's light. Luma and the rest keep the whole frame.
 	 */
-	static void measure(Frame f, BufferedImage img, int stride, boolean letterboxed) {
+	static void measure(Frame f, BufferedImage img, int stride, boolean letterboxed, boolean ownHud) {
 		int w = img.getWidth(), h = img.getHeight();
 		int[] px = img.getRGB(0, 0, w, h, null, 0, w);
-		long[] count = new long[256], sr = new long[256], sg = new long[256], sb = new long[256];
+		long[] count = new long[256], hc = new long[256], sr = new long[256], sg = new long[256], sb = new long[256];
 		long[] bucket = new long[4096], br = new long[4096], bg = new long[4096], bb = new long[4096];
 		double sumL = 0, sumS = 0, sumL2 = 0;
-		long n = 0;
+		long n = 0, colours = 0;
 		int bar = letterboxed ? (int) Math.ceil(Math.max(0, (h - w / 2.35) / 2)) + 2 : 0;
+		// The GUI scale Minecraft picks itself ("auto"): the largest that leaves the screen at least 320 by 240 of its pixels.
+		int gui = Math.max(1, Math.min(w / 320, h / 240));
 		for (int y = bar; y < h - bar; y += stride) {
 			for (int x = 0; x < w; x += stride) {
 				int p = px[y * w + x], r = p >> 16 & 255, g = p >> 8 & 255, b = p & 255;
 				double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
 				int li = (int) Math.min(255, Math.round(l));
 				count[li]++;
-				sr[li] += r;
-				sg[li] += g;
-				sb[li] += b;
 				int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
 				sumL += l;
 				sumL2 += l * l;
 				sumS += mx == 0 ? 0 : (mx - mn) / (double) mx;
+				n++;
+				if (ownHud && hud(x, y, w, h, gui)) continue;
+				hc[li]++;
+				sr[li] += r;
+				sg[li] += g;
+				sb[li] += b;
 				int k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
 				bucket[k]++;
 				br[k] += r;
 				bg[k] += g;
 				bb[k] += b;
-				n++;
+				colours++;
 			}
 		}
 		f.luma = sumL / n / 255.0;
 		f.spread = Math.sqrt(Math.max(0, sumL2 / n - (sumL / n) * (sumL / n))) / 255.0;
 		f.sat = sumS / n;
 		long seen = 0, hotN = 0, hr = 0, hg = 0, hb = 0;
-		long top = Math.max(1, n / 50);
+		long top = Math.max(1, colours / 50);
 		f.p98 = 1;
 		for (int i = 255; i >= 0 && hotN < top; i--) {
-			hotN += count[i];
+			hotN += hc[i];
 			hr += sr[i];
 			hg += sg[i];
 			hb += sb[i];
@@ -371,7 +415,7 @@ public final class VfxCheck {
 				break;
 			}
 		}
-		f.hot = rgb(hr / hotN, hg / hotN, hb / hotN);
+		f.hot = hotN == 0 ? 0 : rgb(hr / hotN, hg / hotN, hb / hotN);
 		int best = 0;
 		for (int k = 1; k < 4096; k++) if (bucket[k] > bucket[best]) best = k;
 		f.dom = bucket[best] == 0 ? 0 : rgb(br[best] / bucket[best], bg[best] / bucket[best], bb[best] / bucket[best]);
@@ -479,16 +523,47 @@ public final class VfxCheck {
 		boolean written = grabs == saved && failed == 0 && dropped == 0 && !cut;
 		rep.check("Every frame written", "capture", v.name, written, saved + " of " + grabs + " written, " + failed + " failed, " + dropped + " dropped"
 				+ (cut ? ", the view was cut short" : ""));
-		int gaps = 0, missing = 0;
+		// Every tick there. Judged by the ticks alone, it failed by design in ten views of B3's round 2 (a single tick now and then, at one
+		// fixed tick of each second: the server's time packet setting the client's clock a tick ahead) and no longer told that jitter from a
+		// stall (B3's gate, round 2). So, from t0 on: no gap of more than 3 ticks (a stall is a run of them), no two saved frames more than
+		// 150 ms apart by the client's own clock (at 30 fps they are 33 or 67 ms apart), and at most 3% of the ticks missing. Before t0 the
+		// place is still being staged: told only.
+		// A tick is missing if no frame was saved for it at all: the server's time packet may set a client's clock back (it held its film
+		// still meanwhile: the film's clock never goes back) and then on, and the ticks it went over again were saved again, over the first
+		// (the recorder grabs a tick's first frame each time the tick changes; see #lastDrawings).
+		int gaps = 0, missing = 0, before = 0, longest = 0, setBacks = 0, setBackMost = 0;
+		double widest = 0;
+		java.util.TreeSet<Integer> seen = new java.util.TreeSet<>(), seenBefore = new java.util.TreeSet<>();
+		for (Frame f : v.frames) (f.tick >= 0 ? seen : seenBefore).add(f.tick);
 		for (int i = 1; i < v.frames.size(); i++) {
-			long d = v.frames.get(i).gameTime - v.frames.get(i - 1).gameTime;
-			if (d > 1) {
-				gaps++;
-				missing += (int) (d - 1);
+			Frame a = v.frames.get(i - 1), b = v.frames.get(i);
+			if (a.tick < 0 || b.tick < 0) continue;
+			if (!Double.isNaN(a.ms) && !Double.isNaN(b.ms)) widest = Math.max(widest, b.ms - a.ms);
+			if (b.gameTime < a.gameTime) {
+				setBacks++;
+				setBackMost = Math.max(setBackMost, (int) (a.gameTime - b.gameTime));
 			}
 		}
-		rep.check("Every tick there", "capture", v.name, missing <= Math.max(1, v.frames.size() / 100), v.frames.size() + " frames, "
-				+ missing + " ticks missing in " + gaps + " gaps");
+		Integer last = null;
+		for (int t : seen) {
+			if (last != null && t - last > 1) {
+				gaps++;
+				missing += t - last - 1;
+				longest = Math.max(longest, t - last - 1);
+			}
+			last = t;
+		}
+		last = null;
+		for (int t : seenBefore) {
+			if (last != null && t - last > 1) before += t - last - 1;
+			last = t;
+		}
+		// (A gap of 3: the time packet moves a client's clock on by two ticks besides the tick's own, now and then with a shader pack: B3's
+		// round 3, two views, the frames either side 67 ms apart and the film's clock stepping 1.6 film ticks. The limit was 2 then.)
+		boolean ticksOk = !seen.isEmpty() && longest <= 3 && widest < 150 && missing <= Math.max(1, (seen.size() + missing) * 3 / 100);
+		rep.check("Every tick there", "capture", v.name, ticksOk, String.format(Locale.ROOT,
+				"from t0 on: %d ticks saved, %d missing in %d gaps (the longest %d), saved frames at most %.0f ms apart; the client's clock set back by the server %d times (the most %d ticks; told only); before t0, while the place is staged: %d missing (told only)",
+				seen.size(), missing, gaps, longest, widest, setBacks, setBackMost, before));
 		// A blank frame is one of a single colour (no spread of brightness), black, white or anything: a dark night frame is no blank.
 		long blank = v.frames.stream().filter(f -> f.luma >= 0 && f.spread < 0.01).count();
 		boolean broken = v.frames.stream().anyMatch(f -> f.luma < 0);
@@ -503,6 +578,61 @@ public final class VfxCheck {
 			double want = v.name.equals("side") ? 5 : str(rep.server, "kind").endsWith("breakthrough") ? 24 : 16;
 			rep.check("Camera where the brief puts it", "capture", v.name, Math.abs(d - want) < 2.0,
 					String.format(Locale.ROOT, "%.1f blocks from the subject's chest (brief: %.0f)", d, want));
+		}
+		settings(v, rep);
+	}
+
+	/**
+	 * The films' own settings on this client as it recorded (B3's gate, round 1: a first final set ran with a harness's leftover Flashes:
+	 * Reduced, Reduce motion On and shake 40%, and nothing said so): the game's defaults, but for a run made to show Flashes: Reduced. In
+	 * the frame-time runs too (B3's gate, round 2), whose numbers are of the film as it played.
+	 */
+	static void settings(View v, Report rep) {
+		Map<String, Object> film = obj(v.client.get("filmSettings"));
+		if (!film.isEmpty()) {
+			boolean reducedRun = str(rep.server, "id").contains("flashes-reduced");
+			String flashes = str(film, "flashes"), shake = String.valueOf(film.get("shake")), cinematics = str(film, "cinematics");
+			boolean motion = bool(film, "reduceMotion");
+			boolean ok = flashes.equals(reducedRun ? "reduced" : "full") && !motion && num(film, "shake") == 100 && cinematics.equals("full");
+			rep.check("The films' settings as the run means them", "capture", v.name, ok, "flashes " + flashes + ", shake " + shake + ", reduce motion "
+					+ (motion ? "on" : "off") + ", films " + cinematics + (reducedRun ? " (a run made with Flashes: Reduced)" : " (the game's defaults: full, 100, off, full)"));
+		}
+	}
+
+	/**
+	 * A film's cues as this client began them (the recorder's "cues", from CinematicSound): in the player's own film, every cue it should
+	 * hear begun; for a watcher (the observer), every cue marked "outside" begun and reaching them (B3's gate, round 2: the pillar's hum
+	 * was placed some 130 blocks over every watcher, and nothing said so). How much of a cue reaches a watcher is by distance alone: 1
+	 * where it happens, nothing 80 blocks off, about 0.7 at the observer's 24 blocks.
+	 */
+	static void cues(View v, Report rep) {
+		Map<String, Object> film = obj(v.client.get("cinematic"));
+		if (film.isEmpty() || !v.client.containsKey("cues")) return;
+		boolean watcher = !bool(film, "own");
+		String key = watcher ? "outsideCues" : "ownCues";
+		if (!film.containsKey(key)) return;
+		int want = (int) num(film, key);
+		java.util.Set<String> begun = new java.util.LinkedHashSet<>();
+		double faintest = 1;
+		String faintestName = "";
+		for (Object o : list(v.client.get("cues"))) {
+			Map<String, Object> c = obj(o);
+			if (bool(c, "own") == watcher) continue;
+			String name = str(c, "sound") + " (cue " + (int) num(c, "cue") + ")";
+			begun.add(name);
+			double reach = num(c, "reach");
+			if (reach < faintest) {
+				faintest = reach;
+				faintestName = name;
+			}
+		}
+		if (watcher) {
+			rep.check("Every cue a watcher should hear reaches them", "effect", v.name, begun.size() >= want && faintest >= 0.5, String.format(Locale.ROOT,
+					"%d of the film's %d outside cues begun; the faintest %s, %.2f of it reaching this watcher (by distance alone: about 0.7 at 24 blocks)",
+					begun.size(), want, faintestName.isEmpty() ? "none" : faintestName, faintest));
+		} else {
+			rep.check("Every cue of the player's own film begun", "effect", v.name, begun.size() >= want,
+					begun.size() + " of the film's " + want + " cues for its own player begun");
 		}
 	}
 
@@ -523,9 +653,13 @@ public final class VfxCheck {
 	static final double REF_WHITEOUT_TICK = 2480 * 2.0 / 3.0;
 
 	static void curve(View v, Report rep, List<double[]> reference, boolean breakthrough) throws IOException {
-		StringBuilder csv = new StringBuilder("tick,gameTime,luma,luma_p98,sat,hot_hex,dom_hex\n");
+		// bars: 1 where the frame was measured inside a film's letterbox bars, 0 over the whole frame, so the step where it changes (the
+		// bars' share of the frame, at film tick 11 and 11 before the end) is told apart from the picture's own (B4's round 2: in the short,
+		// 0.536 inside the bars to 0.410 whole at t+343, the frames themselves 0.407 and 0.408 whole).
+		StringBuilder csv = new StringBuilder("tick,gameTime,luma,luma_p98,sat,hot_hex,dom_hex,bars\n");
 		for (Frame f : v.frames) {
-			csv.append(f.tick).append(',').append(f.gameTime).append(String.format(Locale.ROOT, ",%.4f,%.4f,%.4f,#%06X,#%06X%n", f.luma, f.p98, f.sat, f.hot, f.dom));
+			csv.append(f.tick).append(',').append(f.gameTime).append(String.format(Locale.ROOT, ",%.4f,%.4f,%.4f,#%06X,#%06X,%d%n", f.luma, f.p98,
+					f.sat, f.hot, f.dom, f.bars ? 1 : 0));
 		}
 		Path file = rep.out.resolve(v.name + "-curve.csv");
 		Files.writeString(file, csv, StandardCharsets.UTF_8);
@@ -541,7 +675,8 @@ public final class VfxCheck {
 		g.setFont(font(Font.PLAIN, 13));
 		g.setColor(DIM);
 		g.drawString(rep.id + (breakthrough && !reference.isEmpty() ? "  ·  reference (grey) lined up so its white-out (f2480) sits at our "
-				+ (v.refAlign == 0 ? "t0" : "own, t" + sign((int) v.refAlign)) : ""), 20, 54);
+				+ (v.refAlign == 0 ? "t0" : "own, t" + sign((int) v.refAlign))
+				+ (v.pace == 1 ? "" : String.format(Locale.ROOT, ", stretched x%.2f to the film's pace", v.pace)) : ""), 20, 54);
 		g.setColor(PANEL);
 		g.fillRect(x0, y0, x1 - x0, y1 - y0);
 		g.setColor(new Color(0x2A2E36));
@@ -558,10 +693,11 @@ public final class VfxCheck {
 			g.drawString("t" + (t >= 0 ? "+" : "") + t, x - 14, y1 + 18);
 		}
 		if (breakthrough && !reference.isEmpty()) {
+			List<double[]> ref = paced(v, reference);
 			g.setStroke(new BasicStroke(1.5f));
-			plot(g, reference, 1, from, to, x0, x1, y0, y1, new Color(0xC9CDD4), REF_WHITEOUT_TICK - v.refAlign);
+			plot(g, ref, 1, from, to, x0, x1, y0, y1, new Color(0xC9CDD4), 0);
 			g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] {5, 4}, 0));
-			plot(g, reference, 2, from, to, x0, x1, y0, y1, new Color(0x6D727C), REF_WHITEOUT_TICK - v.refAlign);
+			plot(g, ref, 2, from, to, x0, x1, y0, y1, new Color(0x6D727C), 0);
 		}
 		List<double[]> ours = new ArrayList<>();
 		for (Frame f : v.frames) ours.add(new double[] {f.tick, f.luma, f.sat});
@@ -585,6 +721,17 @@ public final class VfxCheck {
 		ImageIO.write(img, "png", png.toFile());
 		rep.file(v.name + ": the curve chart", png);
 		if (breakthrough && !reference.isEmpty()) events(v, rep, reference);
+	}
+
+	/** The reference's rows on our clock: its white-out (f2480) on ours (refAlign), its ticks stretched by the film's pace (1 before it). */
+	static List<double[]> paced(View v, List<double[]> reference) {
+		List<double[]> out = new ArrayList<>(reference.size());
+		for (double[] r : reference) {
+			double[] c = r.clone();
+			c[0] = (r[0] - REF_WHITEOUT_TICK) * v.pace + v.refAlign;
+			out.add(c);
+		}
+		return out;
 	}
 
 	static void plot(Graphics2D g, List<double[]> rows, int col, int from, int to, int x0, int x1, int y0, int y1, Color colour, double shift) {
@@ -621,23 +768,27 @@ public final class VfxCheck {
 	static void events(View v, Report rep, List<double[]> reference) {
 		double[] refT = reference.stream().mapToDouble(r -> r[0]).toArray(), refL = reference.stream().mapToDouble(r -> r[1]).toArray(),
 				refS = reference.stream().mapToDouble(r -> r[2]).toArray();
-		double[] ourT = v.frames.stream().mapToDouble(f -> f.tick).toArray(), ourL = v.frames.stream().mapToDouble(f -> f.luma).toArray(),
-				ourS = v.frames.stream().mapToDouble(f -> f.sat).toArray();
+		List<Frame> drawn = lastDrawings(v.frames);
+		double[] ourT = drawn.stream().mapToDouble(f -> f.tick).toArray(), ourL = drawn.stream().mapToDouble(f -> f.luma).toArray(),
+				ourS = drawn.stream().mapToDouble(f -> f.sat).toArray();
 		double[] refWhite = whiteOut(refT, refL), ourWhite = whiteOut(ourT, ourL);
+		// The reference's events are found on its own clock, then told on ours: its ticks times the film's pace (k), its white-out on ours.
+		double k = v.pace;
+		String paced = k == 1 ? "" : String.format(Locale.ROOT, " (its ticks x%.2f: the film's pace)", k);
 		rep.info("White-out", "effect", v.name, (ourWhite == null ? "none in ours" : String.format(Locale.ROOT, "ours: up %.1f, held %.1f, clearing %.1f ticks, at t%+.0f",
 				ourWhite[1], ourWhite[2], ourWhite[3], ourWhite[0])) + (refWhite == null ? "" : String.format(Locale.ROOT,
-				"; reference: up %.1f, held %.1f, clearing %.1f ticks", refWhite[1], refWhite[2], refWhite[3])));
+				"; reference: up %.1f, held %.1f, clearing %.1f ticks", refWhite[1] * k, refWhite[2] * k, refWhite[3] * k) + paced));
 		// The drain is looked for once the white-out has cleared (the white-out's own grey is no drain), or after the breakthrough.
 		double[] refDrain = drain(refT, refS, refWhite == null ? REF_WHITEOUT_TICK : refWhite[4]), ourDrain = drain(ourT, ourS, ourWhite == null ? v.refAlign : ourWhite[4]);
 		rep.info("Colour drain after the blast", "effect", v.name, (ourDrain == null ? "none in ours" : String.format(Locale.ROOT,
 				"ours: %.2f to %.2f over %.0f ticks from t%+.0f", ourDrain[1], ourDrain[2], ourDrain[3], ourDrain[0]))
 				+ (refDrain == null ? "" : String.format(Locale.ROOT, "; reference: %.2f to %.2f over %.0f ticks, %.0f ticks after its white-out began",
-				refDrain[1], refDrain[2], refDrain[3], refDrain[0] - REF_WHITEOUT_TICK)));
+				refDrain[1], refDrain[2], refDrain[3] * k, (refDrain[0] - REF_WHITEOUT_TICK) * k) + paced));
 		List<double[]> ourSwings = swings(ourT, ourL), refSwings = swings(refT, refL);
 		// Each of our flashes, and how many ticks it lies from the reference's nearest one, the reference lined up as on the chart (its
 		// white-out on ours: at t0, or where a cinematic's is).
 		String offsets = ourSwings.stream().limit(12).map(s -> {
-			double nearest = refSwings.stream().mapToDouble(r -> r[0] - REF_WHITEOUT_TICK + v.refAlign)
+			double nearest = refSwings.stream().mapToDouble(r -> (r[0] - REF_WHITEOUT_TICK) * k + v.refAlign)
 					.reduce(Double.NaN, (a, b) -> Double.isNaN(a) || Math.abs(b - s[0]) < Math.abs(a - s[0]) ? b : a);
 			return String.format(Locale.ROOT, "t%+.0f", s[0]) + (Double.isNaN(nearest) ? "" : String.format(Locale.ROOT, " (%+.0f from the reference's)", s[0] - nearest));
 		}).collect(Collectors.joining(", "));
@@ -666,17 +817,21 @@ public final class VfxCheck {
 		return null;
 	}
 
-	/** {start, from, to, ticks} of the steepest fall of saturation by half or more within 40 ticks, after {@code after}, or null. */
+	/**
+	 * {start, from, to, ticks} of the first fall of saturation by half or more within 40 ticks after {@code after} (from its first tick to
+	 * its lowest within those 40), or null. The first, not the steepest: at the pace the steepest within reach was a later cut (the eye's gold
+	 * close-up to the grey world), not the drain (B2b's technical review, round 1).
+	 */
 	static double[] drain(double[] t, double[] s, double after) {
-		double[] best = null;
 		for (int i = 0; i < s.length; i++) {
-			if (t[i] < after) continue;
+			if (t[i] < after || s[i] <= 0.15) continue;
+			double[] best = null;
 			for (int j = i + 1; j < s.length && t[j] - t[i] <= 40; j++) {
-				if (s[i] > 0.15 && s[j] <= s[i] * 0.5 && (best == null || s[i] - s[j] > best[1] - best[2])) best = new double[] {t[i], s[i], s[j], t[j] - t[i]};
+				if (s[j] <= s[i] * 0.5 && (best == null || s[j] < best[2])) best = new double[] {t[i], s[i], s[j], t[j] - t[i]};
 			}
-			if (best != null && t[i] > after + 120) break;
+			if (best != null) return best;
 		}
-		return best;
+		return null;
 	}
 
 	/**
@@ -685,6 +840,19 @@ public final class VfxCheck {
 	 * up, the low since a swing down. (Before round 2 of Checkpoint A's review a single running extreme, moved by any rise or fall while no
 	 * direction was set, never let a swing be counted at all.)
 	 */
+	/**
+	 * The saved pictures, one a tick in the ticks' order: each tick at its last drawing. Where the server sets a client's clock back, the
+	 * client draws the ticks it went over again, and the recorder saves each of them again, over the first (VfxRecorder#frameEnd: a tick's
+	 * first frame each time the tick changes). A tick's earlier rows then have no picture of their own. Read row by row, a set-back of one
+	 * tick across a cut read the cut's two pictures twice, bright, dark, bright, dark: two flashes the screen never showed (step L's round
+	 * 2, under the roof with the shader pack, t+80 and t+81).
+	 */
+	static List<Frame> lastDrawings(List<Frame> frames) {
+		java.util.TreeMap<Integer, Frame> byTick = new java.util.TreeMap<>();
+		for (Frame f : frames) byTick.put(f.tick, f);
+		return new ArrayList<>(byTick.values());
+	}
+
 	static List<double[]> swings(double[] t, double[] l) {
 		List<double[]> out = new ArrayList<>();
 		if (l.length == 0) return out;
@@ -737,21 +905,80 @@ public final class VfxCheck {
 		return new double[] {worst, at};
 	}
 
+	/**
+	 * The clock a breakthrough film was drawn by (the recorder's filmClock, CinematicClient.Playing#shown), from two ticks into the view on:
+	 * it must never go back (a stalled server shows as a hold, then a few quicker steps), and its largest step between two recorded frames
+	 * is told (a frame a tick: about 1/PACE film ticks a step). B2b's technical review, round 1.
+	 */
+	static void filmClock(View v, Report rep) {
+		// From the film's own first frame on, in the order drawn: the first row from t-20 whose clock is under 2 film ticks (a film begins at
+		// 0). A client running ahead of a slow server draws past t0 before the film has begun, with whatever clock was there before it, then
+		// draws those ticks again from the film's start once the server sets its clock back (step L's round 2: the Netherworld, 49 ticks
+		// ahead). Without such a row (a film already playing), from the view's start, as before.
+		int from = 0;
+		for (int i = 0; i < v.frames.size(); i++) {
+			Frame f = v.frames.get(i);
+			if (!Double.isNaN(f.film) && f.tick >= -20 && f.film < 2) {
+				from = i;
+				break;
+			}
+		}
+		List<Frame> during = new ArrayList<>();
+		for (Frame f : v.frames.subList(from, v.frames.size())) if (!Double.isNaN(f.film) && f.tick >= 2) during.add(f);
+		if (during.size() < 2) return;
+		int backs = 0, largestAt = 0;
+		double largest = 0, worstBack = 0;
+		for (int i = 1; i < during.size(); i++) {
+			double d = during.get(i).film - during.get(i - 1).film;
+			if (d < -1.0E-4) {
+				backs++;
+				worstBack = Math.min(worstBack, d);
+			}
+			if (d > largest) {
+				largest = d;
+				largestAt = during.get(i).tick;
+			}
+		}
+		double mean = (during.get(during.size() - 1).film - during.get(0).film) / (during.size() - 1);
+		rep.check("The film's clock never goes back", "effect", v.name, backs == 0, String.format(Locale.ROOT,
+				"%d frames recorded through it: %d steps back%s; its largest step on %.2f film ticks (t+%d), %.2f a frame on average",
+				during.size(), backs, backs == 0 ? "" : String.format(Locale.ROOT, " (the largest %.2f film ticks)", -worstBack), largest, largestAt, mean));
+	}
+
 	static void flashes(View v, Report rep) {
-		double[] t = v.frames.stream().mapToDouble(f -> f.tick).toArray(), l = v.frames.stream().mapToDouble(f -> f.luma).toArray();
+		List<Frame> drawn = lastDrawings(v.frames);
+		double[] t = drawn.stream().mapToDouble(f -> f.tick).toArray(), l = drawn.stream().mapToDouble(f -> f.luma).toArray();
 		List<double[]> s = swings(t, l);
 		// A cinematic's run: the film (from t0, the instant the breakthrough is won) is judged; the tribulation before it, its own lightning
-		// (not the film's, and drawn as it was before the cinematics), is told as information, as the palette does.
+		// (not the film's, and drawn as it was before the cinematics), is told as information, as the palette does. So is a stage
+		// flourish's (step B4: the flourish from t0; B4's round 3 found the tribulation's own last lightning, 4 swings in a second at t-59,
+		// counted against the flourish, while the palette already told a flourish's beats before t0).
 		Map<String, Object> film = v.client.containsKey("cinematic") ? obj(v.client.get("cinematic")) : null;
 		if (film == null && v.name.equals("observer")) film = placeholderOfRun(rep);
-		if (film != null) {
+		boolean flourish = film == null && bool(v.record, "flourish");
+		if (film != null || flourish) {
+			String what = film != null ? "the film" : "the flourish";
 			List<double[]> before = new ArrayList<>(), during = new ArrayList<>();
 			for (double[] sw : s) (sw[0] < 0 ? before : during).add(sw);
 			double[] w = worstSecond(during), wb = worstSecond(before);
-			rep.check("At most 3 flashes a second", "effect", v.name, w[0] <= 3, during.size() + " swings over 0.20 in the film; the most in one second "
+			rep.check("At most 3 flashes a second", "effect", v.name, w[0] <= 3, during.size() + " swings over 0.20 in " + what + "; the most in one second "
 					+ (int) w[0] + (w[0] > 0 ? String.format(Locale.ROOT, " (to t%+.0f)", w[1]) : ""));
-			rep.info("Flashes before the film, not judged: the tribulation's own lightning", "effect", v.name, before.size()
+			rep.info("Flashes before " + what + ", not judged: the tribulation's own lightning", "effect", v.name, before.size()
 					+ " swings over 0.20; the most in one second " + (int) wb[0] + (wb[0] > 0 ? String.format(Locale.ROOT, " (to t%+.0f)", wb[1]) : ""));
+			// A second straddling t0 (the tribulation's last lightning, then the film's first swing) is counted by neither half: the whole
+			// curve once more for the seconds ending in the film's first 20 ticks (B2a's technical review).
+			int seam = 0;
+			double seamAt = 0;
+			for (int end = 0; end < 20; end++) {
+				int n = 0;
+				for (double[] sw : s) if (sw[0] > end - 20 && sw[0] <= end) n++;
+				if (n > seam) {
+					seam = n;
+					seamAt = end;
+				}
+			}
+			rep.check("At most 3 flashes in a second across " + (film != null ? "the film's" : "the flourish's") + " start", "effect", v.name, seam <= 3, seam
+					+ " swings over 0.20 in the worst second straddling t0" + (seam > 0 ? String.format(Locale.ROOT, " (to t%+.0f)", seamAt) : ""));
 			return;
 		}
 		double[] w = worstSecond(s);
@@ -790,25 +1017,47 @@ public final class VfxCheck {
 	 * shown and judged (B2a: shot 3's middle, t62, fell in the blink; its first lit frame was still mostly black).
 	 */
 	static void litBeats(View v) {
+		// Twelve film ticks, and 5% brighter a film tick, in the world's ticks the frames are labelled by (the film's pace, 2026-11-21).
+		int reach = (int) Math.round(12 * v.pace);
+		double rising = 1 + 0.05 / v.pace;
 		for (int i = 0; i < v.beats.size(); i++) {
 			Beat b = v.beats.get(i);
 			if (!b.name().startsWith("Shot ")) continue;
 			Frame f = nearest(v, b.tick());
-			if (f == null || f.luma < 0 || f.luma >= 0.03) continue;
+			if (f == null || f.luma < 0) continue;
 			Frame at = null;
-			for (Frame g : v.frames) {
-				if (g.tick > b.tick() && g.tick <= b.tick() + 12 && g.luma >= 0.03 && (at == null || g.tick < at.tick)) at = g;
+			if (f.luma < 0.03) {
+				for (Frame g : v.frames) {
+					if (g.tick > b.tick() && g.tick <= b.tick() + reach && g.luma >= 0.03 && (at == null || g.tick < at.tick)) at = g;
+				}
+			} else {
+				// Already lit, but still in a blink's rise: a black frame just before it and the picture brightening on (at the pace the
+				// blink's rise is slower, and a shot's middle can land in it: B2a's shot 3 at the pace, 2026-11-21).
+				boolean blinkBefore = false;
+				for (Frame g : v.frames) if (g.tick < f.tick && g.tick >= f.tick - reach && g.luma >= 0 && g.luma < 0.03) blinkBefore = true;
+				Frame next = nextFrame(v, f);
+				if (blinkBefore && next != null && next.luma > f.luma * Math.pow(rising, next.tick - f.tick)) at = f;
 			}
 			if (at == null) continue;
-			// On through the blink's rise, while each tick is brighter than the last by more than 5%.
+			// On through the blink's rise, while each tick is brighter than the last by more than 5% a film tick. A frame the capture
+			// skipped (as "every tick there" allows, up to 3 ticks) is no end of the rise: the next one is weighed at its own distance
+			// (step L, 2026-11-23: a pack-on run dropped t+17 in the rise, and the beat landed at t+15, mid-blink).
 			while (true) {
-				Frame next = null;
-				for (Frame g : v.frames) if (g.tick == at.tick + 1 && g.luma >= 0) next = g;
-				if (next == null || next.tick > b.tick() + 12 || next.luma <= at.luma * 1.05) break;
+				Frame next = nextFrame(v, at);
+				if (next == null || next.tick > b.tick() + reach || next.luma <= at.luma * Math.pow(rising, next.tick - at.tick)) break;
 				at = next;
 			}
 			v.beats.set(i, new Beat(b.name() + " (after the blink)", at.tick));
 		}
+	}
+
+	/** The frame after {@code at} within the 3 ticks a capture may skip ("every tick there"), the nearest; null if none. */
+	static Frame nextFrame(View v, Frame at) {
+		Frame best = null;
+		for (Frame g : v.frames) {
+			if (g.tick > at.tick && g.tick <= at.tick + 3 && g.luma >= 0 && (best == null || g.tick < best.tick)) best = g;
+		}
+		return best;
 	}
 
 	/**
@@ -816,7 +1065,7 @@ public final class VfxCheck {
 	 * light's family for the hottest; the light's or the dark it sits in for the main). Judged on the whole frame: if the sky or the grass is
 	 * the brightest or the main thing on screen, the effect is not, and the check says so.
 	 */
-	static void frameColours(View v, Report rep) {
+	static void frameColours(View v, Report rep) throws IOException {
 		String kind = str(rep.server, "kind");
 		String family = kind.endsWith("breakthrough") ? "breakthrough" : str(rep.server, "path");
 		List<String> light = FAMILIES.getOrDefault(family, FAMILIES.get("breakthrough"));
@@ -827,18 +1076,47 @@ public final class VfxCheck {
 		// A cinematic built act by act (step B2): only its beats before the grey box's part are judged; the rest are told as information.
 		Map<String, Object> film = v.client.containsKey("cinematic") ? obj(v.client.get("cinematic")) : null;
 		if (film == null && v.name.equals("observer")) film = placeholderOfRun(rep);
-		double greyFrom = film != null && film.get("placeholderFrom") instanceof Number n ? n.doubleValue() : Double.MAX_VALUE;
-		StringBuilder grey = new StringBuilder(), outside = new StringBuilder();
+		// placeholderFrom is a film tick; the beats are the world's (the film's pace).
+		double greyFrom = film != null && film.get("placeholderFrom") instanceof Number n ? n.doubleValue() * v.pace : Double.MAX_VALUE;
+		// Its length is a film tick too: from there the view is the player's own again (handed back), none of the film's light in it.
+		double filmEnd = film != null && film.get("length") instanceof Number n ? n.doubleValue() * v.pace : Double.MAX_VALUE;
+		// An observer's view is never graded or dimmed (B1's rule): the main thing on their screen is their own world (at noon, grass and
+		// the sky the blast opens), so only the light the effect adds, the hottest 2%, is judged there; their main colour is told.
+		// So is the player's own view of a stage flourish (step B4: it takes no camera; the flourish's record says so).
+		boolean flourish = bool(v.record, "flourish");
+		boolean judgeMain = !v.name.equals("observer") && !flourish;
+		// With Flashes: Reduced (the client's own film settings) the white-out is a warm glow by design, not the film's cream: the beats
+		// inside it (its rise to the end of its clearing, film ticks in the client's record) are told, not judged.
+		boolean reduced = v.client.containsKey("filmSettings") && "reduced".equals(str(obj(v.client.get("filmSettings")), "flashes"));
+		double woFrom = film != null && film.get("whiteOutFrom") instanceof Number n ? n.doubleValue() * v.pace : Double.MAX_VALUE;
+		double woTo = film != null && film.get("whiteOutTo") instanceof Number n ? n.doubleValue() * v.pace : -1;
+		StringBuilder grey = new StringBuilder(), outside = new StringBuilder(), small = new StringBuilder();
+		// At night (step L, 2026-11-23), a view with no film camera (an observer, a flourish's player) sees the effect from where it stands,
+		// and where the effect is small the frame's own hottest 2% is the moonlit world (grass, leaves, the sky: lit and unlit runs failed
+		// alike). There each beat is judged on the effect's own light in view: the pixels it brightened, more than 30 levels over the scene
+		// before it (the clean plate, as #palette measures it), to a luma of 0.6 or more, which no block lit by the game's light reaches at
+		// night (lit grass and stone stay under 0.5), so the light it casts on the land isn't taken for its own colour. Where those pixels are
+		// under 0.1% of the frame (the effect out of view: at the blast's first tick its core is above a watcher's frame, and only its light on
+		// the grass shows) the beat is told, the shares measured and printed. (Step L's technical review, round 1: the first rule told every
+		// night beat by the clock, its "under 2%" never measured.)
+		boolean byChange = !judgeMain && night(rep);
+		int[] plateSize = new int[2];
+		double[] plate = byChange ? plate(v, plateSize) : null;
 		for (Beat b : v.beats) {
 			Frame f = nearest(v, b.tick());
 			if (f == null || f.luma < 0 || Math.abs(f.tick - b.tick()) > 3) continue;
 			// A cinematic's beats up to its first tick are the tribulation and the instant it is won (the view the film takes over from,
-			// none of its own light yet), and a black frame is a blink: no colours of the effect's to judge, told as information.
-			if (film != null && (b.tick() <= 0 || f.luma < 0.03)) {
+			// none of its own light yet), those from its end the view handed back, and a black frame is a blink: no colours of the effect's
+			// to judge, told as information. So is a reduced white-out.
+			boolean glow = reduced && b.tick() >= woFrom && b.tick() <= woTo;
+			// (A stage flourish's beats up to its first tick are the tribulation's own strikes too: told, as a film's are.)
+			if ((film != null && (b.tick() <= 0 || b.tick() >= filmEnd || f.luma < 0.03 || glow)) || (flourish && b.tick() <= 0)) {
 				Object[] hot = nearestColour(f.hot, light), dom = nearestColour(f.dom, main);
 				if (outside.length() > 0) outside.append("; ");
 				outside.append(String.format(Locale.ROOT, "%s%s: hottest 2%% #%06X (%.0f from %s), main #%06X (%.0f from %s)", b.name(),
-						b.tick() <= 0 ? " (before the film)" : " (a black frame)", f.hot, (double) hot[1], hot[0], f.dom, (double) dom[1], dom[0]));
+						b.tick() <= 0 ? " (before the film)" : b.tick() >= filmEnd ? " (handed back)"
+								: glow ? " (Flashes: Reduced: the white-out's warm glow)" : " (a black frame)", f.hot, (double) hot[1], hot[0],
+						f.dom, (double) dom[1], dom[0]));
 				continue;
 			}
 			if (b.tick() >= greyFrom) {
@@ -848,29 +1126,91 @@ public final class VfxCheck {
 						f.dom, (double) dom[1], dom[0]));
 				continue;
 			}
-			Object[] hot = nearestColour(f.hot, light), dom = nearestColour(f.dom, main);
-			boolean ok = (double) hot[1] <= 25 && (double) dom[1] <= 25;
+			int hotRgb = f.hot;
+			String share = "";
+			if (byChange) {
+				double[] own = plate == null ? null : ownLight(v, f, plate, plateSize);
+				if (own == null || own[1] < 0.001) {
+					if (small.length() > 0) small.append("; ");
+					small.append(b.name()).append(": ").append(own == null ? "no clean plate to measure it against"
+							: String.format(Locale.ROOT, "the effect brightened %.2f%% of the frame, its own light %.3f%%", 100 * own[0], 100 * own[1]));
+					continue;
+				}
+				hotRgb = (int) own[2];
+				share = String.format(Locale.ROOT, " of its own light in view (%.2f%% of the frame)", 100 * own[1]);
+			}
+			Object[] hot = nearestColour(hotRgb, light), dom = nearestColour(f.dom, main);
+			boolean ok = (double) hot[1] <= 25 && (!judgeMain || (double) dom[1] <= 25);
 			if (!ok) off++;
 			seen++;
 			if (sb.length() > 0) sb.append("; ");
-			sb.append(String.format(Locale.ROOT, "%s: hottest 2%% #%06X (%.0f from %s), main #%06X (%.0f from %s)", b.name(), f.hot, (double) hot[1], hot[0], f.dom,
-					(double) dom[1], dom[0]));
+			sb.append(String.format(Locale.ROOT, "%s: hottest 2%%%s #%06X (%.0f from %s), main #%06X (%.0f from %s%s)", b.name(), share, hotRgb, (double) hot[1],
+					hot[0], f.dom, (double) dom[1], dom[0], judgeMain ? "" : ", told only"));
+		}
+		if (small.length() > 0) {
+			rep.info("Palette at night, not judged where the effect's own light is under 0.1% of the frame (measured against the scene before it)",
+					"effect", v.name, small.toString());
 		}
 		if (grey.length() > 0) {
 			rep.info("Palette from tick " + (long) greyFrom + ", not judged: still the grey box's placeholder shapes", "effect", v.name, grey.toString());
 		}
 		if (outside.length() > 0) {
-			rep.info("Palette before the film and in black frames, not judged: the tribulation's own colours, the view taken over, a blink",
-					"effect", v.name, outside.toString());
+			rep.info("Palette before the film, after it, in black frames and in a reduced white-out, not judged: the tribulation's own colours, "
+					+ "the view taken over, the view handed back, a blink, Flashes: Reduced's warm glow", "effect", v.name, outside.toString());
 		}
 		if (seen == 0) return;
-		String name = "Palette: the frame's hottest 2% and main colour are the briefs' (" + family + ")", numbers = off + " of " + seen + " beats more than 25 (Lab distance) off: " + sb;
+		String name = judgeMain ? "Palette: the frame's hottest 2% and main colour are the briefs' (" + family + ")"
+				: (byChange ? "Palette at night: the hottest 2% of the effect's own light in view is the briefs' (" : "Palette: the frame's hottest 2% is the briefs' (")
+						+ family + "; " + (v.name.equals("observer") ? "an observer's" : "a stage flourish takes no camera: the player's")
+						+ " main colour is their own world's, told only" + (v.hud ? "; their own HUD left out" : "") + ")";
+		String numbers = off + " of " + seen + " beats more than 25 (Lab distance) off: " + sb;
 		// A cinematic whose shapes are still the grey box's stand-ins (its client's record: "placeholder") has no colours of its own to judge
 		// yet: the numbers are kept, as information, until the art is in (step B2).
 		Map<String, Object> cinematic = v.client.containsKey("cinematic") ? obj(v.client.get("cinematic")) : null;
 		if (cinematic == null && v.name.equals("observer")) cinematic = placeholderOfRun(rep);
 		if (cinematic != null && bool(cinematic, "placeholder")) rep.info(name + ", not judged: placeholder shapes", "effect", v.name, numbers);
 		else rep.check(name, "effect", v.name, off == 0, numbers);
+	}
+
+	/**
+	 * The effect's own light in frame {@code f} (step L), against the clean plate (every other pixel, as #palette counts them): {the share
+	 * of the frame it brightened by more than 30 levels, the share it brightened to a luma of 0.6 or more (its own light), the mean colour
+	 * of the hottest 2% of that own light}; null when the frame can't be read or isn't the plate's size.
+	 */
+	static double[] ownLight(View v, Frame f, double[] plate, int[] size) throws IOException {
+		BufferedImage img = ImageIO.read(v.dir.resolve(f.file).toFile());
+		if (img == null || img.getWidth() != size[0] || img.getHeight() != size[1]) return null;
+		int[] px = img.getRGB(0, 0, size[0], size[1], null, 0, size[0]);
+		List<int[]> own = new ArrayList<>();
+		int brightened = 0;
+		for (int i = 0; i < px.length; i += 2) {
+			int r = px[i] >> 16 & 255, g = px[i] >> 8 & 255, bl = px[i] & 255;
+			double up = Math.max(r - plate[i * 3], Math.max(g - plate[i * 3 + 1], bl - plate[i * 3 + 2]));
+			if (up <= 30) continue;
+			brightened++;
+			if (0.2126 * r + 0.7152 * g + 0.0722 * bl >= 0.6 * 255) own.add(new int[] {r, g, bl});
+		}
+		double total = px.length / 2.0;
+		if (own.isEmpty()) return new double[] {brightened / total, 0, 0};
+		own.sort(Comparator.comparingDouble(c -> -(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])));
+		int top = Math.max(1, own.size() / 50);
+		long hr = 0, hg = 0, hb = 0;
+		for (int i = 0; i < top; i++) {
+			hr += own.get(i)[0];
+			hg += own.get(i)[1];
+			hb += own.get(i)[2];
+		}
+		return new double[] {brightened / total, own.size() / total, rgb(hr / top, hg / top, hb / top)};
+	}
+
+	/** Whether the run's scene was set at night (its day time from dusk to dawn, 13000 to 23000). */
+	static boolean night(Report rep) {
+		Object s = rep.server.get("scene");
+		if (!(s instanceof Map<?, ?>)) return false;
+		Map<String, Object> scene = obj(s);
+		if (!(scene.get("dayTime") instanceof Number d)) return false;
+		long day = Math.floorMod(d.longValue(), 24000L);
+		return day >= 13000 && day <= 23000;
 	}
 
 	/** The run's cinematic as its player view's client recorded it (an observer's client records the cinematic it watched the same way). */
@@ -1278,6 +1618,15 @@ public final class VfxCheck {
 				Map<String, Object> m = obj(c);
 				return list(m.get("at")) + " " + str(m, "was") + " -> " + str(m, "now");
 			}).collect(Collectors.joining("; "));
+			// Under the tool's own roof (roof), the pillar's shaft carves it by design (the user's change, B3): there the world is untouched
+			// when every block that changed is that roof's, turned to air (the capture tool counts the rest: changedButTheShaft).
+			if (h.containsKey("changedButTheShaft")) {
+				long other = (long) num(h, "changedButTheShaft");
+				rep.check("World untouched (but the shaft through the test's roof)", "effect", "pass " + (++i), other == 0, String.format(Locale.ROOT,
+						"%,d block states within %d blocks hashed before and after: %d changed, %s %s", (long) num(h, "blocks"), (long) num(h, "radius"), changed,
+						other == 0 ? "every one the test roof's own, turned to air: the shaft (the user's change)" : other + " of them not the shaft:", other == 0 ? "" : first));
+				continue;
+			}
 			rep.check("World untouched", "effect", "pass " + (++i), changed == 0, String.format(Locale.ROOT, "%,d block states within %d blocks hashed before and after: %s %s",
 					(long) num(h, "blocks"), (long) num(h, "radius"), changed == 0 ? "the same (" + str(h, "after") + ")" : changed + " changed", first));
 		}

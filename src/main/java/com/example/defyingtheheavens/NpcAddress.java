@@ -12,7 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
  * more, Ancestor (Lord Immortal to one who is a True Immortal or past it). Never a rank one doesn't hold (no Venerable, no Patriarch).
  * Above it, the player is a junior to it, in its path's voice: a young friend, a brat, an ant. A mortal calls any cultivator Immortal.
  * From Void Shattering on, one who has taken a title (PlayerTitles) is called by it in place of all of those; else its own sect's
- * Elder, Grand Elder or Sect Master over it is called by that title, one they truly hold.
+ * Elder, Grand Elder or Sect Master over it is called by that title, one they truly hold. Over all of those, a corpse realm's keeper at
+ * home is Sacred Master to its own people (RealmSeat).
  */
 public final class NpcAddress {
 	/** From this many realms above it, a cultivator kneels before one (TalkSystem#kneelsTo: the user's pick, 2026-10-27). */
@@ -95,6 +96,10 @@ public final class NpcAddress {
 		String title = PlayerTitles.shown(player);
 		boolean immortal = TwoPaths.wieldedRealm(CultivationManager.get(player)).ordinal() >= Realm.TRUE_IMMORTAL.ordinal()
 				&& !CultivationManager.get(player).isMortal();
+		// A corpse realm's own people, mortal or cultivator, call its keeper Sacred Master (RealmSeat, the Astral brief's Part G).
+		if (ModDimensions.isCorpseRealm(npc.level().dimension()) && RealmSeat.atHome(player) && RealmSeat.landOf(player) == CorpseLand.at(npc.getX(), npc.getZ())) {
+			return Component.translatable(ModLang.address("sacred_master"));
+		}
 		// A mortal calls any cultivator Immortal (by their title, or their name), and Lord Immortal one who truly is; another mortal, friend.
 		if (npc.isMortal()) {
 			if (rung == Rung.PEER) return Component.translatable(ModLang.address("friend"));

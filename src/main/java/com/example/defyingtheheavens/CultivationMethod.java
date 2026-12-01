@@ -42,8 +42,8 @@ import net.minecraft.network.chat.Component;
 public enum CultivationMethod {
 	/**
 	 * The heaven path's orthodox way: the heavens' qi drawn in by meditation, its volumes in its own Method Manual (2026-11-16; the heaven
-	 * scriptures carried them before), plain: no arts in it. It runs by the element of the art it follows (HeavenMethods#cultivationFactor),
-	 * at the plain pace with none.
+	 * scriptures carried them before), plain: no arts in it. It sustains all five elements, running by the land's qi of those one's roots hold
+	 * (HeavenMethods#cultivationFactor; the user's rule, 2026-11-23: the art one follows no longer counts).
 	 */
 	QI_CIRCULATION("qi_circulation", TwoPaths.Path.HEAVEN, Realm.QI_REFINING, Realm.TRUE_IMMORTAL, Weight.FULL, 1.0, true),
 	/** At a Heaven Altar, at the right hour, a quarter of the stage a rite (HeavenRites). Every path's leave is the first volume. */
@@ -184,6 +184,26 @@ public enum CultivationMethod {
 
 	/** Whether meditation is what it gathers by; if not, meditation gathers nothing on its path while it is practised. */
 	public boolean meditates() { return meditates; }
+
+	/**
+	 * The one element whose root it wants (the user's rule and pick of 2026-11-23: "different methods cannot be accessed if one doesn't have the
+	 * correct element in their root"): the herbs' wood, the tortoise's water, the phoenix's fire, a Sacred Vessel's metal; null for any other
+	 * (no earth way yet; every path but the heaven path's stays root-free). See {@link #wantsAllFive} for the ways of all five.
+	 */
+	public QiElement element() {
+		return switch (this) {
+			case SPIRIT_HERB_REFINING -> QiElement.WOOD;
+			case TURTLE_BREATH -> QiElement.WATER;
+			case NIRVANA_REBIRTH -> QiElement.FIRE;
+			case VESSEL_NURTURING -> QiElement.METAL;
+			default -> null;
+		};
+	}
+
+	/** Whether it wants roots of all five elements (CultivationMethods#barredBy): Five Elements Cycling, and Dao Field Attunement since 2026-11-23. */
+	public boolean wantsAllFive() {
+		return this == FIVE_ELEMENTS || this == DAO_FIELD_ATTUNEMENT;
+	}
 
 	/** Whether its volumes span {@code realm} at all (Four Axis never, but the axes' own). */
 	public boolean spans(Realm realm) {

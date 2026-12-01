@@ -23,7 +23,8 @@ import java.util.List;
  * Art Manuals; "i want you to learn spells immediately upon using the arts manual"): a bound manual holding one art, of three kinds:
  * <ul>
  *   <li>a heaven art (its "HeavenMethod" tag: a scripture, HeavenMethod): its element's arts of every realm it spans and the element's passive,
- *   and the element Qi Circulation runs by while it follows it (HeavenMethods#cultivationFactor); no method's volumes (Method Manuals hold those);</li>
+ *   for one whose roots hold its element (sealed for any other since 2026-11-23); nothing of the pace (the roots set it since then:
+ *   HeavenMethods#cultivationFactor); no method's volumes (Method Manuals hold those);</li>
  *   <li>a ghost art (its "GhostMethod" tag: GhostMethod): its spells, abilities and gains on the ghost path;</li>
  *   <li>one spell (its "Spell" tag), the reader's apart from any art (Spell#byManual), wielded only at its realm.</li>
  * </ul>

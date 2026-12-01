@@ -1,0 +1,172 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:mid_spirit_stone",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:high_spirit_stone",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:spirit_ginseng",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:cultivation_fruit",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:cultivation_pill",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{PillGrade:2,PillAge:300}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bone",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"coiling_vine_scripture\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"clear_fount_cleansing_manual\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"furnace_heart_manual\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"thousand_layer_stone_record\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"hundred_forged_lodestone_art\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"ancient_cypress_art\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "defying-the-heavens:technique_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{HeavenMethod:\"nine_bend_river_record\"}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

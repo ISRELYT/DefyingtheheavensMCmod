@@ -482,7 +482,9 @@ public final class QiSenseClientHandler {
 		long now = Util.getMillis();
 		float seconds = Math.min(0.25f, (now - lastFrame) / 1000f);
 		lastFrame = now;
-		float target = isActive() ? 0 : 1;
+		// Grey only while sensing and no film of this client's own plays (the film's colour is its own: it fades back to colour as the
+		// film begins and to grey after it, at the usual pace).
+		float target = isActive() && com.example.defyingtheheavens.client.cinematic.CinematicClient.own() == null ? 0 : 1;
 		float step = seconds / FADE_SECONDS;
 		colour = target < colour ? Math.max(target, colour - step) : Math.min(target, colour + step);
 		if (colour >= 1) return;

@@ -142,6 +142,13 @@ public class PuppetEntity extends PathfinderMob implements GeoEntity, OwnableEnt
 	private static final EntityDataAccessor<Optional<UUID>> SOUL_LOOK = SynchedEntityData.defineId(PuppetEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 	/** Who its body was, if it is made of one (phase 2b): its likeness for its watchers (empty: a frame of matter). */
 	private static final EntityDataAccessor<CompoundTag> BODY = SynchedEntityData.defineId(PuppetEntity.class, EntityDataSerializers.COMPOUND_TAG);
+	/**
+	 * What the player's soul playing it holds, in its right hand and its left (PuppetPlayers#keepPlaying), drawn in its hands for all who see
+	 * it (PuppetRenderer; the user, 2026-11-22). Shown only, never its own: no blow, drop or wear of its own comes of them. Empty while no one
+	 * plays it.
+	 */
+	private static final EntityDataAccessor<ItemStack> HELD_RIGHT = SynchedEntityData.defineId(PuppetEntity.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDataAccessor<ItemStack> HELD_LEFT = SynchedEntityData.defineId(PuppetEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final byte INERT = 1, FROZEN = 2, OVERHEATED = 4;
 
 	private static final UUID BLOW_ID = UUID.fromString("5d0f3b1e-31a6-4f6c-9a39-7c1b5e2f9a01");
@@ -270,6 +277,21 @@ public class PuppetEntity extends PathfinderMob implements GeoEntity, OwnableEnt
 		entityData.define(SOUL_MIND, (byte) -1);
 		entityData.define(SOUL_LOOK, Optional.empty());
 		entityData.define(BODY, new CompoundTag());
+		entityData.define(HELD_RIGHT, ItemStack.EMPTY);
+		entityData.define(HELD_LEFT, ItemStack.EMPTY);
+	}
+
+	// --- What the soul playing it holds (shown in its hands, never its own) ---
+
+	/** Shows {@code right} and {@code left} in its hands, one of each as they look (the server's, each tick a player's soul plays it). */
+	public void showHeld(ItemStack right, ItemStack left) {
+		if (!ItemStack.isSameItemSameTags(entityData.get(HELD_RIGHT), right)) entityData.set(HELD_RIGHT, right.copyWithCount(1));
+		if (!ItemStack.isSameItemSameTags(entityData.get(HELD_LEFT), left)) entityData.set(HELD_LEFT, left.copyWithCount(1));
+	}
+
+	/** What it shows in its {@code arm}'s hand (both sides): what the player's soul playing it holds there; empty while no one plays it. */
+	public ItemStack shownHeld(net.minecraft.world.entity.HumanoidArm arm) {
+		return entityData.get(arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? HELD_RIGHT : HELD_LEFT);
 	}
 
 	// --- Its body of flesh (phase 2b: PuppetBodies) ---
@@ -1335,6 +1357,10 @@ public class PuppetEntity extends PathfinderMob implements GeoEntity, OwnableEnt
 			return;
 		}
 		if (board == null) rebuild(false);
+		// What a player's soul playing it held, gone from its hands once no one plays it (PuppetPlayers#keepPlaying shows it each tick one does).
+		if ((!entityData.get(HELD_RIGHT).isEmpty() || !entityData.get(HELD_LEFT).isEmpty()) && PuppetPlayers.pilotOf(this) == null) {
+			showHeld(ItemStack.EMPTY, ItemStack.EMPTY);
+		}
 		// A fuse lit (phase 3: self-destruct): smoke, then the burst.
 		if (fuse >= 0) {
 			if (fuse-- <= 0) {

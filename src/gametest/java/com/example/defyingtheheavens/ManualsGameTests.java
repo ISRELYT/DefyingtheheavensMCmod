@@ -289,6 +289,12 @@ public class ManualsGameTests implements FabricGameTest {
 		c.setPhysique(Physique.THREE_ELEMENT_ROOTS);
 		c.setRootElements(List.of(QiElement.FIRE, QiElement.WOOD, QiElement.EARTH));
 		helper.assertTrue(CultivationMethods.barredBy(c, CultivationMethod.FIVE_ELEMENTS) == Physique.THREE_ELEMENT_ROOTS, "Three roots: none either");
+		// Since 2026-11-23 (the user's rule): Dao Field Attunement wants all five too, and a way of one element its root.
+		helper.assertTrue(CultivationMethods.barredBy(c, CultivationMethod.DAO_FIELD_ATTUNEMENT) == Physique.THREE_ELEMENT_ROOTS
+				&& CultivationMethods.barredBy(c, CultivationMethod.NIRVANA_REBIRTH) == null && CultivationMethods.barredBy(c, CultivationMethod.SPIRIT_HERB_REFINING) == null
+				&& CultivationMethods.barredBy(c, CultivationMethod.TURTLE_BREATH) == Physique.THREE_ELEMENT_ROOTS
+				&& key(CultivationMethods.refusal(c, CultivationMethod.TURTLE_BREATH)).equals(ModLang.MSG_PHYSIQUE_BARS_METHOD),
+				"Fire, wood and earth roots: Nirvana Rebirth and Spirit Herb Refining, not Turtle Breath nor Dao Field Attunement");
 		// A Myriad Form Body's forms bar as their own bodies do.
 		c.setPhysique(Physique.MYRIAD_FORM_BODY);
 		c.setRootElements(List.of());

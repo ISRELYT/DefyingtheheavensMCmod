@@ -68,6 +68,23 @@ public class VoidVestige extends Monster {
 	 */
 	static final double BREACH_SPEED = 1.1, BREACH_MARGIN = 20;
 
+	/**
+	 * In a corpse realm (Part F, CorpseUnrest): an outbreak's, crawled out of its rot, no swifter than this (blocks a tick: a land's, not
+	 * space's), kept under the lid, over the ground and inside the wall; and the corpse's own risen Vestige, of Entering Nirvana's might
+	 * (the user's answer, 2026-11-22), which never leaves its realm nor slips away.
+	 */
+	static final double CORPSE_SPEED = 0.75;
+	/** The risen corpse's might: Entering Nirvana Grand Perfection, past {@link #MAX_MIGHT} (that one only). */
+	public static final int RISEN_MIGHT = PlayerCultivation.rank(Realm.ENTERING_NIRVANA, Stage.GRAND_PERFECTION);
+	/** What it is: of the void (0), a corpse's outbreak (1), the corpse's own risen Vestige (2). */
+	public static final byte VOID = 0, OUTBREAK = 1, RISEN = 2;
+	private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(VoidVestige.class, EntityDataSerializers.BYTE);
+	/** The corpse realm it belongs to (its index; -1 none), told to the client too (its name: the True Immortal's). */
+	private static final EntityDataAccessor<Integer> CORPSE = SynchedEntityData.defineId(VoidVestige.class, EntityDataSerializers.INT);
+	private int corpse = -1;
+	/** The risen one's bar over its realm's players. */
+	private net.minecraft.server.level.ServerBossEvent bossBar;
+
 	private static final EntityDataAccessor<Integer> RANK = SynchedEntityData.defineId(VoidVestige.class, EntityDataSerializers.INT);
 	/** The rank its strength is of, when that isn't its size's ({@link #setMight}: a breach's); -1, its size's own. */
 	private static final EntityDataAccessor<Integer> MIGHT = SynchedEntityData.defineId(VoidVestige.class, EntityDataSerializers.INT);
@@ -105,6 +122,40 @@ public class VoidVestige extends Monster {
 		super.defineSynchedData();
 		entityData.define(RANK, MIN_RANK);
 		entityData.define(MIGHT, -1);
+		entityData.define(KIND, VOID);
+		entityData.define(CORPSE, -1);
+	}
+
+	/** What it is ({@link #VOID}, {@link #OUTBREAK}, {@link #RISEN}). */
+	public byte kind() { return entityData.get(KIND); }
+
+	/** The corpse realm it belongs to (-1: none). */
+	public int corpse() { return level().isClientSide ? entityData.get(CORPSE) : corpse; }
+
+	private void corpseIs(int index) {
+		corpse = index;
+		entityData.set(CORPSE, index);
+	}
+
+	/** It crawled out of corpse realm {@code c}'s rot (CorpseUnrest), of rank {@code rank}. */
+	public void outbreakOf(AstralPlanets.Corpse c, int rank) {
+		setRank(rank);
+		entityData.set(KIND, OUTBREAK);
+		corpseIs(c.index());
+	}
+
+	/** It is corpse realm {@code c}'s own Vestige, risen: a Heavenly Being Grand Perfection's size, Entering Nirvana's might. */
+	public void risenOf(AstralPlanets.Corpse c) {
+		setRank(MAX_RANK);
+		entityData.set(KIND, RISEN);
+		corpseIs(c.index());
+		risenMight();
+		setPersistenceRequired();
+	}
+
+	private void risenMight() {
+		entityData.set(MIGHT, RISEN_MIGHT);
+		strengthOf(CultivatorNpc.realmOf(RISEN_MIGHT), CultivatorNpc.stageOf(RISEN_MIGHT));
 	}
 
 	public int getRank() { return entityData.get(RANK); }
@@ -178,7 +229,14 @@ public class VoidVestige extends Monster {
 	@Override
 	public Component getName() {
 		int might = mightRank();
-		return Component.translatable(ModLang.VESTIGE_NAME, PlayerCultivation.rankName(CultivatorNpc.realmOf(might), CultivatorNpc.stageOf(might)));
+		Component rank = PlayerCultivation.rankName(CultivatorNpc.realmOf(might), CultivatorNpc.stageOf(might));
+		if (kind() == RISEN) {
+			AstralPlanets planets = AstralPlanets.get();
+			AstralPlanets.Corpse c = planets == null ? null : planets.corpse(corpse());
+			return Component.translatable(ModLang.VESTIGE_RISEN_NAME, c == null ? "?" : c.immortal(), rank);
+		}
+		if (kind() == OUTBREAK) return Component.translatable(ModLang.VESTIGE_CORPSE_NAME, rank);
+		return Component.translatable(ModLang.VESTIGE_NAME, rank);
 	}
 
 	// --- Its hunt ---
@@ -187,12 +245,22 @@ public class VoidVestige extends Monster {
 	protected void customServerAiStep() {
 		// Space's, or a Void Breach's (VoidBreach): there are no planets in broken space, only its floor and ceiling.
 		boolean breach = ModDimensions.isVoidBreach(level().dimension());
-		if (!(level() instanceof ServerLevel server) || !ModDimensions.isSpace(level().dimension()) && !breach) {
+		// Or a corpse realm's (Part F): an outbreak's, or the corpse's own risen.
+		boolean inCorpse = ModDimensions.isCorpseRealm(level().dimension()) && kind() != VOID;
+		if (!(level() instanceof ServerLevel server) || !ModDimensions.isSpace(level().dimension()) && !breach && !inCorpse) {
 			discard();
 			return;
 		}
-		AstralPlanets planets = breach ? null : AstralPlanets.get();
-		if (planets == null && !breach) return;
+		AstralPlanets planets = breach || inCorpse ? null : AstralPlanets.get();
+		if (planets == null && !breach && !inCorpse) return;
+		if (inCorpse && kind() == RISEN && tickCount % 20 == 0) {
+			// One no longer on its realm's record (let go while its chunk slept) goes as it stirs; the one on record keeps its bar.
+			if (!CorpseUnrest.isTheRisen(server.getServer(), corpse, getUUID())) {
+				discard();
+				return;
+			}
+			keepBossBar(server);
+		}
 		if (biteCooldown > 0) biteCooldown--;
 		if (lungeTicks > 0) lungeTicks--;
 
@@ -200,7 +268,8 @@ public class VoidVestige extends Monster {
 		if (prey != null && !huntable(prey)) prey = null;
 		if (prey == null || tickCount % 10 == 0) choosePrey(server, planets);
 		Vec3 pos = position().add(0, getBbHeight() / 2, 0);
-		double max = breach ? Math.min(maxSpeed(), BREACH_SPEED * (lungeTicks > 0 ? 1.5 : 1)) : maxSpeed();
+		double max = breach ? Math.min(maxSpeed(), BREACH_SPEED * (lungeTicks > 0 ? 1.5 : 1))
+				: inCorpse ? Math.min(maxSpeed(), CORPSE_SPEED * (lungeTicks > 0 ? 1.5 : 1)) : maxSpeed();
 		Vec3 desired;
 		if (prey != null) {
 			Vec3 preyAt = prey.position().add(0, prey.getBbHeight() / 2, 0);
@@ -229,11 +298,30 @@ public class VoidVestige extends Monster {
 			double depth = (near.atmosphere() + AIR_MARGIN - pos.distanceTo(near.pos())) / AIR_MARGIN;
 			desired = desired.add(out.scale(max * Mth.clamp(depth * 2.5, 0, 3)));
 		}
-		// Nor out past space's floor or ceiling (or the breach's).
-		double floor = breach ? ModDimensions.VOID_BREACH_MIN_Y + BREACH_MARGIN : AstralPlanets.SPACE_FLOOR + 60;
-		double ceiling = breach ? ModDimensions.VOID_BREACH_MIN_Y + ModDimensions.VOID_BREACH_HEIGHT - BREACH_MARGIN : AstralPlanets.SPACE_CEILING - 60;
-		if (pos.y < floor) desired = desired.add(0, max, 0);
-		if (pos.y > ceiling) desired = desired.add(0, -max, 0);
+		// Nor into a corpse realm's shield (Part F): it turns away from it as from a planet's air.
+		AstralPlanets.Corpse shield = planets == null ? null : planets.corpseShieldAt(pos, AIR_MARGIN);
+		if (shield != null) {
+			Vec3 out = pos.subtract(shield.pos()).normalize();
+			double depth = (shield.shieldTowards(out) + AIR_MARGIN - pos.distanceTo(shield.pos())) / AIR_MARGIN;
+			desired = desired.add(out.scale(max * Mth.clamp(depth * 2.5, 0, 3)));
+		}
+		// Nor out past space's bound (or the breach's floor and ceiling; or a corpse realm's lid, ground and wall).
+		if (breach) {
+			if (pos.y < ModDimensions.VOID_BREACH_MIN_Y + BREACH_MARGIN) desired = desired.add(0, max, 0);
+			if (pos.y > ModDimensions.VOID_BREACH_MIN_Y + ModDimensions.VOID_BREACH_HEIGHT - BREACH_MARGIN) desired = desired.add(0, -max, 0);
+		} else if (inCorpse) {
+			if (pos.y > CorpseLand.LID_Y - 12) desired = desired.add(0, -max, 0);
+			int ground = server.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(pos.x), Mth.floor(pos.z));
+			if (pos.y < ground + 3) desired = desired.add(0, max, 0);
+			AstralPlanets all = AstralPlanets.get();
+			AstralPlanets.Corpse c = all == null ? null : all.corpse(corpse);
+			if (c != null && CorpseLand.depth(c, pos.x, pos.z) < 16) {
+				int[] heart = CorpseLand.heart(c);
+				desired = desired.add(new Vec3(heart[0] - pos.x, 0, heart[1] - pos.z).normalize().scale(max * 1.5));
+			}
+		} else if (!AstralPlanets.inBound(pos, 60)) {
+			desired = desired.add(AstralPlanets.SPACE_CENTRE.subtract(pos).normalize().scale(max));
+		}
 
 		// Turning as a great body turns: the larger, the slower to change its course.
 		Vec3 velocity = getDeltaMovement();
@@ -252,12 +340,38 @@ public class VoidVestige extends Monster {
 			yBodyRot = yaw;
 		}
 
-		// Unseen for long, it slips back into the dark.
+		// Unseen for long, it slips back into the dark (an outbreak's back into the rot; the risen corpse roams on).
 		if (server.getNearestPlayer(this, 400) == null) {
-			if (++alone > 400) discard();
+			if (++alone > 400 && kind() != RISEN) discard();
 		} else {
 			alone = 0;
 		}
+	}
+
+	/** The risen corpse's bar over everyone in its realm near it, its health on it. */
+	private void keepBossBar(ServerLevel server) {
+		if (bossBar == null) {
+			bossBar = new net.minecraft.server.level.ServerBossEvent(getDisplayName(), net.minecraft.world.BossEvent.BossBarColor.PURPLE,
+					net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
+			bossBar.setDarkenScreen(true);
+		}
+		bossBar.setProgress(getHealth() / Math.max(1, getMaxHealth()));
+		// Off anyone gone from its realm (dead and back elsewhere, out by the lid or the gate) or far from it, whichever world they're in
+		// (round 1's technical review: those who'd left kept the bar).
+		for (ServerPlayer p : new java.util.ArrayList<>(bossBar.getPlayers())) {
+			if (p.isRemoved() || p.level() != server || p.distanceToSqr(this) >= 256 * 256 || !isAlive()) bossBar.removePlayer(p);
+		}
+		for (ServerPlayer p : server.players()) {
+			if (p.distanceToSqr(this) < 256 * 256 && isAlive() && !bossBar.getPlayers().contains(p)) bossBar.addPlayer(p);
+		}
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (bossBar != null) bossBar.removeAllPlayers();
+		// The corpse's own, let go without being put down (on Peaceful, by a command): its realm may raise it again (CorpseUnrest#risenGone).
+		if (kind() == RISEN && reason == RemovalReason.DISCARDED && level() instanceof ServerLevel server) CorpseUnrest.risenGone(server.getServer(), corpse, getUUID());
+		super.remove(reason);
 	}
 
 	/** The nearest flier in open space it can hunt (not creative, not in a planet's air), or none. */
@@ -266,7 +380,8 @@ public class VoidVestige extends Monster {
 		double bestDistance = HUNT_RANGE * HUNT_RANGE;
 		for (ServerPlayer player : server.players()) {
 			if (!huntable(player)) continue;
-			if (planets != null && planets.atmosphereAt(player.position(), AIR_MARGIN * 0.5) != null) continue;
+			if (planets != null && (planets.atmosphereAt(player.position(), AIR_MARGIN * 0.5) != null
+					|| planets.corpseShieldAt(player.position(), AIR_MARGIN * 0.5) != null)) continue;
 			double d = player.distanceToSqr(this);
 			// It keeps to the prey it has, unless another is much nearer.
 			if (player == prey) d *= 0.6;
@@ -428,6 +543,10 @@ public class VoidVestige extends Monster {
 		super.addAdditionalSaveData(tag);
 		tag.putInt("Rank", getRank());
 		if (entityData.get(MIGHT) >= 0) tag.putInt("Might", entityData.get(MIGHT));
+		if (kind() != VOID) {
+			tag.putByte("CorpseKind", kind());
+			tag.putInt("Corpse", corpse);
+		}
 	}
 
 	@Override
@@ -437,6 +556,11 @@ public class VoidVestige extends Monster {
 			float health = getHealth();
 			setRank(tag.getInt("Rank"));
 			if (tag.contains("Might")) setMight(tag.getInt("Might"));
+			if (tag.contains("CorpseKind")) {
+				entityData.set(KIND, tag.getByte("CorpseKind"));
+				corpseIs(tag.getInt("Corpse"));
+				if (kind() == RISEN) risenMight();
+			}
 			if (tag.contains("Health")) setHealth(health);
 		}
 	}

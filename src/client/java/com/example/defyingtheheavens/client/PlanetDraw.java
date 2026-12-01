@@ -1,6 +1,8 @@
 package com.example.defyingtheheavens.client;
 
 import com.example.defyingtheheavens.AstralPlanets;
+import com.example.defyingtheheavens.DefyingTheHeavens;
+import com.example.defyingtheheavens.PlanetDay;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -8,9 +10,12 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -25,15 +30,68 @@ import java.util.Map;
  * buffer first, so its own sphere and rings hide each other rightly while nearer planets lie over farther ones.
  * <ul>
  *   <li>a planet: its painted face (PlanetTextures) on a sphere fine enough for its size on screen, a plain shaded sphere until the
- *   painting is ready; its air's glow round the rim and over the limb, lit on the sun's side, the whole rim lit when the sun is
+ *   painting is ready, turned to the hour (PlanetDay#frame: the planets turn once a day) and lit by the planet_face shader by the
+ *   hour of each of its places (where the mod's shaders can't draw, under a shader pack's own passes: its colours, shaded by its
+ *   star at each point); its air's glow round the rim and over the limb, lit on the sun's side, the whole rim lit when the sun is
  *   behind it; its rings, lit on either face and dark in its shadow;</li>
- *   <li>a planet too small to show its face: a dot of its colour, as lit as the eye sees it;</li>
- *   <li>a star: its face, and its corona.</li>
+ *   <li>a planet too small to show its face: a dot of its colour, as lit as the eye sees it.</li>
  * </ul>
+ * The stars are StarDraw's.
  */
 final class PlanetDraw {
 	/** How far from the eye things are drawn, at most. */
 	static final double SHELL = 80;
+	/** The planet_face shader (null until it's loaded). */
+	private static ShaderInstance faceShader;
+	/** The same, its light added to what's behind it (planet_face_add: a planet by day, the air before it lit: {@link #planet}). */
+	private static ShaderInstance faceShaderAdd;
+	/** Vanilla's position_color with its light added (planet_plain_add): a planet whose face isn't painted yet, from a planet's land. */
+	private static ShaderInstance plainShaderAdd;
+	/** A body in one colour, its alpha joining what's there (planet_solid): a planet's disc in the layer's alpha ({@link #cover}). */
+	private static ShaderInstance solidShader;
+
+	/** The body-in-one-colour program (planet_solid), or null before it's loaded: a corpse realm's body in the layer's alpha too (CorpseDraw). */
+	static ShaderInstance solidShader() {
+		return solidShader;
+	}
+	/**
+	 * Dev only (the capture harness's before-and-after, 2026-11-28): planets drawn as before they turned, unturned, the light painted into
+	 * their faces from their stars (PlanetPainter#paint), so the shader's look can be set beside the painter's from one session.
+	 */
+	public static volatile boolean devPaintedLight;
+
+	static void register() {
+		CoreShaderRegistrationCallback.EVENT.register(context -> {
+			context.register(DefyingTheHeavens.id("planet_face"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> faceShader = s);
+			context.register(DefyingTheHeavens.id("planet_face_add"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> faceShaderAdd = s);
+			context.register(DefyingTheHeavens.id("planet_plain_add"), DefaultVertexFormat.POSITION_COLOR, s -> plainShaderAdd = s);
+			context.register(DefyingTheHeavens.id("planet_solid"), DefaultVertexFormat.POSITION_COLOR, s -> solidShader = s);
+		});
+	}
+
+	/**
+	 * The air before a planet seen from a planet's land with air (DNF round 3): the sky's gradient as SkyDome lays it (its zenith, horizon
+	 * and nadir colours and band), the way up in space's axes, and {@code dim}, how much of it the night's backdrop leaves (its nebula laid
+	 * over it toward black at the night's share). A planet's unlit side is that colour: the air before it is lit, what lies behind it hidden.
+	 */
+	record Airlight(float[] zenith, float[] horizon, float[] nadir, float band, Vec3 up, float dim) {
+		/** The sky's own colour the way {@code dir} goes (space's axes, from the eye). */
+		float[] at(Vec3 dir) {
+			double length = dir.length();
+			double up = length <= 0 ? 0 : Mth.clamp(dir.dot(this.up) / length, -1, 1);
+			float[] c = SkyDome.gradientAt((float) Math.toDegrees(Math.asin(up)), zenith, horizon, nadir, band);
+			return new float[] {c[0] * dim, c[1] * dim, c[2] * dim};
+		}
+	}
+
+	/** The world's day time as the client has it now, a frame's share of a tick on while the days go by (PlanetDay: the planets' turn). */
+	static double worldDay() {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) return 0;
+		boolean turning = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+		return level.getLevelData().getDayTime() + (turning ? Minecraft.getInstance().getFrameTime() : 0);
+	}
+
 	/** A planet's colour as a dot, by kind. */
 	private static final Map<AstralPlanets.Kind, Integer> DOT = new HashMap<>();
 
@@ -44,12 +102,26 @@ final class PlanetDraw {
 		for (int i = 0; i < kinds.length; i++) DOT.put(kinds[i], colours[i]);
 	}
 
+	/** A kind's colour as a dot (0xRRGGBB): the colour it reads as from afar (Star Sight's marks too). */
+	static int dotColour(AstralPlanets.Kind kind) {
+		return DOT.getOrDefault(kind, 0x808080);
+	}
+
 	/**
 	 * A planet seen from the eye: {@code offset} from the eye to its centre (true blocks), {@code sun} the way from it to its star,
-	 * {@code pixels} its size on screen (diameter), {@code alpha} how much of it shows (1 in space; less by day from a planet's land).
-	 * The current pose is the eye's rotation only.
+	 * {@code pixels} its size on screen (diameter), its light at {@code alpha} (1 in space; less by day from a planet's land) and its body
+	 * hiding {@code body} of what lies behind it. The current pose is the eye's rotation only.
+	 * <ul>
+	 *   <li>From a planet's land with air ({@code air}: DNF round 3): its body filled with the air before it (the sky's own colour there,
+	 *   what lies behind hidden; black on the face of a star behind it, {@code faceDir} and its half-angle {@code faceAngular}: an eclipse),
+	 *   then its light added (planet_face_add; planet_plain_add while its face isn't painted): its unlit side is the sky's, by day and at
+	 *   dusk alike, as the Moon's, and no star shows through it.</li>
+	 *   <li>Where its body and its light differ otherwise: its body in black at its share, then its light added.</li>
+	 *   <li>Else in one pass (in space, by night, on an airless world): as solid as the more of the two.</li>
+	 * </ul>
 	 */
-	static void planet(Matrix4f pose, AstralPlanets.Planet planet, Vec3 offset, Vec3 sun, double pixels, float alpha) {
+	static void planet(Matrix4f pose, AstralPlanets.Planet planet, Vec3 offset, Vec3 sun, double pixels, float alpha, float body, Airlight air,
+			Vec3 faceDir, double faceAngular) {
 		double distance = offset.length();
 		double scale = Math.min(1, SHELL / distance);
 		Vec3 centre = offset.scale(scale);
@@ -57,16 +129,46 @@ final class PlanetDraw {
 		Vec3 view = offset.normalize();
 		PlanetLooks.Look look = PlanetLooks.of(planet);
 
-		RenderSystem.clear(256, Minecraft.ON_OSX); // its own depth
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthFunc(515);
-		RenderSystem.depthMask(true);
+		// Its own depth, for its rings only (behind it where it hides them): a sphere with its back faces culled can't cover itself, so a
+		// planet without rings needs none (a depth clear for every planet in sight cost each frame; most of them have no rings).
+		if (planet.rings()) {
+			RenderSystem.clear(256, Minecraft.ON_OSX);
+			RenderSystem.enableDepthTest();
+			RenderSystem.depthFunc(515);
+			RenderSystem.depthMask(true);
+		} else {
+			RenderSystem.disableDepthTest();
+			RenderSystem.depthMask(false);
+		}
 		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		ResourceLocation face = PlanetTextures.planet(planet, sun, PlanetTextures.widthFor(pixels), pixels);
-		int segments = pixels < 40 ? 24 : pixels < 220 ? 48 : pixels < 700 ? 80 : 128;
-		sphere(pose, centre, radius, segments, face, planet, sun, alpha);
+		// As few points as keep its outline round (a twelve-sided one is off a circle by a fifth of a pixel at 12 px across): the far
+		// systems' planets, a few pixels each, come in by the dozen.
+		int segments = pixels < 12 ? 12 : pixels < 40 ? 24 : pixels < 220 ? 48 : pixels < 700 ? 80 : 128;
+		if (devPaintedLight) {
+			paintedSphere(pose, centre, radius, segments, PlanetTextures.devLitPainting(planet, sun, PlanetTextures.widthFor(pixels)), alpha);
+		} else {
+			PlanetTextures.Face face = PlanetTextures.planet(planet, PlanetTextures.widthFor(pixels), pixels);
+			// Turned to the hour: the land where it's noon toward its star.
+			AstralPlanets planets = AstralPlanets.get();
+			double day = worldDay();
+			PlanetDay.Frame frame = planets == null ? null : PlanetDay.frame(planets, planet, day);
+			boolean full = !com.example.defyingtheheavens.client.compat.ShaderPacks.inUse() || SkyLayer.drawing();
+			boolean adds = full && plainShaderAdd != null && (face == null || faceShader != null && faceShaderAdd != null);
+			if (air != null && adds) {
+				// The air before it, then its light (DNF round 3: laid in black at the night's share, its unlit side was darker than the dusk sky).
+				airBody(pose, centre, radius, segments, body, frame, air, faceDir, faceAngular);
+				sphere(pose, centre, radius, segments, face, planet, sun, alpha, frame, day, true);
+			} else if (Math.abs(body - alpha) > 0.004f && adds) {
+				// Two passes wherever its body and its light differ: by day its body hides less than its light shows; before a star's face
+				// more (an eclipse: laid in one pass at its light's share it let the face through, a grey disc: DNF round 2's first take).
+				if (body > 0.004f) silhouette(pose, centre, radius, segments, body, frame);
+				sphere(pose, centre, radius, segments, face, planet, sun, alpha, frame, day, true);
+			} else {
+				sphere(pose, centre, radius, segments, face, planet, sun, Math.max(alpha, body), frame, day, false);
+			}
+		}
 
 		// The rings: behind the planet where its sphere hides them, over it where they pass in front.
 		if (planet.rings()) {
@@ -96,36 +198,6 @@ final class PlanetDraw {
 		quad(buffer, pose, dir.scale(SHELL), size, PlanetLooks.r(colour) * bright, PlanetLooks.g(colour) * bright, PlanetLooks.b(colour) * bright, 1);
 	}
 
-	/**
-	 * A star near enough to show its face: the face, and its corona; {@code own}, the star of the system the eye is in, with a wide
-	 * glare too (a farther one's corona stays close about it). {@code offset} from the eye to its centre, true blocks.
-	 */
-	static void star(Matrix4f pose, AstralPlanets.Star star, Vec3 offset, double pixelsPerRadian, float alpha, boolean own) {
-		double distance = offset.length();
-		Vec3 dir = offset.scale(1 / distance);
-		double angular = Math.max(star.radius() / distance, 2.5 / pixelsPerRadian);
-		double shell = SHELL * 0.995;
-		double face = 2 * Math.tan(Math.min(1.2, angular)) * shell; // its face's width
-		float r = PlanetLooks.r(star.colour()), g = PlanetLooks.g(star.colour()), b = PlanetLooks.b(star.colour());
-		RenderSystem.disableDepthTest();
-		RenderSystem.depthMask(false);
-		RenderSystem.enableBlend();
-		RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-		// Its corona (and, for one's own star, its glare), wide and soft; then its face, white-hot at the middle.
-		RenderSystem.setShaderTexture(0, PlanetTextures.glow());
-		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-		texturedQuad(buffer, pose, dir.scale(shell), Math.min(face * (own ? 3.2 : 2.2), shell * 2.5), r, g, b, (own ? 0.5f : 0.35f) * alpha);
-		if (own) texturedQuad(buffer, pose, dir.scale(shell), Math.min(face * 7, shell * 4), r, g, b, 0.16f * alpha);
-		BufferUploader.drawWithShader(buffer.end());
-		RenderSystem.setShaderTexture(0, PlanetTextures.starFace());
-		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-		texturedQuad(buffer, pose, dir.scale(shell), face, Math.min(1, r * 1.1f + 0.15f), Math.min(1, g * 1.1f + 0.15f), Math.min(1, b * 1.1f + 0.15f), alpha);
-		BufferUploader.drawWithShader(buffer.end());
-		RenderSystem.defaultBlendFunc();
-	}
-
 	// --- Shapes ---
 
 	private static final Map<Integer, float[][]> TRIG = new HashMap<>();
@@ -150,43 +222,194 @@ final class PlanetDraw {
 	}
 
 	/**
-	 * The planet's sphere: its painted face (light painted in), or until that's ready a plain one in its colour, shaded by its sun
-	 * here. Faces outward (culled from within).
+	 * The planet's sphere, turned by {@code frame} (its own axes in space at the hour; null: unturned): its painted face lit by the
+	 * planet_face shader by the hour of each place on its land (world day time {@code day}); where the mod's shaders can't draw, its colours
+	 * shaded by its star at each point; until the face is painted, a plain one in its colour so shaded. Faces outward (culled from within).
 	 */
-	private static void sphere(Matrix4f pose, Vec3 centre, double radius, int segments, ResourceLocation face, AstralPlanets.Planet planet, Vec3 sun, float alpha) {
+	private static void sphere(Matrix4f pose, Vec3 centre, double radius, int segments, PlanetTextures.Face face, AstralPlanets.Planet planet, Vec3 sun,
+			float alpha, PlanetDay.Frame frame, double day, boolean added) {
 		float[][] t = trig(segments);
 		int rows = segments / 2;
 		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
 		int colour = DOT.getOrDefault(planet.kind(), 0x808080);
-		if (face != null) {
+		// The mod's own shader only where it draws as it should: without a pack, or in the layer over the pack's finished frame (AstralSky).
+		boolean full = !com.example.defyingtheheavens.client.compat.ShaderPacks.inUse() || SkyLayer.drawing();
+		boolean shaded = face != null && full && faceShader != null;
+		boolean textured = face != null;
+		if (shaded) {
+			PlanetLooks.Look look = PlanetLooks.of(planet);
+			boolean crystal = planet.kind() == AstralPlanets.Kind.CRYSTAL;
+			// Its light added to what's behind it (by day: planet), else laid over it.
+			ShaderInstance shader = added && faceShaderAdd != null ? faceShaderAdd : faceShader;
+			shader.safeGetUniform("DayStart").set((float) PlanetDay.dayStart(planet, day));
+			shader.safeGetUniform("CloudColour").set(PlanetLooks.r(look.cloudColour()), PlanetLooks.g(look.cloudColour()), PlanetLooks.b(look.cloudColour()));
+			shader.safeGetUniform("CloudCover").set((float) look.cloudCover());
+			shader.safeGetUniform("AirColour").set(PlanetLooks.r(look.atmosphere()), PlanetLooks.g(look.atmosphere()), PlanetLooks.b(look.atmosphere()));
+			shader.safeGetUniform("AirStrength").set((float) look.atmosphereStrength());
+			shader.safeGetUniform("GlowColour").set(crystal ? 0.75f : 1.0f, crystal ? 0.6f : 0.42f, crystal ? 1.0f : 0.12f);
+			RenderSystem.setShader(() -> shader);
+			RenderSystem.setShaderTexture(0, face.colours());
+			RenderSystem.setShaderTexture(1, face.relief());
+			buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+		} else if (textured) {
 			RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-			RenderSystem.setShaderTexture(0, face);
+			RenderSystem.setShaderTexture(0, face.colours());
 			buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 		} else {
-			RenderSystem.setShader(GameRenderer::getPositionColorShader);
+			// Not painted yet: its colour, lit by its star (its light added where it's to be: planet_plain_add).
+			if (added && plainShaderAdd != null) RenderSystem.setShader(() -> plainShaderAdd);
+			else RenderSystem.setShader(GameRenderer::getPositionColorShader);
 			buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 		}
 		for (int j = 0; j < rows; j++) {
 			for (int i = 0; i < segments; i++) {
 				// Counter-clockwise from outside: up a latitude, along, back down.
-				vertex(buffer, pose, centre, radius, t, i, j, segments, rows, face != null, colour, sun, alpha);
-				vertex(buffer, pose, centre, radius, t, i, j + 1, segments, rows, face != null, colour, sun, alpha);
-				vertex(buffer, pose, centre, radius, t, i + 1, j + 1, segments, rows, face != null, colour, sun, alpha);
-				vertex(buffer, pose, centre, radius, t, i + 1, j, segments, rows, face != null, colour, sun, alpha);
+				vertex(buffer, pose, centre, radius, t, i, j, segments, rows, textured, shaded, colour, sun, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i, j + 1, segments, rows, textured, shaded, colour, sun, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i + 1, j + 1, segments, rows, textured, shaded, colour, sun, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i + 1, j, segments, rows, textured, shaded, colour, sun, alpha, frame);
+			}
+		}
+		BufferUploader.drawWithShader(buffer.end());
+		if (shaded) RenderSystem.setShaderTexture(1, 0);
+	}
+
+	/**
+	 * A planet's disc into the layer's alpha alone, at {@code alpha} (SkyLayer, under a shader pack, by the full night): where it says so
+	 * the pack's frame is laid back without its points of light (sky_layer_cover), so the mod's stars behind the planet are hidden and
+	 * what's left is the sky where it stands (its haze and clouds low down: DNF round 4's reviews), the planet's light added on it as the
+	 * layer draws it. A body couldn't be laid in the pack's own pass:
+	 * Iris swaps vanilla's position_color there for the pack's sky program, which painted its blue-grey sky into the bodies by night (DNF
+	 * round 3's technical review), and neither a sky texture nor the mod's own program in black left any mark there (round 4's first
+	 * takes). Its colour isn't written (the layer's mask: SkyLayer#onWorldEnd); its alpha joins what's there (planet_solid's blend). Not
+	 * drawn while planet_solid isn't loaded. {@code offset} and {@code pixels} as {@link #planet}'s.
+	 */
+	static void cover(Matrix4f pose, AstralPlanets.Planet planet, Vec3 offset, double pixels, float alpha) {
+		if (solidShader == null) return;
+		SkyLayer.noteCover();
+		double distance = offset.length();
+		double scale = Math.min(1, SHELL / distance);
+		int segments = pixels < 12 ? 12 : pixels < 40 ? 24 : pixels < 220 ? 48 : pixels < 700 ? 80 : 128;
+		RenderSystem.disableDepthTest();
+		RenderSystem.depthMask(false);
+		RenderSystem.enableCull();
+		RenderSystem.enableBlend();
+		// planet_solid.json's blend set here too: vanilla skips a shader's blend that was the last one applied.
+		RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+				GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+		RenderSystem.colorMask(false, false, false, true);
+		try {
+			silhouette(pose, offset.scale(scale), planet.radius() * scale, segments, alpha, null, solidShader);
+		} finally {
+			RenderSystem.colorMask(true, true, true, false); // the layer's own mask: its colours, not its alpha
+			RenderSystem.defaultBlendFunc();
+		}
+	}
+
+	/**
+	 * A planet's body filled with the air before it at {@code alpha}, its points as the sphere's ({@link #planet}): at each the sky's own
+	 * colour the way it lies ({@code air}), black where it lies on the face of a star behind it ({@code faceDir}, half-angle
+	 * {@code faceAngular}: an eclipse, even one that covers part of the face).
+	 */
+	private static void airBody(Matrix4f pose, Vec3 centre, double radius, int segments, float alpha, PlanetDay.Frame frame, Airlight air,
+			Vec3 faceDir, double faceAngular) {
+		float[][] t = trig(segments);
+		int rows = segments / 2;
+		double faceCos = faceDir == null ? 2 : Math.cos(faceAngular);
+		RenderSystem.setShader(GameRenderer::getPositionColorShader);
+		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+		for (int j = 0; j < rows; j++) {
+			for (int i = 0; i < segments; i++) {
+				// As the sphere's: counter-clockwise from outside, turned as it is, so its outline is the sphere's.
+				airVertex(buffer, pose, centre, radius, t, i, j, alpha, frame, air, faceDir, faceCos);
+				airVertex(buffer, pose, centre, radius, t, i, j + 1, alpha, frame, air, faceDir, faceCos);
+				airVertex(buffer, pose, centre, radius, t, i + 1, j + 1, alpha, frame, air, faceDir, faceCos);
+				airVertex(buffer, pose, centre, radius, t, i + 1, j, alpha, frame, air, faceDir, faceCos);
+			}
+		}
+		BufferUploader.drawWithShader(buffer.end());
+	}
+
+	private static void airVertex(BufferBuilder buffer, Matrix4f pose, Vec3 centre, double radius, float[][] t, int i, int j, float alpha,
+			PlanetDay.Frame frame, Airlight air, Vec3 faceDir, double faceCos) {
+		float cl = t[2][j], sl = t[3][j], co = t[0][i], so = t[1][i];
+		double nx = cl * co, ny = sl, nz = cl * so;
+		if (frame != null) {
+			Vec3 turned = frame.toSpace(new Vec3(nx, ny, nz));
+			nx = turned.x;
+			ny = turned.y;
+			nz = turned.z;
+		}
+		Vec3 at = new Vec3(centre.x + nx * radius, centre.y + ny * radius, centre.z + nz * radius);
+		boolean onFace = faceDir != null && at.normalize().dot(faceDir) > faceCos;
+		float[] c = onFace ? new float[3] : air.at(at);
+		buffer.vertex(pose, (float) at.x, (float) at.y, (float) at.z).color(c[0], c[1], c[2], alpha).endVertex();
+	}
+
+	/** A planet's body in black at {@code alpha}, its points as the sphere's ({@link #planet}: what it hides, its light added after it). */
+	private static void silhouette(Matrix4f pose, Vec3 centre, double radius, int segments, float alpha, PlanetDay.Frame frame) {
+		silhouette(pose, centre, radius, segments, alpha, frame, null);
+	}
+
+	/** The same through {@code shader} (a position_color program; null: vanilla's). */
+	private static void silhouette(Matrix4f pose, Vec3 centre, double radius, int segments, float alpha, PlanetDay.Frame frame, ShaderInstance shader) {
+		float[][] t = trig(segments);
+		int rows = segments / 2;
+		if (shader == null) RenderSystem.setShader(GameRenderer::getPositionColorShader);
+		else RenderSystem.setShader(() -> shader);
+		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+		for (int j = 0; j < rows; j++) {
+			for (int i = 0; i < segments; i++) {
+				// As the sphere's: counter-clockwise from outside; black (no colour, so no light).
+				vertex(buffer, pose, centre, radius, t, i, j, segments, rows, false, false, 0, Vec3.ZERO, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i, j + 1, segments, rows, false, false, 0, Vec3.ZERO, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i + 1, j + 1, segments, rows, false, false, 0, Vec3.ZERO, alpha, frame);
+				vertex(buffer, pose, centre, radius, t, i + 1, j, segments, rows, false, false, 0, Vec3.ZERO, alpha, frame);
+			}
+		}
+		BufferUploader.drawWithShader(buffer.end());
+	}
+
+	/** Dev only ({@link #devPaintedLight}): the sphere unturned, its painting's light its own (as before the planets turned). */
+	private static void paintedSphere(Matrix4f pose, Vec3 centre, double radius, int segments, net.minecraft.resources.ResourceLocation painting, float alpha) {
+		float[][] t = trig(segments);
+		int rows = segments / 2;
+		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+		RenderSystem.setShaderTexture(0, painting);
+		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+		for (int j = 0; j < rows; j++) {
+			for (int i = 0; i < segments; i++) {
+				int[][] corners = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}};
+				for (int[] c : corners) {
+					float cl = t[2][c[1]], sl = t[3][c[1]], co = t[0][c[0]], so = t[1][c[0]];
+					buffer.vertex(pose, (float) (centre.x + cl * co * radius), (float) (centre.y + sl * radius), (float) (centre.z + cl * so * radius))
+							.uv(c[0] / (float) segments, 1 - c[1] / (float) rows).color(1f, 1f, 1f, alpha).endVertex();
+				}
 			}
 		}
 		BufferUploader.drawWithShader(buffer.end());
 	}
 
 	private static void vertex(BufferBuilder buffer, Matrix4f pose, Vec3 centre, double radius, float[][] t, int i, int j, int segments, int rows,
-			boolean textured, int colour, Vec3 sun, float alpha) {
+			boolean textured, boolean shaded, int colour, Vec3 sun, float alpha, PlanetDay.Frame frame) {
 		float cl = t[2][j], sl = t[3][j], co = t[0][i], so = t[1][i];
-		float nx = cl * co, ny = sl, nz = cl * so;
+		// The point in the planet's own axes (as its land and its painting lie), then in space's as it has turned.
+		double nx = cl * co, ny = sl, nz = cl * so;
+		if (frame != null) {
+			Vec3 turned = frame.toSpace(new Vec3(nx, ny, nz));
+			nx = turned.x;
+			ny = turned.y;
+			nz = turned.z;
+		}
 		float x = (float) (centre.x + nx * radius), y = (float) (centre.y + ny * radius), z = (float) (centre.z + nz * radius);
+		// At most 1: a vertex's colour is bytes, and over 1 it wraps to black (round 1's technical review: a dark hole under the star).
+		float lit = shaded ? 1f : Math.min(1f, 0.03f + Math.max(0, (float) (nx * sun.x + ny * sun.y + nz * sun.z)));
 		if (textured) {
-			buffer.vertex(pose, x, y, z).uv(i / (float) segments, 1 - j / (float) rows).color(1f, 1f, 1f, alpha).endVertex();
+			buffer.vertex(pose, x, y, z).uv(i / (float) segments, 1 - j / (float) rows).color(lit, lit, lit, alpha).endVertex();
 		} else {
-			float lit = 0.03f + Math.max(0, (float) (nx * sun.x + ny * sun.y + nz * sun.z));
 			buffer.vertex(pose, x, y, z).color(PlanetLooks.r(colour) * lit, PlanetLooks.g(colour) * lit, PlanetLooks.b(colour) * lit, alpha).endVertex();
 		}
 	}
@@ -212,15 +435,18 @@ final class PlanetDraw {
 			Vec3 d0 = right.scale(Math.cos(a0)).add(up.scale(Math.sin(a0))), d1 = right.scale(Math.cos(a1)).add(up.scale(Math.sin(a1)));
 			float k0 = (float) ((smooth(-0.35, 0.45, d0.dot(sun)) + backlit) * look.atmosphereStrength() * alpha);
 			float k1 = (float) ((smooth(-0.35, 0.45, d1.dot(sun)) + backlit) * look.atmosphereStrength() * alpha);
+			// Each at most 1: a vertex's colour is bytes, and over 1 it wraps to nothing (2026-11-28, round 1's visual review: where the
+			// star stands behind a planet, its sunward glow and the backlit rim together passed 1, and the rim's glow broke off in a step).
+			float out0 = Math.min(1f, k0 * 0.85f), out1 = Math.min(1f, k1 * 0.85f), in0 = Math.min(1f, k0 * 0.55f), in1 = Math.min(1f, k1 * 0.55f);
 			// Outside the rim.
-			colour(buffer, pose, centre.add(d0.scale(apparent * 0.995)), r, g, b, k0 * 0.85f);
+			colour(buffer, pose, centre.add(d0.scale(apparent * 0.995)), r, g, b, out0);
 			colour(buffer, pose, centre.add(d0.scale(outer)), r, g, b, 0);
 			colour(buffer, pose, centre.add(d1.scale(outer)), r, g, b, 0);
-			colour(buffer, pose, centre.add(d1.scale(apparent * 0.995)), r, g, b, k1 * 0.85f);
+			colour(buffer, pose, centre.add(d1.scale(apparent * 0.995)), r, g, b, out1);
 			// Over the limb, thickening toward it.
 			colour(buffer, pose, centre.add(d0.scale(inner)), r, g, b, 0);
-			colour(buffer, pose, centre.add(d0.scale(apparent * 0.995)), r, g, b, k0 * 0.55f);
-			colour(buffer, pose, centre.add(d1.scale(apparent * 0.995)), r, g, b, k1 * 0.55f);
+			colour(buffer, pose, centre.add(d0.scale(apparent * 0.995)), r, g, b, in0);
+			colour(buffer, pose, centre.add(d1.scale(apparent * 0.995)), r, g, b, in1);
 			colour(buffer, pose, centre.add(d1.scale(inner)), r, g, b, 0);
 		}
 		BufferUploader.drawWithShader(buffer.end());

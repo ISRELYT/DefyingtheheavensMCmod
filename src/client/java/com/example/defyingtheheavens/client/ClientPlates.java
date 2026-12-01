@@ -24,16 +24,19 @@ import java.util.UUID;
  * own so neither stands over the other nor over the name.
  */
 public final class ClientPlates {
-	/** A player's plate: their title ("" none), their sect's title for them (an NpcTitle's ordinal, -1 none) and how their sect names it. */
-	public record Plate(String title, int sectTitle, boolean clan, boolean holy, boolean immortal) {}
+	/**
+	 * A player's plate: their title ("" none), their sect's title for them (an NpcTitle's ordinal, -1 none) and how their sect names it, and
+	 * the realm whose Seat they hold ("" none: drawn under the name, "Sacred Master of <realm>", Part G's G2e).
+	 */
+	public record Plate(String title, int sectTitle, boolean clan, boolean holy, boolean immortal, String seat) {}
 
-	/** A taken title's colour: the gold of the Immortal Realm. */
-	public static final int TITLE_COLOR = 0xFFD54F;
+	/** A taken title's colour: the gold of the Immortal Realm. A keeper's line's: the keepers' pale gold (NpcTitle#SACRED_MASTER's). */
+	public static final int TITLE_COLOR = 0xFFD54F, SEAT_COLOR = 0xF2E2A0;
 	private static final Map<UUID, Plate> PLATES = new HashMap<>();
 
 	static void put(Map<UUID, Plate> plates) {
 		plates.forEach((id, plate) -> {
-			if (plate.title().isEmpty() && plate.sectTitle() < 0) PLATES.remove(id);
+			if (plate.title().isEmpty() && plate.sectTitle() < 0 && plate.seat().isEmpty()) PLATES.remove(id);
 			else PLATES.put(id, plate);
 		});
 	}
@@ -83,7 +86,7 @@ public final class ClientPlates {
 		double distance = dispatcher.distanceToSqr(player);
 		if (distance > 4096) return;
 		List<Component> lines = lines(plate);
-		if (lines.isEmpty()) return;
+		if (lines.isEmpty() && plate.seat().isEmpty()) return;
 		pose.pushPose();
 		float lift = player.getNameTagOffsetY();
 		// With a score shown under the name its name stands a line higher (PlayerRenderer#renderNameTag): these over it too.
@@ -101,6 +104,13 @@ public final class ClientPlates {
 			font.drawInBatch(line, x, y, 0x20FFFFFF, false, matrix, buffers, inSight ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, back, light);
 			if (inSight) font.drawInBatch(line, x, y, 0xFFFFFFFF, false, matrix, buffers, Font.DisplayMode.NORMAL, 0, light);
 			y -= 10;
+		}
+		// A keeper's Seat, on a line just under the name (Part G's G2e): "Sacred Master of <realm>", in the keepers' pale gold.
+		if (!plate.seat().isEmpty()) {
+			Component seat = Component.translatable(ModLang.SEAT_TITLE, plate.seat()).withStyle(s -> s.withColor(TextColor.fromRgb(SEAT_COLOR)));
+			float x = -font.width(seat) / 2f;
+			font.drawInBatch(seat, x, 10, 0x20FFFFFF, false, matrix, buffers, inSight ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, back, light);
+			if (inSight) font.drawInBatch(seat, x, 10, 0xFFFFFFFF, false, matrix, buffers, Font.DisplayMode.NORMAL, 0, light);
 		}
 		pose.popPose();
 	}

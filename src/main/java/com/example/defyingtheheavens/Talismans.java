@@ -479,12 +479,19 @@ public final class Talismans {
 		return true;
 	}
 
-	/** {@code p}'s own Formation Core nearest them in their world (a core's formation on record, its owner theirs), or null. */
+	/**
+	 * {@code p}'s own Formation Core nearest them in their world (a core's formation on record, its owner theirs), or null. In the corpse
+	 * realms (every corpse's land in the one world) below Four Axis only a core on the land they stand on: no way home through two shields
+	 * (CorpseRealms#passesTheLid; round 1's technical review of Part F).
+	 */
 	static BlockPos nearestCore(ServerPlayer p) {
 		BlockPos best = null;
 		double nearest = Double.MAX_VALUE;
+		AstralPlanets.Corpse held = ModDimensions.isCorpseRealm(p.level().dimension()) && !CorpseRealms.passesTheLid(p)
+				? CorpseLand.at(p.getX(), p.getZ()) : null;
 		for (Formation formation : FormationData.get(p.serverLevel()).all()) {
 			if (formation.kind != Formation.Kind.CORE || !p.getUUID().equals(formation.getOwner())) continue;
+			if (held != null && CorpseLand.at(formation.center.getX() + 0.5, formation.center.getZ() + 0.5) != held) continue;
 			double d = formation.center.distSqr(p.blockPosition());
 			if (d < nearest) {
 				nearest = d;

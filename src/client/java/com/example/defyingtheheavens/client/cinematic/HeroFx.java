@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -61,12 +62,16 @@ import java.util.WeakHashMap;
  */
 public final class HeroFx {
 	public static final Set<String> KINDS = Set.of("storm_deck", "wisps", "array", "ring_race", "ground_glow", "threads", "ribbons", "cracks",
-			"debris", "streaks", "slashes", "soul_glow", "pillar", "pillar_rays", "dust_ring", "mushroom", "veins");
+			"debris", "streaks", "slashes", "soul_glow", "pillar", "pillar_rays", "dust_ring", "mushroom", "veins", "water");
 
 	// The palette (the brief §3.4; the soul's violet the mod's own).
 	private static final float[] EMBER = {0.92f, 0.36f, 0.10f}, WISP = {0.70f, 0.15f, 0.06f}, ORANGE = {0.902f, 0.506f, 0.055f},
 			GOLD = {0.953f, 0.635f, 0.196f}, GOLD_LIGHT = {0.992f, 0.82f, 0.408f}, DEEP = {0.58f, 0.28f, 0.03f}, CREAM = {0.992f, 0.984f, 0.831f},
 			DUST = {0.34f, 0.29f, 0.24f}, STORM = {0.125f, 0.118f, 0.14f}, STORM_LOW = {0.2f, 0.19f, 0.23f},
+			// The storm under the Upper Realm's jade sky (B3): the same dark, cast toward jade.
+			JADE_STORM = {0.1f, 0.14f, 0.13f}, JADE_STORM_LOW = {0.16f, 0.23f, 0.21f},
+			// The water's foam and the light it catches (B3: rings and spray over water).
+			FOAM = {0.86f, 0.92f, 0.95f}, SHEEN = {1.0f, 0.86f, 0.55f},
 			VIOLET = {0.48f, 0.37f, 0.71f},
 			LAVENDER = {0.66f, 0.58f, 0.91f},
 			// Fire's body (covering) and its flame (light kept under white, so it stays orange).
@@ -76,6 +81,8 @@ public final class HeroFx {
 	static final class State {
 		final HeightField ground;
 		final List<Piece> debris = new ArrayList<>();
+		/** The aftermath's hanging blocks (step B2b): more copies of the same, hung in shot 16's view for the film's own camera. */
+		final List<Piece> aftermath = new ArrayList<>();
 		/**
 		 * Vein segments, {@link #VEIN} numbers each: x0, z0, x1, z1 (from the pillar), distance from the root at each end, width, flicker
 		 * seed, and its vein's pace and delay (each vein crawls out at its own speed, some setting off late: never a ring growing evenly).
@@ -85,6 +92,17 @@ public final class HeroFx {
 		/** Crack points, per crack: a run of (x, z, distance) from the player; {@code crackStart[i]} where crack i begins, its count in {@code crackLength}. */
 		final float[] crackPoints;
 		final int[] crackStart, crackLength;
+		/**
+		 * Whether the film opened under a survived tribulation's own storm (step B3: it lingers into the film and thins away), so the deck
+		 * forms slowly above it; null until the deck first asks.
+		 */
+		Boolean stormCarried;
+		/**
+		 * Where its player's skin has its eyes (SkinEyes; read when the soul first draws, and again if the skin it wears changes, as a
+		 * downloaded one arrives: HeroFxLate#eyes), and the skin they were read from; null until then.
+		 */
+		com.example.defyingtheheavens.SkinEyes.Eyes eyes;
+		net.minecraft.resources.ResourceLocation eyesOf;
 
 		State(Level level, CinematicClient.Playing p) {
 			ground = HeightField.of(level, p.at.x, p.at.y, p.at.z, 32); // read once, about 60 thousand blocks: a few milliseconds
@@ -97,6 +115,26 @@ public final class HeroFx {
 				BlockState state = level.getBlockState(top);
 				if (state.isAir() || state.getRenderShape() != RenderShape.MODEL || !state.getFluidState().isEmpty()) continue;
 				debris.add(new Piece(state, top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5, i, a));
+			}
+			// The aftermath's hanging blocks (step B2b; its art review, round 3: on the player's own screen shot 16 showed one or two of the
+			// torn-up blocks, where the reference's frame is full of them). Sixteen more copies of the same blocks, hung round the player in
+			// shot 16's view: its camera 3.8 to their left and 4.6 in front, looking back at them. Each is at its own depth (5 to 16 blocks
+			// from that camera) and side of the frame, clear of its middle (the player and the soul above them). Only the film's own camera
+			// draws them, and only in that shot: they're put there inside the white-out.
+			if (!debris.isEmpty()) {
+				// (Shot 16 turned round the player where its own angle stood in rock: CinematicCamera#turnOf; they turn with it.)
+				float turn = CinematicCamera.turnOfShot(p, "16.");
+				for (int i = 0; i < 16; i++) {
+					double depth = 5 + 11 * GreyBox.h(p.seed, i, 50);
+					double side = (i % 2 == 0 ? 1 : -1) * (0.3 + 0.65 * GreyBox.h(p.seed, i, 51)) * depth;
+					double up = (-0.12 + 0.5 * GreyBox.h(p.seed, i, 52)) * depth * 0.45;
+					// From the camera, (-3.8, 2.4, 4.6) in the player's frame: along its view to the soul over them (0.636, 0.033, -0.77),
+					// and across it (0.77, 0, 0.636).
+					Vec3 at = CinematicCamera.local(p, p.at, new float[] {(float) (-3.8 + 0.636 * depth + 0.77 * side),
+							(float) (2.4 + 0.033 * depth + up), (float) (4.6 - 0.77 * depth + 0.636 * side)}, turn);
+					double y = Math.max(at.y, ground.at(at.x, at.z) + 1.3);
+					aftermath.add(new Piece(debris.get(i % debris.size()).state(), at.x, y, at.z, i, 0));
+				}
 			}
 			// The veins: 18 from the root at uneven angles, each a wandering line of segments, branching, each with its own pace and delay.
 			List<float[]> segs = new ArrayList<>();
@@ -203,8 +241,8 @@ public final class HeroFx {
 		return s;
 	}
 
-	/** How many of a swarm to draw, by the player's Particles setting. */
-	private static int count(int full) {
+	/** How many of a swarm to draw, by the player's Particles setting (HeroFxLate's swarms too). */
+	static int count(int full) {
 		ParticleStatus status = Minecraft.getInstance().options.particles().get();
 		return status == ParticleStatus.ALL ? full : status == ParticleStatus.DECREASED ? full / 2 : full / 4;
 	}
@@ -216,9 +254,12 @@ public final class HeroFx {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return false;
 		for (CinematicClient.Playing p : CinematicClient.playing()) {
-			if (!p.world.equals(mc.level.dimension()) || !p.probe.openSky()) continue;
-			float t = p.elapsed(0);
-			for (Sequence.Element e : p.seq.elements) if (e.kind().equals("storm_deck") && t >= e.from() && t < e.to()) return true;
+			if (!p.world.equals(mc.level.dimension()) || !p.probe.openSky() || p.probe.place() == CinematicClient.Place.STARS) continue;
+			float t = p.story(p.elapsed(0));
+			// The deck, and after the blast its ring of cloud (step B2b's) until the renewal clears the sky.
+			for (Sequence.Element e : p.seq.elements) {
+				if ((e.kind().equals("storm_deck") || e.kind().equals("vortex_ring")) && t >= e.from() && t < e.to()) return true;
+			}
 		}
 		return false;
 	}
@@ -236,28 +277,40 @@ public final class HeroFx {
 		CinematicClient.safely(() -> {
 			Minecraft mc = Minecraft.getInstance();
 			float partial = context.tickDelta();
-			for (CinematicClient.Playing p : CinematicClient.playing()) {
-				if (!p.world.equals(mc.level.dimension())) continue;
-				State st = state(p);
-				float t = p.elapsed(partial);
-				for (int pass = 0; pass < 2; pass++) {
-					for (Sequence.Element e : p.seq.elements) {
-						if (t < e.from() || t >= e.to() || !KINDS.contains(e.kind())) continue;
-						element(context, p, st, e, t, pass == 0);
+			try {
+				for (CinematicClient.Playing p : CinematicClient.playing()) {
+					if (!p.world.equals(mc.level.dimension())) continue;
+					State st = state(p);
+					// The story's moment (the short version shows the full film's: Playing#story, step B4).
+					float own = p.shown(partial), t = p.story(own);
+					// In the Netherworld, all of it in the ghost path's palette (each batch takes it as it begins: Fx#cold).
+					Fx.cold = p.probe.place() == CinematicClient.Place.NETHERWORLD ? 1 : 0;
+					// A cut of the full film opens and ends part-way through its story: its whole world eased in over the takeover and out over
+					// the hand-back on its own clock, as its grade is (#look; B4's gate, round 1: the deck was three-quarters formed in its
+					// first frame, and the end's gold strands vanished in one).
+					Fx.fade = storyFade(p, own);
+					for (int pass = 0; pass < 2; pass++) {
+						for (Sequence.Element e : p.seq.elements) {
+							if (t < e.from() || t >= e.to() || !built(e.kind()) || !here(p, e.kind())) continue;
+							element(context, p, st, e, t, pass == 0);
+						}
+					}
+					if (Fx.devThrowNow("painter")) {
+						// The failure-safety test (development only): a body drawn into the layer let go part-way, the shared builder left building.
+						Fx.end();
+						com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+								com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY);
+						throw new IllegalStateException("[DTH-FX] dev: a painter throws, the shared builder left building (the failure-safety test)");
 					}
 				}
-				if (Fx.devThrowNow("painter")) {
-					// The failure-safety test (development only): a body drawn into the layer let go part-way, the shared builder left building.
-					Fx.end();
-					com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
-							com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY);
-					throw new IllegalStateException("[DTH-FX] dev: a painter throws, the shared builder left building (the failure-safety test)");
-				}
+				Fx.end();
+			} finally {
+				Fx.cold = 0; // the layer's other painters (the tribulation's storm) in their own colours
+				Fx.fade = 1;
 			}
-			Fx.end();
 			GreyBox.render(context);
 			CinematicClient.Playing own = CinematicClient.own();
-			if (own != null) look(context, own, own.elapsed(partial));
+			if (own != null) look(context, own, own.shown(partial));
 		});
 	}
 
@@ -268,7 +321,7 @@ public final class HeroFx {
 			if (mc.level == null) return;
 			for (CinematicClient.Playing p : CinematicClient.playing()) {
 				if (!p.world.equals(mc.level.dimension())) continue;
-				float t = p.elapsed(context.tickDelta());
+				float t = p.story(p.shown(context.tickDelta()));
 				for (Sequence.Element e : p.seq.elements) {
 					if (e.kind().equals("debris") && t >= e.from() && t < e.to()) debris(context, p, state(p), e, t);
 				}
@@ -276,17 +329,27 @@ public final class HeroFx {
 		});
 	}
 
+	/** Whether a kind is drawn for real (here, or the second half's in HeroFxLate); the rest are still the grey box's. */
+	public static boolean built(String kind) {
+		return KINDS.contains(kind) || HeroFxLate.KINDS.contains(kind);
+	}
+
 	private static void element(WorldRenderContext ctx, CinematicClient.Playing p, State st, Sequence.Element e, float t, boolean cover) {
+		if (HeroFxLate.KINDS.contains(e.kind())) {
+			HeroFxLate.element(ctx, p, st, e, t, cover);
+			return;
+		}
 		float lt = t - e.from(), life = e.to() - e.from();
 		switch (e.kind()) {
 			// The cloud base's glow goes with the deck, before everything that hangs under it (the mushroom's billows cover it).
 			case "storm_deck" -> {
 				if (cover) {
-					stormDeck(p, e, t, lt, life);
+					stormDeck(p, st, e, t, lt, life);
 					deckLight(p, t);
 				}
 			}
 			case "dust_ring" -> dustRing(p, st, lt, life, cover);
+			case "water" -> water(p, st, t, cover);
 			case "mushroom" -> mushroom(p, e, lt, life, cover);
 			case "pillar" -> { if (!cover) pillar(p, st, e, t, lt, life); else pillarSpecks(p, lt, life); }
 			default -> {
@@ -332,17 +395,159 @@ public final class HeroFx {
 
 	// --- Act 1 ---
 
-	private static void stormDeck(CinematicClient.Playing p, Sequence.Element e, float t, float lt, float life) {
+	/** Whether a tribulation's storm hangs over where the film plays (the one just survived, let go to clear: step B3). */
+	private static boolean tribulationStormNear(CinematicClient.Playing p) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return false;
+		net.minecraft.world.phys.AABB over = new net.minecraft.world.phys.AABB(p.at.x - 96, p.at.y - 16, p.at.z - 96, p.at.x + 96, p.at.y + 200,
+				p.at.z + 96);
+		return !mc.level.getEntitiesOfClass(com.example.defyingtheheavens.TribulationCloud.class, over).isEmpty();
+	}
+
+	private static void stormDeck(CinematicClient.Playing p, State st, Sequence.Element e, float t, float lt, float life) {
 		if (!p.probe.openSky()) return; // underground, the rock is the sky
-		float alpha = fade(lt, life, 4, 25); // closing over the sky in the first four ticks, as the grade darkens the world
+		// Closing over the sky in the first four ticks, as the grade darkens the world; whole to the blast, where its ring of cloud
+		// (HeroFxLate's vortex_ring, the same cloud) takes over without a seam. Under a survived tribulation's own storm (step B3: it
+		// lingers into the film in the same rolling look, then thins away), it forms slowly above it instead, from tick 8 to 70, whole as
+		// the storm begins to thin: the one storm carried over.
+		if (st.stormCarried == null) st.stormCarried = tribulationStormNear(p);
+		float alpha = st.stormCarried ? smooth(8, 70, lt) : fade(lt, life, 4, 0);
 		// Wide enough that its edge sits low on the horizon from anywhere near (about 17 degrees up under clouds 128 blocks high), but
 		// never past what the camera draws (four times the render distance): at a short render distance it shrinks to fit.
 		double up = topY(p) - groundY(p);
 		double far = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.95;
 		float radius = (float) Math.min(Math.max(420, up * 3.3), Math.sqrt(Math.max(far * far - up * up, 64 * 64)));
 		Fx.begin(FxTextures.CLOUD, Fx.Mode.COVER, 1);
-		deckDisc(p.at.x, topY(p) - 0.5, p.at.z, radius, 1 / 115f, t * 0.0004f, STORM, alpha);
-		deckDisc(p.at.x, topY(p) - 4.0, p.at.z, radius * 0.9f, 1 / 60f, -t * 0.0006f + 0.37f, STORM_LOW, 0.45f * alpha);
+		deckDisc(p.at.x, topY(p) - 0.5, p.at.z, radius, 1 / 115f, t * 0.0004f, storm(p, false), alpha);
+		deckDisc(p.at.x, topY(p) - 4.0, p.at.z, radius * 0.9f, 1 / 60f, -t * 0.0006f + 0.37f, storm(p, true), 0.45f * alpha);
+	}
+
+	/**
+	 * The storm's colour where {@code p} plays (its lower, paler layer's if {@code low}): charcoal; under the Upper Realm's jade sky, with a
+	 * jade cast (B3, 2026-11-22). (In the Netherworld the ghost path's palette gives the charcoal its teal: Fx#cold.)
+	 */
+	static float[] storm(CinematicClient.Playing p, boolean low) {
+		if (p.probe.place() == CinematicClient.Place.JADE) return low ? JADE_STORM_LOW : JADE_STORM;
+		return low ? STORM_LOW : STORM;
+	}
+
+	/**
+	 * Whether element {@code kind} belongs where {@code p} plays (the brief §6.7; B3, 2026-11-22). Where the stars are the sky there are no
+	 * clouds: no storm deck, no ring of cloud after the blast, no fire spreading on a cloud base, no veins across it. Over water the ground
+	 * neither cracks nor throws up dust (the water answers with rings and spray instead: {@link #water}), and the water's own are drawn
+	 * only there.
+	 */
+	static boolean here(CinematicClient.Playing p, String kind) {
+		return switch (kind) {
+			case "storm_deck", "vortex_ring", "mushroom", "veins" -> p.probe.place() != CinematicClient.Place.STARS;
+			case "cracks", "dust_ring" -> !p.probe.water();
+			case "water" -> p.probe.water();
+			default -> true;
+		};
+	}
+
+	/** Where the gathering begins (its act, film tick 70: CinematicTimes), the water's ripples with it; how fast spray falls back (a tick, a tick). */
+	private static final float GATHER_FROM = 70, GRAVITY = 0.04f;
+	/** Where a water ring is asked whether it lies over water (one, used again: nothing allocated each frame; the render thread's only). */
+	private static final BlockPos.MutableBlockPos WATER_AT = new BlockPos.MutableBlockPos();
+
+	/**
+	 * Over water (CinematicClient.Probe#water; the brief §6.7, "Over water: rings on the water and spray"; B3, 2026-11-22), the water
+	 * answers the film. As the qi gathers, ripples run out from the player, one every 18 ticks. As the pillar strikes, and again at the
+	 * blast, three rings race out across it one after another (the blast's the farthest), and spray is thrown up round the pillar's foot
+	 * and falls back, under a mist. Foam: a pale body covering the water, so it reads by day; the light's gold along its crest.
+	 */
+	private static void water(CinematicClient.Playing p, State st, float t, boolean cover) {
+		Sequence.Element pillar = find(p, "pillar");
+		float strike = pillar == null ? 240 : pillar.from(), blast = p.story(p.seq.blast); // (the blast's story tick: the short's is its own)
+		double x = p.at.x, z = p.at.z, y0 = st.ground.at(x, z);
+		if (cover) Fx.begin(FxTextures.RIBBON, Fx.Mode.COVER, 1);
+		else Fx.begin(FxTextures.RIBBON, Fx.Mode.LIGHT, 1.0f);
+		for (float born = GATHER_FROM; born < strike; born += 18) ripple(x, y0, z, t - born, 42, 1.2f, 0.28f, 0.6f, 1.2f, 0.65f, cover);
+		for (int k = 0; k < 3; k++) {
+			ripple(x, y0, z, t - strike - k * 7, 50, 1.5f, 0.85f, 1.0f, 2.6f, 0.85f, cover);
+			ripple(x, y0, z, t - blast - k * 6, 66, 2.0f, 1.35f, 1.4f, 4.0f, 0.9f, cover);
+		}
+		spray(p, st, x, y0, z, t - strike, 0.6f, 300, cover);
+		spray(p, st, x, y0, z, t - blast, 1.0f, 500, cover);
+	}
+
+	/**
+	 * One ring running out over the water at {@code y}, {@code age} ticks into its {@code life}: from radius {@code r0} at {@code speed} a
+	 * tick, its band {@code w0} widening to {@code w1}, fading as it goes.
+	 */
+	private static void ripple(double x, double y, double z, float age, float life, float r0, float speed, float w0, float w1, float strength,
+							   boolean cover) {
+		if (age < 0 || age >= life) return;
+		float f = age / life, r = r0 + speed * age, w = Mth.lerp(f, w0, w1);
+		float a = strength * (float) Math.pow(1 - f, 1.4) * smooth(0, 4, age);
+		int sides = Mth.clamp((int) (r * 4), 32, 160);
+		if (cover) waterRing(x, y + 0.03, z, Math.max(0.05f, r - w), r, sides, FOAM, a * 0.5f);
+		else waterRing(x, y + 0.04, z, Math.max(0.05f, r - w * 0.45f), r, sides, SHEEN, a * 0.3f);
+	}
+
+	/**
+	 * A ring lying level on the water at {@code y}, from radius {@code r0} to {@code r1}: only its stretches over water, so it stops at the
+	 * shore. Its texture held at its middle column (never one round glow stretched round it).
+	 */
+	private static void waterRing(double x, double y, double z, float r0, float r1, int sides, float[] c, float a) {
+		Level level = Minecraft.getInstance().level;
+		if (level == null || a <= 0) return;
+		BlockPos.MutableBlockPos pos = WATER_AT;
+		int under = Mth.floor(y - 0.3);
+		for (int i = 0; i < sides; i++) {
+			double t0 = i * Math.PI * 2 / sides, t1 = (i + 1) * Math.PI * 2 / sides, mid = (t0 + t1) / 2, rm = (r0 + r1) / 2;
+			pos.set(Mth.floor(x + Math.cos(mid) * rm), under, Mth.floor(z + Math.sin(mid) * rm));
+			if (!level.getFluidState(pos).is(FluidTags.WATER)) continue;
+			double c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+			Fx.v(x + c0 * r0, y, z + s0 * r0, 0.5f, 0, c[0], c[1], c[2], a);
+			Fx.v(x + c0 * r1, y, z + s0 * r1, 0.5f, 1, c[0], c[1], c[2], a);
+			Fx.v(x + c1 * r1, y, z + s1 * r1, 0.5f, 1, c[0], c[1], c[2], a);
+			Fx.v(x + c1 * r0, y, z + s1 * r0, 0.5f, 0, c[0], c[1], c[2], a);
+		}
+	}
+
+	/**
+	 * Spray thrown up round the pillar's foot {@code age} ticks ago ({@code power}: the blast's goes higher, wider and more of it): a crown
+	 * of water rising round the foot and falling back as it spreads, drops each on its own arc until they fall back into the water, and a
+	 * mist spreading over it. Foam, with a glint of the light on it.
+	 */
+	private static void spray(CinematicClient.Playing p, State st, double x, double y0, double z, float age, float power, int salt, boolean cover) {
+		if (age < 0 || age > 70) return;
+		float rise = smooth(0, 8, age) * (1 - smooth(8, 28, age));
+		if (rise > 0) {
+			float radius = (1.5f + 0.25f * age) * (0.8f + 0.4f * power), height = (3 + 4 * power) * rise;
+			Fx.begin(FxTextures.FLOW, cover ? Fx.Mode.COVER : Fx.Mode.LIGHT, 1);
+			float[] c = cover ? FOAM : SHEEN;
+			Fx.groundWall(st.ground, x, z, radius, height, 48, 6, age * 0.02f, c[0], c[1], c[2], (cover ? 0.55f : 0.25f) * rise, 0);
+		}
+		int drops = count((int) (70 + 70 * power));
+		if (cover) Fx.begin(FxTextures.GLOW, Fx.Mode.COVER, 1);
+		else Fx.begin(FxTextures.SPARK, Fx.Mode.LIGHT, 1.2f);
+		for (int i = 0; i < drops; i++) {
+			int id = salt + i;
+			float tau = age - GreyBox.h(p.seed, id, 5) * 6;
+			if (tau <= 0) continue;
+			float up = (0.32f + GreyBox.h(p.seed, id, 4) * 0.45f) * (0.75f + 0.5f * power);
+			double h = up * tau - 0.5 * GRAVITY * tau * tau;
+			if (h < 0) continue; // back in the water
+			double a = GreyBox.h(p.seed, id, 1) * Math.PI * 2;
+			double d = 0.6 + GreyBox.h(p.seed, id, 2) * 1.6 + (0.12 + GreyBox.h(p.seed, id, 3) * 0.33) * (0.7 + 0.6 * power) * tau;
+			float half = (0.14f + GreyBox.h(p.seed, id, 6) * 0.16f) * (0.8f + 0.5f * power);
+			double px = x + Math.cos(a) * d, py = y0 + h, pz = z + Math.sin(a) * d;
+			if (cover) Fx.sprite(px, py, pz, half, 0, FOAM[0], FOAM[1], FOAM[2], 0.75f);
+			else Fx.sprite(px, py, pz, half * 0.7f, 0, SHEEN[0], SHEEN[1], SHEEN[2], 0.45f);
+		}
+		if (!cover) return;
+		Fx.begin(FxTextures.PUFF, Fx.Mode.COVER, 1);
+		float f = Mth.clamp(age / 60f, 0, 1);
+		for (int i = 0, puffs = count(12); i < puffs; i++) {
+			int id = salt + 100 + i;
+			double a = GreyBox.h(p.seed, id, 1) * Math.PI * 2, d = (1.5 + 3.5 * GreyBox.h(p.seed, id, 2)) * (0.6 + f * (1 + power));
+			float half = (1.2f + 1.8f * f) * (0.8f + 0.5f * power), alpha = 0.3f * (1 - f) * smooth(0, 5, age);
+			Fx.sprite(x + Math.cos(a) * d, y0 + 0.4 + f * 2.5 * GreyBox.h(p.seed, id, 3), z + Math.sin(a) * d, half, GreyBox.h(p.seed, id, 4) * 6,
+					FOAM[0], FOAM[1], FOAM[2], alpha);
+		}
 	}
 
 	/** A cloud layer at height y: a disc of rings, its texture laid flat across it (repeating every 1/scale blocks), its edge fading. */
@@ -376,6 +581,9 @@ public final class HeroFx {
 		float lt = t - pillar.from() - 3;
 		float k = CinematicCamera.heightScale(p);
 		float on = Mth.clamp(lt / 10f, 0, 1) * (1 - smooth(pillar.to() - pillar.from() - 20, pillar.to() - pillar.from(), lt + 3));
+		// (Step B2b: gone as the pillar thins to a ghost and the vortex opens, 332-352, not with the pillar's end at 385: lit on, the cloud
+		// base read as a ball of fire where the reference's frame is dark round a crimson vortex. Nothing before 332 changes.)
+		on *= 1 - smooth(332, 352, t);
 		float flicker = 0.88f + 0.12f * Mth.sin(t * 0.7f) * Mth.sin(t * 0.31f + 1.3f);
 		if (p.probe.openSky()) {
 			float reach = 140 * k * (0.55f + 0.45f * Ease.CUBIC_OUT.between(lt, 0, 45));
@@ -459,7 +667,7 @@ public final class HeroFx {
 		double x = p.at.x, z = p.at.z;
 		HeightField g = st.ground;
 		// Its birth: gold light welling up under the player before the first ring is drawn, fading as the array grows out of it.
-		float birth = 1 - smooth(4, 16, lt);
+		float birth = smooth(0, 2, lt) * (1 - smooth(4, 16, lt)); // eased in over two ticks (B2a's technical review), never popping on
 		if (birth > 0) {
 			Fx.begin(FxTextures.SOFT, Fx.Mode.LIGHT, 1.0f);
 			Fx.groundSquare(g, x, z, size * 0.9f, 6, 0, 0.04f, GOLD[0], GOLD[1], GOLD[2], 0.6f * birth * out);
@@ -710,31 +918,56 @@ public final class HeroFx {
 		if (buffers == null) return;
 		PoseStack pose = ctx.matrixStack();
 		Vec3 cam = ctx.camera().getPosition();
-		// Lit by the fire while it burns (from the fan to the pillar's end): full block light, so they show warm against the gold, never black.
-		float fireLit = smooth(100, 116, t) * (1 - smooth(440, 460, t));
+		// Lit by the fire while it burns (from the fan to the pillar's end): full block light, so they show warm against the gold, never black;
+		// and again by the blast (step B2b), hanging gold-lit before the world drains grey.
+		float fireLit = Math.max(smooth(100, 116, t) * (1 - smooth(365, 385, t)), smooth(528, 531, t) * (1 - smooth(556, 580, t)));
 		org.joml.Vector3f look = ctx.camera().getLookVector();
 		boolean own = CinematicClient.own() == p;
 		for (Piece piece : st.debris) {
 			if (!debrisAt(p, piece, e, t, cam.x, cam.y, cam.z, look.x(), look.y(), look.z(), own)) continue;
-			int i = piece.index();
-			double x = DEBRIS_AT[0], y = DEBRIS_AT[1], z = DEBRIS_AT[2];
-			float spin = (float) DEBRIS_AT[3], scale = (float) DEBRIS_AT[4];
-			pose.pushPose();
-			try { // the level's pose stack must come back level whatever happens (vanilla checks it after the entities)
-				pose.translate(x - cam.x, y - cam.y, z - cam.z);
-				SPIN.rotationY(Mth.DEG_TO_RAD * spin * (GreyBox.h(p.seed, i, 38) < 0.5 ? 1 : -1))
-						.rotateX(Mth.DEG_TO_RAD * spin * 0.7f).rotateZ(Mth.DEG_TO_RAD * (spin * 0.4f + i * 17));
-				pose.mulPose(SPIN);
-				pose.scale(scale, scale, scale);
-				pose.translate(-0.5, -0.5, -0.5);
-				int light = LevelRenderer.getLightColor(mc.level, AT.set(x, y + 0.6, z));
-				int block = Math.max(net.minecraft.client.renderer.LightTexture.block(light), Math.round(15 * fireLit));
-				light = net.minecraft.client.renderer.LightTexture.pack(block, net.minecraft.client.renderer.LightTexture.sky(light));
-				mc.getBlockRenderer().renderSingleBlock(piece.state(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
-			} finally {
-				pose.popPose();
-			}
+			drawPiece(mc, buffers, pose, cam, p, piece, fireLit);
 		}
+		// The aftermath's, for the film's own camera in shot 16 (gold-lit by the blast as they come, then grey as the world drains).
+		if (own) for (Piece piece : st.aftermath) if (aftermathAt(p, piece, t)) drawPiece(mc, buffers, pose, cam, p, piece, fireLit);
+	}
+
+	/** Torn-up block {@code piece} drawn where {@link #DEBRIS_AT} puts it, lit by the fire by {@code fireLit} (full block light at 1). */
+	private static void drawPiece(Minecraft mc, MultiBufferSource buffers, PoseStack pose, Vec3 cam, CinematicClient.Playing p, Piece piece,
+								  float fireLit) {
+		int i = piece.index();
+		double x = DEBRIS_AT[0], y = DEBRIS_AT[1], z = DEBRIS_AT[2];
+		float spin = (float) DEBRIS_AT[3], scale = (float) DEBRIS_AT[4];
+		pose.pushPose();
+		try { // the level's pose stack must come back level whatever happens (vanilla checks it after the entities)
+			pose.translate(x - cam.x, y - cam.y, z - cam.z);
+			SPIN.rotationY(Mth.DEG_TO_RAD * spin * (GreyBox.h(p.seed, i, 38) < 0.5 ? 1 : -1))
+					.rotateX(Mth.DEG_TO_RAD * spin * 0.7f).rotateZ(Mth.DEG_TO_RAD * (spin * 0.4f + i * 17));
+			pose.mulPose(SPIN);
+			pose.scale(scale, scale, scale);
+			pose.translate(-0.5, -0.5, -0.5);
+			int light = LevelRenderer.getLightColor(mc.level, AT.set(x, y + 0.6, z));
+			int block = Math.max(net.minecraft.client.renderer.LightTexture.block(light), Math.round(15 * fireLit));
+			light = net.minecraft.client.renderer.LightTexture.pack(block, net.minecraft.client.renderer.LightTexture.sky(light));
+			mc.getBlockRenderer().renderSingleBlock(piece.state(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+		} finally {
+			pose.popPose();
+		}
+	}
+
+	/**
+	 * Where aftermath block {@code piece} is at {@code t}, into {@link #DEBRIS_AT}: hung where it was put, bobbing a little and turning
+	 * slowly, grown in inside the white-out (553-556, while the film's own screen is white). False outside 553-600 (shot 16 ends at 600,
+	 * with the other torn-up blocks, cut to the soul standing above the body).
+	 */
+	private static boolean aftermathAt(CinematicClient.Playing p, Piece piece, float t) {
+		if (t < 553 || t >= 600) return false;
+		int i = piece.index();
+		DEBRIS_AT[0] = piece.x();
+		DEBRIS_AT[1] = piece.y() + 0.12 * Mth.sin(t * 0.08f + i * 1.7f);
+		DEBRIS_AT[2] = piece.z();
+		DEBRIS_AT[3] = 40 * i + (t - 553) * (0.8f + GreyBox.h(p.seed, i, 53) * 1.4f);
+		DEBRIS_AT[4] = (0.5f + GreyBox.h(p.seed, i, 54) * 0.45f) * smooth(553, 556, t);
+		return true;
 	}
 
 	/**
@@ -793,12 +1026,17 @@ public final class HeroFx {
 
 	/** Into the layer: an orange glow behind each torn-up block (the block itself hides its middle: a rim of firelight round it). */
 	private static void debrisGlow(CinematicClient.Playing p, State st, Sequence.Element e, float t) {
-		float fireLit = smooth(100, 116, t) * (1 - smooth(440, 460, t));
+		float fireLit = Math.max(smooth(100, 116, t) * (1 - smooth(365, 385, t)), smooth(528, 531, t) * (1 - smooth(556, 580, t)));
 		if (fireLit <= 0) return;
 		Fx.begin(FxTextures.SOFT, Fx.Mode.LIGHT, 1.5f);
 		boolean own = CinematicClient.own() == p;
 		for (Piece piece : st.debris) {
 			if (!debrisAt(p, piece, e, t, Fx.camX, Fx.camY, Fx.camZ, Fx.lookX, Fx.lookY, Fx.lookZ, own)) continue;
+			float flick = 0.85f + 0.15f * Mth.sin(t * 0.9f + piece.index() * 2.3f);
+			Fx.sprite(DEBRIS_AT[0], DEBRIS_AT[1], DEBRIS_AT[2], 1.1f * (float) DEBRIS_AT[4], 0, ORANGE[0], ORANGE[1], ORANGE[2], 0.85f * fireLit * flick);
+		}
+		if (own) for (Piece piece : st.aftermath) {
+			if (!aftermathAt(p, piece, t)) continue;
 			float flick = 0.85f + 0.15f * Mth.sin(t * 0.9f + piece.index() * 2.3f);
 			Fx.sprite(DEBRIS_AT[0], DEBRIS_AT[1], DEBRIS_AT[2], 1.1f * (float) DEBRIS_AT[4], 0, ORANGE[0], ORANGE[1], ORANGE[2], 0.85f * fireLit * flick);
 		}
@@ -939,11 +1177,14 @@ public final class HeroFx {
 		double head = foot + (top - foot) * climb;
 		float thick = 0.3f + 0.7f * Ease.CUBIC_OUT.between(lt, 3, 14);
 		// After Act 3 it narrows to a slender beam (the soul climbs into it in Act 4, its close shots orbiting a few blocks off).
-		thick *= 1 - 0.55f * smooth(330, 350, t);
+		// (Step B2b: thinner still, to a ghost, as the vortex opens and the beam fades out by 385, the reference's "the beam thins and fades to
+		// a ghost": the soul's close shots that follow are not lost in its light.)
+		thick *= 1 - 0.8f * smooth(332, 352, t);
 		float out = 1 - smooth(life - 20, life, lt);
 		// Seen from far off (the far shot, 120 blocks away) drawn wider, as wide to the eye as from 45 blocks: the column, not the burst at
 		// its top, stays the subject.
-		float farW = (float) Math.max(1, Math.hypot(Fx.camX - x, Fx.camZ - z) / 45);
+		// Held to four times (180 blocks: past every shot of the film's), so a watcher very far off doesn't see a band (B2a's technical review).
+		float farW = (float) Mth.clamp(Math.hypot(Fx.camX - x, Fx.camZ - z) / 45, 1, 4);
 		float r = radius * thick * farW;
 		// Flaring a little as it rises (to 1.5 times its foot's width at the clouds).
 		float topR = r * (float) (1 + 0.5 * climb);
@@ -952,29 +1193,39 @@ public final class HeroFx {
 		float scroll = -t * 0.09f;
 		// Looked up along (its length folded toward the vanishing point, every layer piling on the last), its heat is held lower, so the
 		// shaft stays gold flame round a narrow cream core instead of one white wedge; the orange tongues licking up it take over.
-		float endOn = smooth(0.6f, 0.95f, Fx.lookY);
+		// End-on by how far the camera stands from its foot, level, not by where the camera looks (B2a's technical review): in full within
+		// 10 blocks (shot 9 stands 9.2 off, under it), none from 18 (shot 8 stands 20 off, a watcher 24), whichever way either looks.
+		// (B2b's first try, the angle from the camera to its head, dimmed every camera within some 42 blocks of a pillar 128 tall: shot 8
+		// and a near watcher's Act 3 too, B2a's accepted look; its technical review, round 1.)
+		float endOn = 1 - smooth(10, 18, (float) Math.hypot(Fx.camX - x, Fx.camZ - z));
 		float dim = 1 - 0.5f * endOn;
+		// Where the stars are the sky (no clouds: CinematicClient.Place#STARS; B3, 2026-11-22), it thins away as it rises, into them, with no
+		// cloud base for its head to flare into: every layer's light falls to nothing at its top.
+		boolean toStars = p.probe.place() == CinematicClient.Place.STARS;
+		float headLight = toStars ? 0 : 1;
 		// The wide haze about it, facing the camera whichever way it's seen.
 		Fx.begin(FxTextures.RIBBON, Fx.Mode.LIGHT, 1.0f);
 		Fx.path();
 		Fx.point(x, foot, z, r * 9, 0, ORANGE[0], ORANGE[1], ORANGE[2], 0.25f * out * dim);
-		Fx.point(x, head, z, topR * 9, height / 20, ORANGE[0], ORANGE[1], ORANGE[2], 0.18f * out * dim);
+		Fx.point(x, head, z, topR * 9, height / 20, ORANGE[0], ORANGE[1], ORANGE[2], 0.18f * out * dim * headLight);
 		Fx.ribbon();
 		// The gold body of streaming flame (both halves of each tube add, so the middle is brightest: kept low enough that the body stays
 		// gold and orange, white only in the core), the cream-white core. (No wide outer tube: seen from near the foot its straight sides
 		// stood out as a flat wedge; the haze above and the tongues below give the glow round it.)
 		Fx.begin(FxTextures.FLOW, Fx.Mode.HEAT, 1.2f);
-		Fx.tube(x, z, foot, head, r, topR, 20, 2, scroll, scroll + height / 6, GOLD[0], GOLD[1], GOLD[2], 0.44f * out * flicker * dim, 1.0f, 0.45f);
+		Fx.tube(x, z, foot, head, r, topR, 20, 2, scroll, scroll + height / 6, GOLD[0], GOLD[1], GOLD[2], 0.44f * out * flicker * dim, 1.0f,
+				0.45f * headLight);
 		Fx.tube(x, z, foot, head, r * 0.72f, topR * 0.72f, 16, 3, scroll * 1.4f + 0.3f, scroll * 1.4f + 0.3f + height / 5,
-				ORANGE[0], ORANGE[1], ORANGE[2], 0.36f * out * dim, 0.8f, 0.4f);
+				ORANGE[0], ORANGE[1], ORANGE[2], 0.36f * out * dim, 0.8f, 0.4f * headLight);
 		Fx.begin(FxTextures.RIBBON, Fx.Mode.HEAT, 2.4f);
 		Fx.path();
 		Fx.point(x, foot, z, r * 0.27f * (1 - 0.3f * endOn), scroll * 2, CREAM[0], CREAM[1], CREAM[2], out * 0.9f * (1 - 0.35f * endOn));
-		Fx.point(x, head, z, topR * 0.27f * (1 - 0.3f * endOn), scroll * 2 + height / 8, CREAM[0], CREAM[1], CREAM[2], out * 0.55f * (1 - 0.35f * endOn));
+		Fx.point(x, head, z, topR * 0.27f * (1 - 0.3f * endOn), scroll * 2 + height / 8, CREAM[0], CREAM[1], CREAM[2],
+				out * 0.55f * (1 - 0.35f * endOn) * headLight);
 		Fx.ribbon();
 		// Under clouds, its head flares out into the fire it feeds (the top seventh of it widening to two and a half times), so the column
 		// runs into the vortex's middle instead of meeting it as a thin rod.
-		if (p.probe.openSky()) {
+		if (p.probe.openSky() && !toStars) {
 			float neck = smooth(6, 16, lt) * out;
 			double neckFoot = head - height * 0.14;
 			Fx.begin(FxTextures.FLOW, Fx.Mode.LIGHT, 1.2f);
@@ -1002,8 +1253,10 @@ public final class HeroFx {
 					float rr = Mth.lerp((float) ((y - foot) / Math.max(1, height)), r, topR) * rk;
 					double a = a0 + y * 0.09 + t * 0.03;
 					float w = (pass == 0 ? 0.9f : 1.5f) * rr * Mth.sin(Mth.PI * u);
+					// (Toward the stars, thinning with the column as they climb.)
+					float rise = toStars ? 1 - (float) ((y - foot) / Math.max(1, top - foot)) : 1;
 					Fx.point(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, w, u * 2 - t * 0.05f, col[0], col[1], col[2],
-							(pass == 0 ? 0.62f * dim : 0.6f * (1 + 0.25f * endOn)) * Mth.sin(Mth.PI * u) * out);
+							(pass == 0 ? 0.62f * dim : 0.6f * (1 + 0.25f * endOn)) * Mth.sin(Mth.PI * u) * out * rise);
 				}
 				Fx.ribbon();
 			}
@@ -1250,11 +1503,45 @@ public final class HeroFx {
 
 	private static final Vector4f SCRATCH = new Vector4f();
 
+	/** The world as it is: the grade's neutral (exposure, sky, saturation, contrast, tint red, green and blue, vignette). */
+	private static final float[] NEUTRAL = {1, 1, 1, 1, 1, 1, 1, 0};
+
+	/**
+	 * How much of a cut of the full film (the short version, step B4) shows at its own tick {@code own}: eased in over its takeover and out
+	 * over its hand-back, for it opens and ends part-way through the full film's story (its grade, #look; its world, #paint through
+	 * Fx#fade). The full film begins and ends at the world as it is: 1 throughout.
+	 */
+	static float storyFade(CinematicClient.Playing p, float own) {
+		if (p.seq.story == null) return 1;
+		float in = Ease.SMOOTH.apply(Mth.clamp(own / Math.max(1, p.seq.blendIn), 0, 1));
+		float out = Ease.SMOOTH.apply(Mth.clamp((p.length - own) / Math.max(1, p.seq.blendOut), 0, 1));
+		return Math.min(in, out);
+	}
+
 	/** The sequence's grade at {@code t} (its keys eased between), the radial blur aimed at the player's chest. */
-	private static void look(WorldRenderContext context, CinematicClient.Playing p, float t) {
+	private static void look(WorldRenderContext context, CinematicClient.Playing p, float own) {
+		float t = p.story(own);
 		float[] g = p.seq.gradeAt(t);
-		if (g != null) FxPost.grade(g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]);
-		float radial = p.seq.radialAt(t);
+		if (g != null) {
+			// A cut of the full film (the short version, step B4) opens part-way through its darkness and ends before its light is the
+			// world's again: its grade is eased in from the world as it is over the takeover, and back to it over the hand-back. (The full
+			// film's own grade begins and ends at the world as it is, so it is left alone.)
+			float to = storyFade(p, own);
+			if (to < 1) for (int i = 0; i < 8; i++) g[i] = Mth.lerp(to, NEUTRAL[i], g[i]);
+			// In the Netherworld the grade's tint is turned cold as the film's light is (a warm moment at the strike a cold one: Fx#cold).
+			float tr = g[4], tg = g[5], tb = g[6];
+			if (p.probe.place() == CinematicClient.Place.NETHERWORLD && tr > tb) {
+				float warm = Mth.clamp((tr - tb) * 2 / Math.max(tr, 1.0E-4f), 0, 1), mid = (tr + tg) / 2;
+				tr = Mth.lerp(warm, tr, tb);
+				tg = Mth.lerp(warm, tg, mid);
+				tb = Mth.lerp(warm, tb, mid);
+			}
+			// Where the stars are the sky, it is dark already and they are what the pillar runs to: never darkened away (SkyDark multiplies
+			// the sky after the exposure, so its inverse shows the sky as it is while the world about it is darkened).
+			float skyDark = p.probe.place() == CinematicClient.Place.STARS ? 1 / Math.max(0.25f, g[0]) : g[1];
+			FxPost.grade(g[0], skyDark, g[2], g[3], tr, tg, tb, g[7]);
+		}
+		float radial = p.seq.radialAt(t) * storyFade(p, own); // (the story's: the short version's that of the full film's moment, eased as the grade)
 		if (CinematicSettings.reduceMotion) radial *= 0.4f;
 		if (radial > 0) {
 			Matrix4f view = context.matrixStack().last().pose();

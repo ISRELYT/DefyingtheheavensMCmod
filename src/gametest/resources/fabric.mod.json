@@ -141,7 +141,8 @@
       "com.example.defyingtheheavens.ManualsGameTests",
       "com.example.defyingtheheavens.AssetsGameTests",
       "com.example.defyingtheheavens.DevToolsGameTests",
-      "com.example.defyingtheheavens.CinematicsGameTests"
+      "com.example.defyingtheheavens.CinematicsGameTests",
+      "com.example.defyingtheheavens.SkinEyesGameTests"
     ]
   }
 }

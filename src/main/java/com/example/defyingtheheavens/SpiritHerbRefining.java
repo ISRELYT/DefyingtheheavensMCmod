@@ -28,9 +28,13 @@ public final class SpiritHerbRefining {
 	/** Every herb item (a GinsengItem), to rest together. */
 	private static List<Item> herbs;
 
-	/** Whether {@code c} eats herbs for their essence: one of the living, its meridians open, its heaven path practising it. */
+	/**
+	 * Whether {@code c} eats herbs for their essence: one of the living, its meridians open, its heaven path practising it, its roots holding
+	 * wood (since 2026-11-23: CultivationMethods#barredBy; no herb eaten for nothing by one it bars).
+	 */
 	public static boolean practises(PlayerCultivation c) {
-		return HeavenMethods.canLearn(c) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.SPIRIT_HERB_REFINING;
+		return HeavenMethods.canLearn(c) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.SPIRIT_HERB_REFINING
+				&& CultivationMethods.barredBy(c, CultivationMethod.SPIRIT_HERB_REFINING) == null;
 	}
 
 	/** What a herb of {@code grade} wins of the stage of a heaven path standing in {@code realm}. */

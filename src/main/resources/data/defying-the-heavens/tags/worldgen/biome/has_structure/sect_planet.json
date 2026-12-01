@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#defying-the-heavens:has_structure/sect",
+    "defying-the-heavens:astral_crystal"
+  ]
+}

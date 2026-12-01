@@ -58,6 +58,13 @@ public final class ModBiomes {
 	public static final ResourceKey<Biome> ASTRAL_CRYSTAL = key("astral_crystal");
 	public static final ResourceKey<Biome> ASTRAL_BARREN = key("astral_barren");
 	/**
+	 * The Decaying Corpse Realms' own (the Astral brief's Part F, §7.6; CorpseNoise swaps them in over vanilla's): the rot barrens, where
+	 * decay has broken through (ash-grey ground, bone outcrops, dead trees, a low cold mist, no beasts), and the essence hollows, where the
+	 * corpse's last essence pools under a vein (its glowing veins, red motes of essence on the air).
+	 */
+	public static final ResourceKey<Biome> CORPSE_ROT = key("corpse_rot_barrens");
+	public static final ResourceKey<Biome> CORPSE_HOLLOW = key("corpse_essence_hollow");
+	/**
 	 * The Great Void Realm (2026-10-25; dimension/great_void.json picks them by the terrain's own noises, see
 	 * ModNoiseSettings#greatVoid): the Void Steppes, silvered grass under the stars; the five Dao fields, each where one element's law
 	 * runs strong (its qi thick, so its methods cultivate the faster: QiElement; its spells the stronger and the element it overcomes
@@ -275,6 +282,27 @@ public final class ModBiomes {
 				new BiomeSpecialEffects.Builder().skyColor(0x000000).fogColor(0x0C0C10).waterColor(WATER).waterFogColor(WATER_FOG)
 						.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS),
 				new MobSpawnSettings.Builder().build(), astralFeatures(placed, carvers)));
+		// The corpse realms' own (Part F): the Overworld's rock beneath them as the planets' own (astralFeatures' order, beside vanilla's
+		// biomes), the barrens' dead trees and bone outcrops the Netherworld's, nothing born of either.
+		BiomeGenerationSettings.Builder rot = astralFeatureBuilder(placed, carvers);
+		rot.addFeature(net.minecraft.world.level.levelgen.GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NW_BONE_PILE);
+		// Its dead trees at the Netherworld's full count (round 1's review: the rare ones, one seen in three takes), its ash thicker; its low
+		// cold mist the fog's (CorpseSky#fog).
+		rot.addFeature(net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NW_DEAD_TREE);
+		context.register(CORPSE_ROT, biome(true, 0.5f, 0.2f,
+				new BiomeSpecialEffects.Builder().skyColor(0x8C9496).fogColor(0xA4ACA8).waterColor(0x5A6A66).waterFogColor(0x1C2624)
+						.foliageColorOverride(0x8A8670).grassColorOverride(0x8A8670)
+						.ambientParticle(new AmbientParticleSettings(ParticleTypes.WHITE_ASH, 0.05f))
+						.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS),
+				new MobSpawnSettings.Builder().build(), rot.build()));
+		BiomeGenerationSettings.Builder hollow = astralFeatureBuilder(placed, carvers);
+		BiomeDefaultFeatures.addPlainGrass(hollow);
+		context.register(CORPSE_HOLLOW, biome(true, 0.6f, 0.6f,
+				new BiomeSpecialEffects.Builder().skyColor(0x7C9A94).fogColor(0x86AAA2).waterColor(0x3FB8A8).waterFogColor(0x0E3A34)
+						.foliageColorOverride(0x5E9A6E).grassColorOverride(0x5E9A6E)
+						.ambientParticle(new AmbientParticleSettings(ParticleTypes.CRIMSON_SPORE, 0.008f))
+						.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS),
+				new MobSpawnSettings.Builder().build(), hollow.build()));
 
 		// The Great Void. No rain or snow under the stars; farm beasts on the steppes and in the wood. Its herbs, spirit stone, jade, qi
 		// veins and Cultivation Fruit are the Jade Firmament's, and its Dao Steles (everywhere but the shore: DaoSteleFeature carves them
@@ -499,6 +527,11 @@ public final class ModBiomes {
 	 * keep one order across them all).
 	 */
 	private static BiomeGenerationSettings astralFeatures(HolderGetter<PlacedFeature> placed, HolderGetter<ConfiguredWorldCarver<?>> carvers) {
+		return astralFeatureBuilder(placed, carvers).build();
+	}
+
+	/** {@link #astralFeatures}' builder, for a biome that adds its own after them (the corpse realms'). */
+	private static BiomeGenerationSettings.Builder astralFeatureBuilder(HolderGetter<PlacedFeature> placed, HolderGetter<ConfiguredWorldCarver<?>> carvers) {
 		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placed, carvers);
 		BiomeDefaultFeatures.addDefaultCarversAndLakes(builder);
 		BiomeDefaultFeatures.addDefaultCrystalFormations(builder);
@@ -508,7 +541,7 @@ public final class ModBiomes {
 		BiomeDefaultFeatures.addSurfaceFreezing(builder);
 		BiomeDefaultFeatures.addDefaultOres(builder);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder);
-		return builder.build();
+		return builder;
 	}
 
 	/** The Netherworld's monsters: Hungry Ghosts, in packs of two to four. */

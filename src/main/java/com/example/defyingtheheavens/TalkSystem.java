@@ -843,7 +843,7 @@ public final class TalkSystem {
 		String path = npc.getFaction().getId();
 		// A body cultivator says what it is: no qi in it, the body its way (CultivatorNpc#isBodyCultivator); a rogue one, in its own words.
 		Component who = sect != null
-				? Component.translatable(ModLang.talkLine("self.sect", path), name, npc.getTitle().getDisplayName(sect.isClan(), sect.isHoly(), sect.isImmortal()), sect.name, realm)
+				? Component.translatable(ModLang.talkLine("self.sect", path), name, npc.getTitle().getDisplayName(sect.isClan(), sect.isHoly(), sect.isImmortal()), PlanetLife.named(sect), realm)
 				: Component.translatable(ModLang.talkLine(npc.isBodyCultivator() ? "self.body_rogue" : "self.rogue", path), name, realm);
 		MutableComponent answer = Component.empty().append(who).append(" ");
 		if (npc.isBodyCultivator() && sect != null) answer.append(Component.translatable(ModLang.talkLine("self.body", path))).append(" ");
@@ -977,9 +977,11 @@ public final class TalkSystem {
 		Sect.Member master = sect.master();
 		int count = sect.members.size();
 		Component about;
-		if (master == null) about = Component.translatable(ModLang.talkLine("sect.no_master"), sect.name, count, path);
-		else if (master.id.equals(npc.getUUID())) about = Component.translatable(ModLang.talkLine("sect.self_master"), sect.name, count, path);
-		else about = Component.translatable(ModLang.talkLine("sect"), sect.name, count, path, NpcNames.of(master.id), rankName(sect, master.rank));
+		// (A planet's sect "of" its planet: the Astral brief's Part D, PlanetLife#named.)
+		String named = PlanetLife.named(sect);
+		if (master == null) about = Component.translatable(ModLang.talkLine("sect.no_master"), named, count, path);
+		else if (master.id.equals(npc.getUUID())) about = Component.translatable(ModLang.talkLine("sect.self_master"), named, count, path);
+		else about = Component.translatable(ModLang.talkLine("sect"), named, count, path, NpcNames.of(master.id), rankName(sect, master.rank));
 		// A body sect says what it is: the body tempered there, not qi (Sect#body).
 		if (sect.body) about = Component.empty().append(about).append(" ").append(Component.translatable(ModLang.talkLine("sect.body")));
 		// Its mission board (SectMissions), set up on its plaza.
@@ -1038,7 +1040,7 @@ public final class TalkSystem {
 		Component direction = Component.translatable(ModLang.talkDirection(direction(npc.blockPosition(), best.core)));
 		Component path = Component.translatable(ModLang.talkPath(faction.getId()));
 		String kind = npc.getFaction().isEnemyOf(faction) ? "nearby.enemy" : "nearby";
-		return Component.translatable(ModLang.talkLine(kind), best.name, path, direction, distance);
+		return Component.translatable(ModLang.talkLine(kind), PlanetLife.named(best), path, direction, distance);
 	}
 
 	/** The nearest living sect other than its own within {@link #KNOWN_SECTS}, among those {@code which} accepts. */

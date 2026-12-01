@@ -42,7 +42,8 @@ import java.util.concurrent.CompletableFuture;
  * Where: in the Overworld, within {@link #SPAWN_REACH} of the world spawn and {@link #PLAYER_REACH} of every player there; in
  * the Upper Realm, within {@link #RIFT_REACH} of the rift (where cultivators from below arrive and look for a sect to join)
  * and {@link #PLAYER_REACH} of every player there; in the Great Void, its Holy Lands (HolyLands), within {@link #PLAYER_REACH}
- * of every player there. One site at a time, nearest first, taking each place in turn; the
+ * of every player there; on the planets' lands (the Astral brief's Part D), their own sects and dens (ModStructures#SECT_PLANET), within
+ * {@link #PLAYER_REACH} of every player on a world people live on. One site at a time, nearest first, taking each place in turn; the
  * generator is asked off the server thread. Each site is decided once (a sect founded, or none there) and remembered.
  * Nothing happens in a world made without structures. Saved with the Overworld.
  */
@@ -282,7 +283,12 @@ public class SectSites extends SavedData {
 		for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (player.isSpectator()) continue;
 			ServerLevel level = player.serverLevel();
-			if (level != overworld && level != upper && !ModDimensions.isGreatVoid(level.dimension())) continue;
+			// On the planets' lands, round a player on a world people live on (Part D: its own sects and clans).
+			boolean planet = level.dimension() == ModDimensions.ASTRAL_SURFACES && PlanetLife.habitable(PlanetLife.planetAt(level.dimension(), player.blockPosition()));
+			// And on a corpse realm's land with a sun (Part F: the planets' own sects and clans there too).
+			AstralPlanets.Corpse corpse = ModDimensions.isCorpseRealm(level.dimension()) ? CorpseLand.at(player.getX(), player.getZ()) : null;
+			boolean corpseLand = corpse != null && !corpse.adrift();
+			if (level != overworld && level != upper && !ModDimensions.isGreatVoid(level.dimension()) && !planet && !corpseLand) continue;
 			for (boolean clan : new boolean[] {false, true}) add(places, place(level, player.blockPosition(), PLAYER_REACH, clan));
 		}
 		for (boolean clan : new boolean[] {false, true}) {
@@ -304,7 +310,9 @@ public class SectSites extends SavedData {
 	private static Place place(ServerLevel level, BlockPos anchor, int reach, boolean clan) {
 		ResourceKey<Structure> key = level.dimension() == Level.OVERWORLD ? (clan ? ModStructures.DEMON_CLAN : ModStructures.SECT)
 				: ModDimensions.isUpperRealm(level.dimension()) ? (clan ? ModStructures.DEMON_CLAN_UPPER_REALM : ModStructures.SECT_UPPER_REALM)
-				: ModDimensions.isGreatVoid(level.dimension()) ? (clan ? ModStructures.DEMON_PALACE : ModStructures.HOLY_LAND) : null;
+				: ModDimensions.isGreatVoid(level.dimension()) ? (clan ? ModStructures.DEMON_PALACE : ModStructures.HOLY_LAND)
+				: level.dimension() == ModDimensions.ASTRAL_SURFACES || ModDimensions.isCorpseRealm(level.dimension())
+						? (clan ? ModStructures.DEMON_CLAN_PLANET : ModStructures.SECT_PLANET) : null;
 		if (key == null) return null;
 		Holder<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(key).orElse(null);
 		if (structure == null) return null;

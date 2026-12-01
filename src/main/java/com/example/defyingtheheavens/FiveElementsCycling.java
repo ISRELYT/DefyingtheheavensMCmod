@@ -70,9 +70,13 @@ public final class FiveElementsCycling {
 		return null;
 	}
 
-	/** Whether {@code c} takes the elements in: one of the living, its meridians open, its heaven path practising Five Elements Cycling. */
+	/**
+	 * Whether {@code c} takes the elements in: one of the living, its meridians open, its heaven path practising Five Elements Cycling, its roots
+	 * holding all five (CultivationMethods#barredBy: no offering taken for nothing from one it bars).
+	 */
 	public static boolean practises(PlayerCultivation c) {
-		return HeavenMethods.canLearn(c) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.FIVE_ELEMENTS;
+		return HeavenMethods.canLearn(c) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.FIVE_ELEMENTS
+				&& CultivationMethods.barredBy(c, CultivationMethod.FIVE_ELEMENTS) == null;
 	}
 
 	/**

@@ -22,11 +22,14 @@ public final class NirvanaRebirth {
 	public static final double SHARE = 0.5;
 	public static final int RISE = 3, OF = 4;
 
-	/** Whether {@code p} practises it: one of the living, its heaven path practising Nirvana Rebirth, holding its volume. */
+	/**
+	 * Whether {@code p} practises it: one of the living, its heaven path practising Nirvana Rebirth, holding its volume, its roots holding fire
+	 * (since 2026-11-23: CultivationMethods#barredBy).
+	 */
 	public static boolean practises(ServerPlayer p) {
 		PlayerCultivation c = CultivationManager.get(p);
 		return !GhostSystem.isGhost(p) && CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.NIRVANA_REBIRTH
-				&& CultivationMethods.holdsVolume(c, TwoPaths.Path.HEAVEN);
+				&& CultivationMethods.holdsVolume(c, TwoPaths.Path.HEAVEN) && CultivationMethods.barredBy(c, CultivationMethod.NIRVANA_REBIRTH) == null;
 	}
 
 	/** Whether {@code pos} in {@code level} is on the Shore of Nirvana. */

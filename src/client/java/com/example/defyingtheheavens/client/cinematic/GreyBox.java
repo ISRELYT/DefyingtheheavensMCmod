@@ -36,18 +36,21 @@ public final class GreyBox {
 		if (t < 400) y = 1.3 + 0.25 * Ease.SMOOTH.between(t, 365, 400);
 		else if (t < 425) y = Mth.lerp(Ease.CUBIC_IN_OUT.between(t, 400, 425), 1.55, 2.4);
 		else if (t < 650) y = 2.4;
-		else y = Mth.lerp(Ease.CUBIC_IN.between(t, 650, 672), 2.4, 0.9);
+		else y = Mth.lerp(Ease.CUBIC_IN.between(t, 650, 664), 2.4, 0.9); // into the head by 664, the aura bursting from it in shot 19
 		return p.at.add(0, y, 0);
 	}
 
-	/** The soul's size: a third at first, life size from tick 425, collapsed into the orb by 458, back from 590, a third as it sinks. */
+	/**
+	 * The soul's size: a third at first, life size from tick 425, collapsed into the orb by 458, back (reformed, standing) as the white-out
+	 * clears (HeroFxLate#STANDS, step B2b: its light stays vivid while the world drains), a third as it sinks.
+	 */
 	static float soulScale(float t) {
-		if (t < 400) return 0.3f;
-		if (t < 425) return Mth.lerp(Ease.SMOOTH.between(t, 400, 425), 0.3f, 1f);
+		if (t < 400) return 0.36f; // (B2b round 2: a third read as a speck from the shot's first cameras)
+		if (t < 425) return Mth.lerp(Ease.SMOOTH.between(t, 400, 425), 0.36f, 1f);
 		if (t < 450) return 1;
-		if (t < 590) return Math.max(0, 1 - Ease.CUBIC_IN.between(t, 450, 458));
+		if (t < HeroFxLate.STANDS) return Math.max(0, 1 - Ease.CUBIC_IN.between(t, 450, 458));
 		if (t < 650) return 1;
-		return Mth.lerp(Ease.CUBIC_IN.between(t, 650, 672), 1f, 0.3f);
+		return Mth.lerp(Ease.CUBIC_IN.between(t, 650, 664), 1f, 0.3f);
 	}
 
 	/** The star: born where the soul's orb was, rising into the vortex's heart (its core, 7 blocks under the top at 40 blocks' height) until the blast. */
@@ -79,9 +82,9 @@ public final class GreyBox {
 		boolean drawn = false;
 		try {
 			for (CinematicClient.Playing p : CinematicClient.playing()) {
-				float t = p.elapsed(context.tickDelta());
+				float t = p.story(p.shown(context.tickDelta())); // (the story's moment: Playing#story)
 				for (Sequence.Element e : p.seq.elements) {
-					if (t < e.from() || t >= e.to() || HeroFx.KINDS.contains(e.kind())) continue; // built for real: HeroFx draws it
+					if (t < e.from() || t >= e.to() || HeroFx.built(e.kind())) continue; // built for real: HeroFx draws it
 					element(d, p, e, t);
 				}
 			}

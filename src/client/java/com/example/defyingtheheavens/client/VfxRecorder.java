@@ -52,7 +52,8 @@ public final class VfxRecorder {
 		boolean filmHeld;
 		int camera;
 		float yaw, pitch;
-		final StringBuilder frames = new StringBuilder("file,gameTime,clientGameTime,partialTick,frame,msSinceBegin\n");
+		// filmClock: the clock a breakthrough film was drawn by in that frame (CinematicClient.Playing#shown, film ticks), blank with none.
+		final StringBuilder frames = new StringBuilder("file,gameTime,clientGameTime,partialTick,frame,msSinceBegin,filmClock\n");
 		/**
 		 * Every frame's game time, partial tick, length (ms), whether it was read back, the fps then and the live particles (the briefs'
 		 * budget: 2,000 at most): kept bare, written out at the end.
@@ -62,6 +63,8 @@ public final class VfxRecorder {
 		boolean[] timeGrabbed = new boolean[4096];
 		int[] timeFps = new int[4096], timeParticles = new int[4096];
 		final JsonArray marks = new JsonArray();
+		/** Each film cue this client began while the view was recorded (CinematicSound): what, when, and how much of it reached this client. */
+		final JsonArray cues = new JsonArray();
 		final ArrayDeque<String> cellsWanted = new ArrayDeque<>();
 		long lastTick = Long.MIN_VALUE, lastNanos, beganNanos;
 		int frame, grabs, dropped;
@@ -74,6 +77,23 @@ public final class VfxRecorder {
 	}
 
 	private static Run run;
+
+	/**
+	 * A film's cue begun on this client while a view is recorded (CinematicSound): its sound, its cue's tick and the film tick it began at,
+	 * whether it is the player's own film's, and how much of it reaches this client by distance alone (1 where it happens). The checker
+	 * asks that every cue a watcher should hear reaches the observer (B3's gate, round 2: the pillar's hum was placed beyond any watcher).
+	 */
+	public static void cue(String sound, int cueFrom, float filmTick, boolean own, float reach) {
+		Run r = run;
+		if (r == null) return;
+		JsonObject c = new JsonObject();
+		c.addProperty("sound", sound);
+		c.addProperty("cue", cueFrom);
+		c.addProperty("at", Math.round(filmTick * 10) / 10f);
+		c.addProperty("own", own);
+		c.addProperty("reach", Math.round(reach * 100) / 100f);
+		r.cues.add(c);
+	}
 
 	public static void register() {
 		if (!DevTools.ENABLED) return;
@@ -268,8 +288,11 @@ public final class VfxRecorder {
 			}
 		});
 		r.grabs++;
+		var film = com.example.defyingtheheavens.client.cinematic.CinematicClient.own() != null
+				? com.example.defyingtheheavens.client.cinematic.CinematicClient.own() : com.example.defyingtheheavens.client.cinematic.CinematicClient.lastBegun();
 		r.frames.append(file).append(',').append(tick + r.offset).append(',').append(tick).append(',').append(String.format(Locale.ROOT, "%.3f", partial))
-				.append(',').append(r.frame).append(',').append(String.format(Locale.ROOT, "%.1f", (nanos - r.beganNanos) / 1.0e6)).append('\n');
+				.append(',').append(r.frame).append(',').append(String.format(Locale.ROOT, "%.1f", (nanos - r.beganNanos) / 1.0e6)).append(',')
+				.append(film == null ? "" : String.format(Locale.ROOT, "%.3f", film.shown(partial))).append('\n');
 		return true;
 	}
 
@@ -340,12 +363,21 @@ public final class VfxRecorder {
 		o.addProperty("glRenderer", GlUtil.getRenderer());
 		o.addProperty("glVersion", GlUtil.getOpenGLVersion());
 		o.addProperty("shaderPackInUse", ShaderPacks.inUse());
+		// The player's own film settings (CinematicSettings), so a run with Flashes: Reduced is told apart: its white-out is a warm glow by
+		// design, not the film's cream (VfxCheck reads it).
+		JsonObject film = new JsonObject();
+		film.addProperty("cinematics", com.example.defyingtheheavens.client.cinematic.CinematicSettings.cinematics.name().toLowerCase(Locale.ROOT));
+		film.addProperty("shake", com.example.defyingtheheavens.client.cinematic.CinematicSettings.shake);
+		film.addProperty("flashes", com.example.defyingtheheavens.client.cinematic.CinematicSettings.reducedFlashes ? "reduced" : "full");
+		film.addProperty("reduceMotion", com.example.defyingtheheavens.client.cinematic.CinematicSettings.reduceMotion);
+		o.add("filmSettings", film);
 		JsonObject mods = new JsonObject();
 		for (String mod : new String[] {"iris", "sodium", "veil", "defying-the-heavens", "fabric-api", "geckolib"}) {
 			FabricLoader.getInstance().getModContainer(mod).ifPresent(c -> mods.addProperty(mod, c.getMetadata().getVersion().getFriendlyString()));
 		}
 		o.add("mods", mods);
 		o.add("marks", r.marks);
+		o.add("cues", r.cues);
 		// A breakthrough cinematic begun while this view was recorded: what this client played, shot by shot (VfxCheck names its beats by them).
 		var last = com.example.defyingtheheavens.client.cinematic.CinematicClient.lastBegun();
 		if (last != null && last.start >= r.start + r.offset) {
@@ -360,18 +392,61 @@ public final class VfxRecorder {
 			c.addProperty("placeholder", last.seq.placeholder);
 			// From which tick its shapes are still the grey box's (step B2 builds it act by act).
 			if (last.seq.placeholderFrom != Integer.MAX_VALUE) c.addProperty("placeholderFrom", last.seq.placeholderFrom);
+			// Its white-out (film ticks, from its rise to the end of its clearing), so a run with Flashes: Reduced can be judged there as the
+			// warm glow it then is. A cut of the full film (the short version, step B4: Sequence#story) has the full film's shots and
+			// overlays on the full film's clock: each is told here where it falls on this film's own clock, as the checker reads them.
+			var seq = last.seq;
+			for (var ov : seq.overlays) {
+				if (!ov.kind().equals("whiteout")) continue;
+				int[] own = ownSpan(seq, ov.from(), ov.to());
+				if (own == null) continue;
+				c.addProperty("whiteOutFrom", own[0]);
+				c.addProperty("whiteOutTo", own[1]);
+			}
 			JsonArray shots = new JsonArray();
-			for (var s : last.seq.shots) {
-				JsonObject shot = new JsonObject();
-				shot.addProperty("name", s.name());
-				shot.addProperty("from", s.from());
-				shot.addProperty("to", s.to());
-				shots.add(shot);
+			int[][] stretches = seq.story != null ? seq.story : new int[][] {{0, Integer.MAX_VALUE / 2, 0}};
+			for (int[] st : stretches) {
+				if (st.length != 3) continue;
+				for (var s : seq.shots) {
+					int from = Math.max(s.from(), st[2]), to = Math.min(s.to(), st[2] + (st[1] - st[0]));
+					if (to <= from) continue;
+					JsonObject shot = new JsonObject();
+					shot.addProperty("name", s.name());
+					shot.addProperty("from", st[0] + (from - st[2]));
+					shot.addProperty("to", st[0] + (to - st[2]));
+					shots.add(shot);
+				}
 			}
 			c.add("shots", shots);
+			if (seq.story != null) {
+				JsonArray story = new JsonArray();
+				for (int[] st : seq.story) {
+					JsonArray one = new JsonArray();
+					for (int v : st) one.add(v);
+					story.add(one);
+				}
+				c.add("story", story);
+			}
+			// How many of its cues a watcher hears ("outside"), and how many its own player does: the checker matches the cues begun to them.
+			c.addProperty("outsideCues", last.seq.sounds.stream().filter(s -> s.outside()).count());
+			c.addProperty("ownCues", last.seq.sounds.stream().filter(s -> s.own()).count());
 			o.add("cinematic", c);
 		}
 		return o;
+	}
+
+	/**
+	 * Where the story's ticks {@code from} to {@code to} fall on {@code seq}'s own clock: themselves without a story; with one (a cut of the
+	 * full film, step B4), within the first stretch that shows any of them; null if none does.
+	 */
+	private static int[] ownSpan(com.example.defyingtheheavens.client.cinematic.Sequence seq, int from, int to) {
+		if (seq.story == null) return new int[] {from, to};
+		for (int[] st : seq.story) {
+			if (st.length != 3) continue;
+			int a = Math.max(from, st[2]), b = Math.min(to, st[2] + (st[1] - st[0]));
+			if (b > a) return new int[] {st[0] + (a - st[2]), st[0] + (b - st[2])};
+		}
+		return null;
 	}
 
 	private VfxRecorder() {}

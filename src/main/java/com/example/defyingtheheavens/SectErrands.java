@@ -238,12 +238,12 @@ public final class SectErrands {
 		return null;
 	}
 
-	/** The nearest other sect still standing in {@code sect}'s world (a letter's), or null. */
+	/** The nearest other sect still standing in {@code sect}'s world (a letter's), or null: on the planets, on its own planet (Part D). */
 	public static @Nullable Sect letterTarget(MinecraftServer server, Sect sect) {
 		Sect best = null;
 		double nearest = Double.MAX_VALUE;
 		for (Sect other : SectData.get(server).all()) {
-			if (other == sect || other.extinct || other.dimension != sect.dimension) continue;
+			if (other == sect || other.extinct || !PlanetLife.sameWorld(other.dimension, other.core, sect.dimension, sect.core)) continue;
 			double d = other.core.distSqr(sect.core);
 			if (d < nearest) {
 				nearest = d;
@@ -312,11 +312,11 @@ public final class SectErrands {
 		int rank = taskRank(server, sect, task, huntRealm);
 		switch (task) {
 			case HUNT -> {
-				to = away(sect.core, HUNT_FROM, HUNT_TO, random);
+				to = away(sect, HUNT_FROM, HUNT_TO, random);
 				what = Component.translatable(ModLang.ERRAND_HUNT_OF, huntRealm(huntRealm).getDisplayName());
 			}
 			case GATHER -> {
-				to = away(sect.core, GATHER_FROM, GATHER_TO, random);
+				to = away(sect, GATHER_FROM, GATHER_TO, random);
 				what = Component.translatable(ModLang.ERRAND_GATHER);
 			}
 			case REALM -> {
@@ -354,6 +354,18 @@ public final class SectErrands {
 	private static BlockPos away(BlockPos centre, int from, int to, RandomSource random) {
 		double angle = random.nextDouble() * Math.PI * 2, far = from + random.nextInt(Math.max(1, to - from));
 		return new BlockPos(centre.getX() + (int) Math.round(Math.cos(angle) * far), centre.getY(), centre.getZ() + (int) Math.round(Math.sin(angle) * far));
+	}
+
+	/**
+	 * {@link #away} from {@code sect}'s core, on its own world: on the planets' lands on its own planet (Part D), a few ways tried, never out
+	 * over the void past its land's edge; failing those, at the sect.
+	 */
+	private static BlockPos away(Sect sect, int from, int to, RandomSource random) {
+		for (int tries = 0; tries < 8; tries++) {
+			BlockPos to2 = away(sect.core, from, to, random);
+			if (PlanetLife.sameWorld(sect.dimension, to2, sect.dimension, sect.core)) return to2;
+		}
+		return sect.core;
 	}
 
 	/**

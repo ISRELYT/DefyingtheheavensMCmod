@@ -9,7 +9,8 @@ import java.lang.reflect.Method;
 /**
  * Iris and its shader packs, when they are installed (looked up by name: the mod never needs them). A shader pack draws the
  * world in its own passes and keeps only what comes through the render types it knows, so some of the mod's own drawing is done
- * otherwise while one is on (SoulRenderer#drawGhostArm), and the realms' own skies are laid over its (SkyLayer); it picks its
+ * otherwise while one is on (SoulRenderer#drawGhostArm; a tribulation's storm and bolts, laid over its frame: TribulationLayer), and
+ * the realms' own skies are laid over its (SkyLayer); it picks its
  * programs by dimension, the Overworld's for any it doesn't know, so the Netherworld is named the Nether to it
  * (IrisDimensionMixin): its dark, starless, cloudless sky, lit by the fog. And where the pack's sky stays (the Upper Realm, sun,
  * clouds and day), it is painted from the sky's colour alone (Complementary Reimagined: lib/colors/skyColors.glsl), which is
@@ -19,6 +20,7 @@ public final class ShaderPacks {
 	private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
 	private static Object api;
 	private static Method inUse;
+	private static Method shadowPass;
 	private static Object nether;
 	private static boolean looked;
 
@@ -31,10 +33,29 @@ public final class ShaderPacks {
 				Class<?> type = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
 				api = type.getMethod("getInstance").invoke(null);
 				inUse = type.getMethod("isShaderPackInUse");
+				try {
+					shadowPass = type.getMethod("isRenderingShadowPass");
+				} catch (NoSuchMethodException e) {
+					shadowPass = null;
+				}
 			}
 			return api != null && (Boolean) inUse.invoke(api);
 		} catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
 			api = null;
+			return false;
+		}
+	}
+
+	/**
+	 * Whether the shader pack is drawing its shadow map right now (IrisApi#isRenderingShadowPass): whatever is drawn then casts a shadow
+	 * on the world (TribulationLayer: a tribulation's storm and bolts cast none).
+	 */
+	public static boolean renderingShadows() {
+		if (!inUse() || shadowPass == null) return false;
+		try {
+			return (Boolean) shadowPass.invoke(api);
+		} catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+			shadowPass = null;
 			return false;
 		}
 	}
@@ -52,17 +73,27 @@ public final class ShaderPacks {
 
 	/**
 	 * The dimension a shader pack is told {@code level} is (Iris's own name for it), or null to leave it be: the Netherworld is
-	 * the Nether.
+	 * the Nether; the Spatial Gap the End (the user, 2026-12-01: "the shaders on makes the spatial gap look really bad": with the pack's
+	 * Overworld programs it had a blue-grey night sky and haze, its violet shards pale grey-blue; the End's are dark, without the haze).
 	 */
 	public static Object dimensionFor(ClientLevel level) {
-		if (level == null || !ModDimensions.isNetherworld(level.dimension())) return null;
+		if (level == null) return null;
+		boolean netherworld = ModDimensions.isNetherworld(level.dimension()), gap = ModDimensions.isSpatialGap(level.dimension());
+		if (!netherworld && !gap) return null;
 		try {
-			if (nether == null) nether = Class.forName("net.irisshaders.iris.shaderpack.DimensionId").getField("NETHER").get(null);
-			return nether;
+			Class<?> ids = Class.forName("net.irisshaders.iris.shaderpack.DimensionId");
+			if (netherworld) {
+				if (nether == null) nether = ids.getField("NETHER").get(null);
+				return nether;
+			}
+			if (end == null) end = ids.getField("END").get(null);
+			return end;
 		} catch (ReflectiveOperationException | LinkageError e) {
 			return null;
 		}
 	}
+
+	private static Object end;
 
 	private ShaderPacks() {}
 }

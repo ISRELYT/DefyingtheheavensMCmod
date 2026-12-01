@@ -143,7 +143,13 @@ public final class GhostSystem {
 			p.setRespawnPosition(ModDimensions.NETHERWORLD, GhostGate.at(netherworld, GhostGate.ARRIVAL), 0.0f, true, false);
 		}
 		CultivationManager.markDirty(p.server);
+		// Rising as one of the dead at once, with no Respawn to press (the user, 2026-12-01: "i shouldnt have to i should automatically turn
+		// into one"): the client respawns itself on this word (ClientGhosts), the respawn above doing the rest.
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, RISE, net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create());
 	}
+
+	/** S2C ghost_rise: the death just suffered rises as one of the dead; the client respawns without its death screen's button. */
+	public static final net.minecraft.resources.ResourceLocation RISE = DefyingTheHeavens.id("ghost_rise");
 
 	/** AFTER_RESPAWN: a death's respawn wakes a ghost at the Gate (or, lingering, where its body lies); the Wheel's wakes the living. */
 	public static void onRespawn(ServerPlayer p, boolean alive) {

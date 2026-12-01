@@ -1,0 +1,10 @@
+{
+  "parent": "defying-the-heavens:block/sacred_seat_lower",
+  "textures": {
+    "particle": "minecraft:block/smooth_basalt",
+    "jade": "minecraft:block/smooth_basalt",
+    "jade_top": "minecraft:block/polished_basalt_top",
+    "gold": "minecraft:block/raw_iron_block",
+    "trim": "minecraft:block/tuff"
+  }
+}

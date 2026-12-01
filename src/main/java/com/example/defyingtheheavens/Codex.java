@@ -336,9 +336,11 @@ public final class Codex {
 				Stats tab.
 				Its grade (Low, Mid, High, Supreme or Immortal) is your talent: the higher it is, the faster you cultivate and the fewer \
 				years meditation costs you. Many physiques also have special gifts, and every physique has spiritual roots, which decide \
-				which elements' scriptures you can learn.
+				which elements are yours: whose qi Qi Circulation draws on, whose scriptures you can learn and use, and whose ways you can \
+				take up (see The Five Elements).
 				Some bodies can't take certain methods at all: roots of fewer than five elements never cycle all five (Five Elements \
-				Cycling); a Heaven Sacred Body takes no devilish way; a Blood Demon or Soul-Devouring Body none of the righteous rites, \
+				Cycling) nor attune to every Dao field (Dao Field Attunement), and a way of one element wants its root (Spirit Herb Refining \
+				wood, Turtle Breath water, Nirvana Rebirth fire, Vessel Nurturing metal); a Heaven Sacred Body takes no devilish way; a Blood Demon or Soul-Devouring Body none of the righteous rites, \
 				shrines or the Judgement Hall's errand; a Heaven-Defying Body bows to no heaven (no rites, no shrines); a Nine Yang Body \
 				takes none of the deepest yin; a Ghost Devil Body no rites. Each physique's description names them.
 				The higher the grade, the rarer it is.""");
@@ -400,6 +402,34 @@ public final class Codex {
 				Survive every strike and the breakthrough succeeds. If the lightning kills you, you die and also drop back a stage.
 				The higher the realm, the more strikes there are and the harder they hit. The first one is easy; after that, wear good \
 				armour or cultivator clothing with Protection enchantments, and later bring potions as well. Keep your health high.""");
+		page("breakthrough_films", Items.NETHER_STAR, NS, "Breakthrough Films", """
+				Surviving the tribulation into Heavenly Being plays a film of your breakthrough: the storm opening over you, your soul \
+				rising out of your body as light and burning to gold, the blast that clears the sky, and the land around you made new. \
+				While it plays, the camera is the film's; your body stays seated where it was, kept safe from harm, and you get your \
+				camera back when it ends.
+				- The first time you reach it by a path you see the whole film, about a minute. After that (the realm reached again \
+				after falling back) you see a short one of eighteen seconds, its strongest moments cut together, unless your settings \
+				say otherwise.
+				- Hold the sneak key (Left Shift unless you changed it) for a second to skip it.
+				- Each later stage you reach within the realm is marked by a stage flourish instead, about six seconds long, with your \
+				camera left to you: threads of light gather on you, a ring of gold pulses out from your feet, a short pillar of light \
+				flashes up, gold strands flare round you, and the stage you reached shows at the top of your screen. It plays even with \
+				films Off.
+				- Everyone near you sees it too, from where they stand: the storm, the pillar of light, the blast and the renewal.
+				- Its lights light the world round you as they burn: your face, the land and the trees round the pillar, and anyone \
+				near. It is light the game draws; nothing in the world is changed. A stage flourish's pillar and strands light you too.
+				- Under a roof or in a cave, the pillar blasts a shaft through the rock to the open sky as it strikes, about five blocks \
+				wide. It never breaks protected ground, another sect's grounds, or what holds back water or lava. Chests and anything \
+				else that holds things, and a barrier's walls, are left standing in the light. The gamerule breakthroughCarves turns it \
+				off.
+				- Where it plays changes it. Over water, ripples and rings run out across the water, and spray is thrown up round the \
+				pillar's foot. In the Netherworld it burns in the ghost path's cold cyan and teal. Under the Upper Realm's jade sky its \
+				storm takes a jade cast. In space, where there are no clouds, the pillar runs on up into the stars.
+				- Your own settings are on the Hall's Settings tab, the last of its tabs, over the Codex: Breakthrough films Full, Short \
+				(always the short one) or Off (a new stage's flourish still plays), Camera shake from none to full, Flashes Reduced \
+				to soften the bright flashes, and Reduce motion to take out the sudden swings and the roll. Each takes hold at once, \
+				and they're kept in config/defying-the-heavens-client.json.
+				The other realms' films are still to come.""");
 		page("lifespan", Items.CLOCK, null, "Lifespan", """
 				Everyone ages: one year for every day of play, starting from age sixteen. A mortal lives a hundred years, and each realm you \
 				reach adds more years, far more with every realm. The Stats tab shows your age and your lifespan.
@@ -668,7 +698,8 @@ public final class Codex {
 				pedestals, clothes, a stone in hand and the Inner Realm save it nothing more (though they still speed it), only denser qi \
 				does. A gathering formation doesn't help it.
 				For the talented without every aid it stretches their years far; a low talent with every aid does as well on Qi \
-				Circulation.""");
+				Circulation.
+				It is a way of water: it wants a water root.""");
 		page("thunder_tempering", Items.LIGHTNING_ROD, CF, "Thunder Tempering", """
 				The Heavenly Thunder Body's own method, from Core Formation to True Immortal: known from birth, learned by no one else, \
 				and practised only if you choose it on the Methods tab.
@@ -716,7 +747,7 @@ public final class Codex {
 				- Then the elements circulate in you for two minutes before another cycle can begin.
 				- An element out of its order is a qi deviation: the cycle is lost, your qi is shaken, and a twentieth of your stage goes \
 				with it. The same element twice is only refused.
-				Talent counts by its square root, and its years are a twelfth.""");
+				Talent counts by its square root, and its years are a twelfth. It wants roots of all five elements.""");
 		page("shrines", ModBlocks.SHRINE, QR, "Shrines and Incense", """
 				Three methods gather by a shrine to yourself instead of by meditation, each with its own look:
 				- Incense and Faith (heaven path, Foundation Building to True Immortal): a jade statue.
@@ -776,14 +807,16 @@ public final class Codex {
 				again, every twenty to thirty seconds. Each one slain is a tenth of your stage; each defeat costs a tenth, besides \
 				throwing you back to your body.
 				- Dao Field Attunement (Dao Integration): meditation in the Great Void's Dao field of your stage (wood for Early, fire for \
-				Mid, earth for Late, metal or water for Grand Perfection), twice as fast there and nothing anywhere else.
+				Mid, earth for Late, metal or water for Grand Perfection), twice as fast there and nothing anywhere else. It wants roots \
+				of all five elements.
 				- Rift Walking (Void Shattering): each Void Breach you climb through into the Great Void is a tenth of your stage, each \
 				bolt of a Spatial Gap storm you live through a twentieth.
 				- Vessel Nurturing (Sacred Vessel): use a Sacred Vessel while sneaking to pour half your qi pool into it, and draw back a \
-				tenth of your stage. It rests half a minute after, and one time in twenty the relic cracks and is gone.
+				tenth of your stage. It rests half a minute after, and one time in twenty the relic cracks and is gone. It wants a metal \
+				root.
 				- Nirvana Rebirth (Entering Nirvana): struck down on the Shore of Nirvana, three times in four you rise again from your \
 				ashes, whole, with half a stage won. The fourth time you die. The void beyond the shore, and a tribulation's lightning, \
-				are no deaths you rise from.
+				are no deaths you rise from. It wants a fire root.
 				- Immortal Essence Refining (True Immortal): meditation in the Immortal Realm that burns a sixtieth of your essence pool \
 				a second for twice the gain; with no essence left, nothing.
 				None of them is kept past its realm: carry on with another method in the next.""");
@@ -825,7 +858,7 @@ public final class Codex {
 				Purple Lingzhi, Ochre Huangjing, the lotuses, the Other Shore Flower) stand a realm higher.
 				- After each herb, all your herbs rest thirty seconds while its essence settles.
 				While you practise it, a herb's tooltip says the realm it stands at. Talent counts by its square root, and its years are a \
-				twelfth.""");
+				twelfth. It wants a wood root.""");
 		page("clone_seclusion", Items.ARMOR_STAND, NS, "Clone Seclusion", """
 				A heaven path method, from Nascent Soul to Entering Nirvana, for those who know the Clone technique. Your own meditation \
 				gathers nothing: your clone meditates for you.
@@ -863,9 +896,10 @@ public final class Codex {
 				Heaven scriptures come one for each element in every realm, from Qi Refining up to their own. A scripture:
 				- teaches its element's arts, of its own realm and every realm below it, all at once;
 				- gives a passive bonus of its element that grows as your realm climbs through it;
-				- quickens Qi Circulation where its element's qi runs thick.
+				- is yours only while your roots hold its element: one of another element won't take, and one known from before is \
+				sealed, its arts and passive closed to you.
 				A scripture carries none of Qi Circulation's volumes: those come from its own Method Manuals (see Methods: How You \
-				Cultivate). Practise the scripture whose element is thick where you sit (choose it on the Methods tab).
+				Cultivate). Nor does it set your pace: your roots do (see The Five Elements).
 				Each of its arts is wielded once your cultivation reaches the stage it stands at: the Arts tab says where each one opens.""");
 		page("learning", ModItems.TECHNIQUE_MANUAL, QR, "Art Manuals", """
 				Scriptures, ghost foundations and single arts are learned from Art Manuals. Right-click one to read it: a scripture's or a \
@@ -886,9 +920,14 @@ public final class Codex {
 				- Practising its method, you cultivate a quarter faster meditating beside it.
 				Some bodies can't take certain methods at all (see Your Physique); the stele tells you so.""");
 		page("elements", Items.BLAZE_POWDER, QR, "The Five Elements", """
-				Wood, water, fire, earth and metal. Every heaven scripture belongs to one element: it draws in that element's qi, and its \
-				arts are of that element too.
-				Your physique's spiritual roots decide which elements you can learn: a scripture whose element your roots reject won't take.
+				Wood, water, fire, earth and metal. Every heaven scripture belongs to one element, and its arts are of that element too.
+				Your physique's spiritual roots decide which elements are yours. A scripture of an element your roots don't hold won't take, \
+				and one known from before is sealed: its arts and passive are closed to you.
+				Qi Circulation sustains all five: it draws in the qi of every element your roots hold, and their share of the qi where you \
+				sit, on average, sets its pace: three quarters of the base pace where there is none of them, the base pace at an even \
+				fifth, up to half again where they run thick (forests for wood, seas for water, deserts and the Nether for fire, mountains \
+				and caves for earth and metal). Roots of all five cultivate at the base pace anywhere; a single root swings the most. The \
+				Methods tab shows your roots' share where you sit.
 				# The cycle of the five
 				Each element overcomes one other: fire melts metal, metal fells wood, wood breaks earth, earth dams water and water quenches \
 				fire.
@@ -1586,8 +1625,8 @@ public final class Codex {
 		page("sun_shooting_bow", ModItems.legend(Legend.SUN_BOW), "arts/legend_sun_bow", Hint.VENTURE, "The Sun-Shooting Bow", """
 				The bow that shot down the suns, wielded from Heavenly Being.
 				@items sun_shooting_bow
-				- A dead sun fell on the barren or ashen world of the Astral Realm nearest the Overworld, on its east-facing side. The \
-				bow lies in the cinder at the heart of its crater.
+				- A dead sun fell on a barren or ashen world of the Astral Realm near the Overworld, most often one of its own sun's \
+				(the rumours of it name the world), on its east-facing side. The bow lies in the cinder at the heart of its crater.
 				- The Golden Crow keeps the crater, and rises when you come near. While it lives, the bow cannot be drawn.
 				- It needs no arrows. Draw it and let go, and it looses an arrow of sun qi that burns what it strikes.
 				- Sneak and let go at full draw: Falling Sun. A sun falls where you aim and bursts into sunfire. It costs 10 percent of \
@@ -1946,8 +1985,103 @@ public final class Codex {
 		page("astral", Items.AMETHYST_CLUSTER, NS + "|worlds/astral", "The Astral Realm", """
 				Beyond the Overworld's sky lies space. The Overworld is one planet among thousands, circling hundreds of stars, and every \
 				other planet has land of its own to explore.
+				Worlds like the Overworld are made as it is, with its caves, rivers and biomes, each leaning to its kind: jungle worlds \
+				all jungle, frozen worlds snowbound, mushroom worlds low isles in a deep sea. A world whose land you walked before keeps \
+				the land it had.
 				From Nascent Soul, fly high enough above the Overworld or the Jade Firmament and you rise out into space. Settlers live on \
-				its worlds, and they have wishes of their own.""");
+				its worlds, and they have wishes of their own.
+				The worlds people live on have what the Overworld has: villages, temples and ruins, sects and demon clans, wild beasts \
+				and wandering cultivators. A sect is known by its world ("of" it), and the richer a world's qi, the stronger its sects, \
+				though they are lower realm sects all the same: none climbs past Heavenly Being, and a disciple who becomes one leaves \
+				to make their own way. Crystal worlds hold only sects, clans and settlers; barren, \
+				ashen and volcanic worlds, nobody.
+				Every world turns once a day, so the hour on it is where you stand: noon under its star, night on its far side, and the \
+				night side you see from space is where its land has night. Come down on it and you land into that hour; its monsters, \
+				beds and people keep it too. Its star stands overhead at noon on its equator and lower toward its poles.
+				Sleep through a night on a world and that world alone wakes to its sunrise; home and the other worlds keep their hours.
+				The stars lie all round home, above and below as well as ahead, and in space you fly where you look: forward takes you \
+				up or down as you face, as fast as level flight.""");
+		page("star_sight", Items.SPYGLASS, NS + "|worlds/astral", "Star Sight and Courses", """
+				In space, the stars you could fly to are steady points, larger than the painted sky behind them; the nearest few wear faint \
+				spikes. A far star is a speck; fly toward it and it grows, without a jump, into a sun.
+				- Rest your eye on a star a moment and its name shows beside it: how far it is, how long it takes at your sprint, its \
+				planets (the ones people could live on marked in jade), and whether you have been there. Inside a system, its planets too.
+				- Press the course key (N) on what you're looking at to set it as your course: its bracket stays on it, and when it's \
+				behind you a mark at the screen's edge points the way. Press it again to clear it. /astral where tells you the course too.
+				- Arriving in a system, its name is told once. Close to a star its glare floods your sight and the edges of your view \
+				burn: turn back before its fire reaches you.""");
+		page("corpse_realms", Items.BONE_BLOCK, NS + "|worlds/astral", "Decaying Corpse Realms", """
+				Long ago, True Immortals fell in the war between Heaven and the demons. Pieces of their bodies drifted down into the \
+				Astral Realm, and each became a small world: a finger, a thigh bone, a hand, a rib cage, a spine, a demon's horn or wing, \
+				hanging in the far reaches of a distant star's system, or adrift in the dark between the stars with no sun at all.
+				- Each is a land on the body's upper face, under a shield, from space a faint glass dome over it: from within, an unseen \
+				lid over its sky and a wall round its edge. Fly into its shield from space and you come down over the land beneath. Where \
+				the land ends, cliffs drop away and the bone curves off below.
+				- Below Four Axis the lid presses you back down and no tear opens through it: you leave by its gate, a ring of old bone \
+				and light high over one end of the land, open three minutes at each dawn. From Four Axis on you rise straight out.
+				- Their qi is thin, half the lower realms', for they are decaying, and the lower realms' cap holds there. An essence \
+				hollow, where the last essence pools under a vein, holds three times that, and a sealed vault lies under its floor.
+				- Under the ordinary stone lies the body: bands of bone, the decayed core, and dark red qi veins like blood vessels. Where \
+				decay has broken through, the land is rot barrens: ash, bone and dead trees under a low cold mist, and nothing lives there.
+				- Star Sight marks one with a bone: its name, what it was, how restless it is, and whether its shield will let you out. \
+				/astral where, inside one, tells you its True Immortal and when its gate opens.""");
+		page("corpse_vestiges", Items.SCULK, NS + "|worlds/astral", "Vestiges of the Corpses", """
+				A corpse nobody keeps grows restless: the more while anyone is on its land, and more again when cultivators of Four Axis \
+				or above fight there.
+				- Restless: now and then the ground shudders, and the rot creeps out from the barrens over grass and soil, never over \
+				what you've built. It recedes as the corpse quiets.
+				- Stirring: by night, Vestiges crawl out of the rot, as strong as a Nascent Soul to a Heavenly Being. Put them down and \
+				the corpse settles a little.
+				- Groaning: its corpse-light thickens over the sky, its qi thins further, and the Vestiges come by day too.
+				- Risen: the corpse's own Vestige rises, its body the fragment's own bone trailing the void behind it, as mighty as an \
+				Entering Nirvana cultivator, and roams its land. Put it down and the corpse sleeps deeper. It never leaves its realm.""");
+		// Part G's G2e: the Sacred Masters, taking a Seat, a keeper's powers (the vault's plan-G-sacred-masters).
+		page("sacred_masters", ModBlocks.SACRED_SEAT, NS + "|worlds/astral", "Sacred Masters", """
+				A corpse realm with a sun has a Seat, in the Master's Hall on its Sacred Mountain. Whoever holds it is its Sacred Master: the \
+				corpse's gravekeeper, near all-powerful on its land, an ordinary Sacred Vessel off it. One Seat to a realm, one keeper to a Seat.
+				- Half the realms with a sun start with an NPC keeper on the Seat, three Hall Attendants about it. One keeper in four is a Young \
+				Keeper at Sacred Vessel Early, tired and longing for a successor; the rest are at its Grand Perfection: the Withered (a radiant \
+				illusion over a wounded body, seen through from Void Shattering on), the Two-Faced (two minds taking turns every three days, \
+				one gracious, one dangerous), the Lightless (now and then it forbids the light over its realm for a night) or the Judge.
+				- At home a keeper has four times its might and fights with the realm itself. When the corpse's own Vestige rises, it steps \
+				down to put it down, and remembers whoever fought beside it.
+				- It keeps the realm, not its people. Kill six of them on its land, or drive its unrest up ten through Four Axis fights, and \
+				you're barred for ten days (the Judge, and the Two-Faced's dangerous mind, at three and five, for thirty). Strike it, and \
+				you're barred once the fight is over, if it still stands.
+				- It summons the strong to its hall in soul, your body sitting safe where you stood: a Void Shattering or stronger coming onto \
+				its land, one halfway to its exile, one who breaks through to Sacred Vessel there. The Young and the Withered offer their \
+				Seat to the first Sacred Vessel who comes in, holds no Seat, isn't barred and has killed none of its people.
+				- Kill a keeper and its realm stands unkept, its unrest up forty. One that hands its Seat on rises from its hall and leaves \
+				for the Great Void, to wait on the Shore of Nirvana.""");
+		page("taking_a_seat", ModBlocks.TRUE_NAME_STELE, NS + "|worlds/astral", "Taking a Seat", """
+				Only a Sacred Vessel can hold a Seat, at any stage, on any path, and only one. Three ways in: an empty Seat, a Seat offered or \
+				handed to you, or by force: put its NPC keeper down, then take the empty Seat. Use the Seat itself (or /astral seat take, \
+				/astral seat accept) within four blocks of it.
+				- The rite: kneel sixty seconds within the hall's ring, sixteen blocks round its terrace. A ring of light closes round you as \
+				it goes. Leave the ring, fall or go, and it breaks.
+				- The corpse resists: a Vestige crawls out of the floor for every sixteen of its unrest, up to six, the stronger the more \
+				restless it is. A Seat handed on is calm. No Seat is taken while the corpse has risen.
+				- The test: one white strike from the lid, as hard as a Sacred Vessel Grand Perfection's blow. Survive it and the realm \
+				knows you: its sky flashes, everyone on its land and every keeper hears it, the Seat lights, and the stele before the hall \
+				shows the realm's true name, by which it's known from then on.
+				- The hall answers you: Jade, Vermilion, Moon or Ink. Only you break or build within its barrier.
+				- Use the Seat as its keeper and its screen opens: the realm and its map, who enters (the shield open, closed or to a list, \
+				your sect, exiles), the gate (its dawn, held open, sealed), who may cultivate and the best spot, offerings, the hall.""");
+		page("keeper_powers", Items.LIGHTNING_ROD, NS + "|worlds/astral", "A Keeper's Powers and Burdens", """
+				Holding a Seat awakens eight powers on the ability wheel, used only on your own realm's land.
+				- Step (10 s): pick a place on the realm's map and you're there. Quake (30 s), Eruption (45 s), Meteor Shower (90 s) and \
+				White Strike (60 s) land where you look, within 64 blocks: they hurt other players only where PvP is on, and change the \
+				land for good only with spellGriefing on.
+				- The Realm's Weather (once a day): clear, rain or storm over its land. Lightless Night (once a week, after dusk): no sun, \
+				moon or stars, and darkness on all on its land but you, till dawn. Broadcast (60 s): your words across its whole sky.
+				- At home your health and harm are four times your own. Your presence holds the corpse's unrest down; offerings at the Seat \
+				lower it more, one for every Supreme spirit stone's worth.
+				- Feed it: if its unrest reaches 100 while you hold the Seat, you're drawn into the corpse, thrown from the Seat, your qi \
+				emptied, and a long weakness on you. The realm stands unkept till someone takes it again.
+				- Bound: every gain toward Entering Nirvana counts half while you hold a Seat. Hand it on first.
+				- Leaving: hand it on at the Seat to a successor standing in the hall with you, or abandon it (asked twice; its unrest up forty).
+				- Fair to the offline: unrest moves only while its land is loaded; with you away and others inside, it rises at half the \
+				unkept pace.""");
 		page("great_void", Items.CRYING_OBSIDIAN, VS + "|worlds/great_void", "The Great Void", """
 				Above the Jade Firmament: floating continents under a black-violet void full of stars, with a hundred times the lower \
 				realms' qi.

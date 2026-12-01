@@ -1,0 +1,5 @@
+{
+  "cinematic.heavenly_being.music_1": { "sounds": [ { "name": "defying-the-heavens:cinematic/heavenly_being_1", "stream": true } ] },
+  "cinematic.heavenly_being.music_2": { "sounds": [ { "name": "defying-the-heavens:cinematic/heavenly_being_2", "stream": true } ] },
+  "cinematic.heavenly_being.music_3": { "sounds": [ { "name": "defying-the-heavens:cinematic/heavenly_being_3", "stream": true } ] }
+}

@@ -21,14 +21,16 @@ import java.util.UUID;
  * {@link #FAR} blocks off and clear of the planets' air, up to {@link #PER_FLIER} round them and {@link #TOTAL} in all; none on
  * Peaceful.
  * <p>
- * The farther from the Overworld one has flown, the stronger they come ({@link #rankFor}): only of Nascent Soul Early in the
- * home reaches, then a stage stronger at most for every {@link #REACH_PER_STAGE} blocks out, up to Heavenly Being Grand
- * Perfection beyond some 210,000 (each one drawn from the three stages below the most there, now and then one above).
+ * The farther from the Overworld one has flown, in any direction, the stronger they come ({@link #rankFor}): only of Nascent Soul
+ * Early in the home reaches, then a stage stronger at most for every {@link #REACH_PER_STAGE} blocks out, up to Heavenly Being Grand
+ * Perfection beyond some 98,000 (each one drawn from the three stages below the most there, now and then one above). Space became a
+ * ball on 2026-11-24, its farthest stars some 106,000 out where the flat layout's were 239,000: the stages came nearer with them, so
+ * the strongest still haunt the outer reaches (a stage every 30,000 before, the strongest past 210,000).
  */
 public final class VestigeSpawner {
 	public static final int INTERVAL = 200, GRACE = 600, PER_FLIER = 2, TOTAL = 32;
 	public static final float CHANCE = 0.45f;
-	public static final double NEAR = 100, FAR = 150, REACH_PER_STAGE = 30000;
+	public static final double NEAR = 100, FAR = 150, REACH_PER_STAGE = 14_000;
 
 	/** Ticks each flier has spent in space since they last came there. */
 	private static final Map<UUID, Integer> IN_SPACE = new HashMap<>();
@@ -42,6 +44,7 @@ public final class VestigeSpawner {
 			if (AstralRealm.zooming(p)) continue; // nothing loaded round the swift: one would hang there unmoving
 			if (ticks < GRACE || ticks % INTERVAL != 0 || p.getRandom().nextFloat() >= CHANCE) continue;
 			if (planets.atmosphereAt(p.position(), VoidVestige.AIR_MARGIN * 2) != null) continue;
+			if (planets.corpseShieldAt(p.position(), VoidVestige.AIR_MARGIN * 2) != null) continue; // a corpse realm's shield near (Part F)
 			int near = space.getEntitiesOfClass(VoidVestige.class, new AABB(p.blockPosition()).inflate(220)).size();
 			if (near >= PER_FLIER) continue;
 			if (space.getEntities(ModEntities.VOID_VESTIGE, v -> true).size() >= TOTAL) continue;
@@ -59,8 +62,9 @@ public final class VestigeSpawner {
 		for (int tries = 0; tries < 8; tries++) {
 			double z = r.nextDouble() * 1.2 - 0.6, a = r.nextDouble() * Math.PI * 2, s = Math.sqrt(1 - z * z);
 			Vec3 at = p.position().add(new Vec3(s * Math.cos(a), z, s * Math.sin(a)).scale(near + r.nextDouble() * (far - near)));
-			if (at.y < AstralPlanets.SPACE_FLOOR + 80 || at.y > AstralPlanets.SPACE_CEILING - 80) continue;
-			if (planets.atmosphereAt(at, VoidVestige.AIR_MARGIN * 2) != null || planets.starNear(at, AstralRealm.STAR_HEAT + 0.5) != null) continue;
+			if (!AstralPlanets.inBound(at, 80)) continue;
+			if (planets.atmosphereAt(at, VoidVestige.AIR_MARGIN * 2) != null || planets.starNear(at, AstralRealm.STAR_HEAT + 0.5) != null
+					|| planets.corpseShieldAt(at, VoidVestige.AIR_MARGIN * 2) != null) continue;
 			VoidVestige vestige = ModEntities.VOID_VESTIGE.create(space);
 			if (vestige == null) return null;
 			vestige.setRank(rankFor(p.position(), r));
@@ -73,9 +77,9 @@ public final class VestigeSpawner {
 		return null;
 	}
 
-	/** The strength of one met at {@code at}: stronger the farther from the Overworld (see the class notes). */
+	/** The strength of one met at {@code at}: stronger the farther from the Overworld, in any direction (see the class notes). */
 	public static int rankFor(Vec3 at, RandomSource r) {
-		double far = Math.sqrt(Mth.square(at.x - AstralPlanets.OVERWORLD_POS.x) + Mth.square(at.z - AstralPlanets.OVERWORLD_POS.z));
+		double far = at.distanceTo(AstralPlanets.OVERWORLD_POS);
 		int top = Mth.clamp(VoidVestige.MIN_RANK + (int) (far / REACH_PER_STAGE), VoidVestige.MIN_RANK, VoidVestige.MAX_RANK);
 		int low = Math.max(VoidVestige.MIN_RANK, top - 3);
 		int rank = low + r.nextInt(top - low + 1);

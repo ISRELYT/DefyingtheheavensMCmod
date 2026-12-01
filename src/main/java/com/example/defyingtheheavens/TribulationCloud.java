@@ -39,6 +39,13 @@ public class TribulationCloud extends Entity {
 	private static final EntityDataAccessor<Float> GROWTH = SynchedEntityData.defineId(TribulationCloud.class, EntityDataSerializers.FLOAT);
 	/** Each time its realm's size it has grown, it rides this much higher above the cultivator. */
 	public static final float HEIGHT_PER_GROWTH = 10.0f;
+	/**
+	 * The game time its storm begins to clear (0: it holds), and over how many ticks it thins away: a survived tribulation's storm is
+	 * let go rather than taken away at once ({@link #clear}), so it thins before everyone's eyes, and lingers into the breakthrough's film
+	 * where there is one (step B3: the film opens under the tribulation's own storm, its deck forming above it).
+	 */
+	private static final EntityDataAccessor<Long> CLEARS_FROM = SynchedEntityData.defineId(TribulationCloud.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Integer> CLEARS_OVER = SynchedEntityData.defineId(TribulationCloud.class, EntityDataSerializers.INT);
 
 	public TribulationCloud(EntityType<? extends TribulationCloud> type, Level level) {
 		super(type, level);
@@ -54,6 +61,30 @@ public class TribulationCloud extends Entity {
 		entityData.define(FORMED_AT, 0L);
 		entityData.define(GHOST, false);
 		entityData.define(GROWTH, 1.0f);
+		entityData.define(CLEARS_FROM, 0L);
+		entityData.define(CLEARS_OVER, 1);
+	}
+
+	/**
+	 * Its tribulation is over: the storm holds for {@code hold} ticks, then thins away over {@code over} and is gone (its owner no longer
+	 * keeps it: the cloud ends itself, on the server).
+	 */
+	public void clear(int hold, int over) {
+		entityData.set(CLEARS_FROM, level().getGameTime() + Math.max(0, hold));
+		entityData.set(CLEARS_OVER, Math.max(1, over));
+	}
+
+	/** How much of the storm is still there: 1 while it holds, falling to 0 as it clears. */
+	public float presence(float partialTick) {
+		long from = entityData.get(CLEARS_FROM);
+		if (from == 0) return 1;
+		float gone = (level().getGameTime() + partialTick - from) / entityData.get(CLEARS_OVER);
+		return 1 - Math.max(0, Math.min(1, gone));
+	}
+
+	/** Whether it is clearing (its tribulation over, let go to thin away). */
+	public boolean clearing() {
+		return entityData.get(CLEARS_FROM) != 0;
 	}
 
 	public void configure(Realm targetRealm) {
@@ -88,7 +119,8 @@ public class TribulationCloud extends Entity {
 
 	@Override
 	public AABB getBoundingBoxForCulling() {
-		return getBoundingBox().inflate(36.0 * stormScale(), 12.0, 36.0 * stormScale());
+		// (As tall as the rolling storm's wall of billows rises over its middle: TribulationStorm, client.)
+		return getBoundingBox().inflate(36.0 * stormScale(), 12.0 + 4.0 * stormScale(), 36.0 * stormScale());
 	}
 
 	@Override
@@ -101,6 +133,9 @@ public class TribulationCloud extends Entity {
 		if (!level().isClientSide() && entityData.get(FLASH_TICKS) > 0) {
 			entityData.set(FLASH_TICKS, entityData.get(FLASH_TICKS) - 1);
 		}
+		// Let go and cleared: gone.
+		long from = entityData.get(CLEARS_FROM);
+		if (!level().isClientSide() && from != 0 && level().getGameTime() >= from + entityData.get(CLEARS_OVER)) discard();
 	}
 
 	/** Base Entity snaps network updates; explicitly blend them for a smoothly moving cloud. */

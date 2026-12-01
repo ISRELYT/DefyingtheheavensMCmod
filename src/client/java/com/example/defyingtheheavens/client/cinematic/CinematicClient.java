@@ -2,6 +2,7 @@ package com.example.defyingtheheavens.client.cinematic;
 
 import com.example.defyingtheheavens.Cinematics;
 import com.example.defyingtheheavens.DefyingTheHeavens;
+import com.example.defyingtheheavens.ModDimensions;
 import com.example.defyingtheheavens.ModPackets;
 import com.example.defyingtheheavens.Realm;
 import com.example.defyingtheheavens.Stage;
@@ -62,9 +63,13 @@ public final class CinematicClient {
 		public final boolean own;
 		/** The world this client saw it begin in: a client that moves to another world drops it. */
 		public final ResourceKey<Level> world;
+		/** The obsession its player named before the tribulation (FourAxis.Axis's ordinal), or -1: none (its sign in the film: HeroFxLate#sign). */
+		public int obsession = -1;
 		/** Its own player's view as it began (the camera blends from it, so the take-over never cuts), and the camera they go back to. */
 		CinematicCamera.View from;
 		CameraType returnTo;
+		/** Each shot's turn about its subject, where its own angle would stand in rock (CinematicCamera#turnOf); null till first asked. */
+		Map<Sequence.Shot, Float> turns;
 
 		Playing(int entityId, UUID player, Realm realm, Stage stage, TwoPaths.Path path, Cinematics.Version version, long seed, Vec3 at,
 				float facing, long start, int length, Sequence seq, Probe probe, boolean own, ResourceKey<Level> world) {
@@ -85,27 +90,140 @@ public final class CinematicClient {
 			this.own = own;
 		}
 
-		/** Ticks since it began, with the partial tick: everything shown is a function of this. */
+		/**
+		 * Film ticks since it began, with the partial tick: everything shown is a function of this. A film tick lasts CinematicTimes.PACE
+		 * of the world's (the user's 1.5, 2026-11-21: every film plays that much slower than it is written).
+		 */
 		public float elapsed(float partial) {
 			Minecraft mc = Minecraft.getInstance();
-			return mc.level == null ? 0 : Math.max(0, (mc.level.getGameTime() - start) + partial);
+			return mc.level == null ? 0
+					: Math.max(0, ((mc.level.getGameTime() - start) + partial) / (float) com.example.defyingtheheavens.CinematicTimes.PACE);
+		}
+
+		/** The films' light's clock (FilmLight, step L): {@link #elapsed} at the tick, held where the server sets the world's clock back. */
+		private float lightTicks = Float.NEGATIVE_INFINITY;
+
+		/**
+		 * Film ticks for the films' light, read once a client tick: the world's, but never going back. The server sets a client's clock back
+		 * now and then, and a light read from it stepped the land 9, 6, 9 once (step L's technical review, round 1).
+		 */
+		float lightTicks() {
+			return lightTicks = Math.max(lightTicks, elapsed(0));
+		}
+
+		/**
+		 * The story's tick at this film's tick {@code t} (step B4): what is shown then. The short version is a cut of the full film
+		 * (Sequence#story), so its camera, effects, overlays, grade, shake and title are the full film's at the story's tick; its takeover,
+		 * hand-back, letterbox, sounds and the server's moments keep its own clock. The full version's story is its own clock.
+		 */
+		public float story(float t) {
+			return seq.story(t);
+		}
+
+		private float shown = Float.NaN, shownPartial = Float.NaN;
+		private long shownAt, shownTick = Long.MIN_VALUE;
+
+		/**
+		 * The film's clock for what is drawn this frame (the camera, the effects, the HUD: every one the same within a frame). B2a's technical
+		 * review found the world's clock with the partial tick stepping a tick back, and later a tick ahead, every few seconds on a 30 fps
+		 * client; this one runs on evenly by the frames' real time, pulled toward the world's each frame, and never goes back: when the
+		 * world's falls behind it (a stalled server sends its ticks late), it holds until the world catches up; when it falls behind the
+		 * world's (the stall over, the ticks come at once), it is pulled up faster, over a few frames, never in one jump, unless it is far
+		 * behind (a long freeze: then at once, forward). B2b's technical review, round 1: it took the world's at once both ways. Ticks' own
+		 * reckoning keeps {@link #elapsed}.
+		 */
+		public float shown(float partial) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.level == null) return 0;
+			long tick = mc.level.getGameTime();
+			if (tick == shownTick && partial == shownPartial) return shown;
+			float world = elapsed(partial);
+			long now = System.nanoTime();
+			float pace = (float) com.example.defyingtheheavens.CinematicTimes.PACE;
+			if (Float.isNaN(shown) || world - shown > 40) {
+				shown = Float.isNaN(shown) ? world : Math.max(shown, world);
+			} else {
+				// Where an even clock would be by now, never more than a world tick past the world's (a paused game, a stalled server hold it).
+				float even = Math.min(shown + (now - shownAt) / 1.0E9f * 20f / pace, world + 1f / pace);
+				// A third of the way to the world's each frame, half when more than two film ticks behind it.
+				float pull = world - even > 2 ? 0.5f : 0.35f;
+				shown = Math.max(shown, even + (world - even) * pull);
+			}
+			shownAt = now;
+			shownTick = tick;
+			shownPartial = partial;
+			return shown;
 		}
 	}
 
 	/** What the world round the start is like (the brief §6.7), read once as it begins. */
-	public record Probe(double groundY, double topY, boolean openSky) {
-		/** The pillar goes up to the ceiling over the player, or to the clouds (or 100 blocks up where there are none). */
-		static Probe of(Level level, Vec3 at) {
-			double ceiling = Double.NaN;
-			for (int dy = 3; dy < 160 && at.y + dy < level.getMaxBuildHeight(); dy++) {
-				if (!level.getBlockState(net.minecraft.core.BlockPos.containing(at.x, at.y + dy, at.z)).isAir()) {
-					ceiling = Math.floor(at.y + dy);
-					break;
-				}
+	/**
+	 * Where a film plays, for what it changes there (the brief §6.7; B3, 2026-11-22): the overworld's way (its clouds, its gold); the
+	 * Netherworld's (the ghost path's palette: the gold turned to yin cyan and teal, the storm teal: Fx#cold); the Upper Realm's (a storm
+	 * with a jade cast under its jade sky); or a starlit void's (space, an airless world of the Astral Realm, the Great Void and the breach
+	 * up to it: no clouds, so no storm deck, and the pillar runs on up to the stars).
+	 */
+	public enum Place { EARTH, NETHERWORLD, JADE, STARS }
+
+	/**
+	 * What the film reads of where it plays, as it begins: the ground's and the pillar's top's heights, whether the sky is open over it,
+	 * the {@link Place}, whether the player sits in water or on it (rings and spray on the water: HeroFx#water), and under a roof the server
+	 * carves open, the roof's underside over them ({@code roof}; NaN: none), which the strike is filmed against (CinematicCamera#roofStrike).
+	 */
+	public record Probe(double groundY, double topY, boolean openSky, Place place, boolean water, double roof) {
+		/** How far up the pillar runs where there are no clouds and the stars are its sky (Place#STARS). */
+		static final double STARS_UP = 180;
+
+		/**
+		 * The pillar goes up to the ceiling over the player, or to the clouds (or 100 blocks up where there are none). Under a roof the
+		 * server carves open ({@code shaftTop}: the top of the shaft its pillar breaks through to the sky, BreakthroughShaft; NaN: none),
+		 * the film plays as under open sky, its sky at least 24 blocks over the shaft's top; the rock hides the sky's effects until it opens.
+		 */
+		static Probe of(Level level, Vec3 at, double shaftTop) {
+			Place place = placeOf(level);
+			boolean water = inWater(level, at);
+			// (The shaft is carved from two blocks over the feet, BreakthroughShaft#plan: the roof's underside is the first block from there.)
+			if (!Double.isNaN(shaftTop)) return new Probe(at.y, Math.max(shaftTop + 24, sky(at, place)), true, place, water, firstSolid(level, at, 2));
+			double ceiling = firstSolid(level, at, 3);
+			return Double.isNaN(ceiling) ? new Probe(at.y, sky(at, place), true, place, water, Double.NaN)
+					: new Probe(at.y, Math.max(at.y + 4, ceiling), false, place, water, Double.NaN);
+		}
+
+		/** The first block over {@code at} that isn't air, from {@code from} blocks up (its underside's height), or NaN: none within 160. */
+		private static double firstSolid(Level level, Vec3 at, int from) {
+			for (int dy = from; dy < 160 && at.y + dy < level.getMaxBuildHeight(); dy++) {
+				if (!level.getBlockState(net.minecraft.core.BlockPos.containing(at.x, at.y + dy, at.z)).isAir()) return Math.floor(at.y + dy);
 			}
+			return Double.NaN;
+		}
+
+		/**
+		 * The open sky's height over {@code at}: the clouds, kept between 40 and 140 blocks up (100 where there are none); where the stars
+		 * are the sky, {@link #STARS_UP}.
+		 */
+		private static double sky(Vec3 at, Place place) {
+			if (place == Place.STARS) return at.y + STARS_UP;
 			float clouds = Minecraft.getInstance().level == null ? Float.NaN : Minecraft.getInstance().level.effects().getCloudHeight();
-			double sky = Float.isNaN(clouds) ? at.y + 100 : Math.max(at.y + 40, Math.min(clouds, at.y + 140));
-			return Double.isNaN(ceiling) ? new Probe(at.y, sky, true) : new Probe(at.y, Math.max(at.y + 4, ceiling), false);
+			return Float.isNaN(clouds) ? at.y + 100 : Math.max(at.y + 40, Math.min(clouds, at.y + 140));
+		}
+
+		/** Which {@link Place} {@code level} is: a planet's land is a starlit void's where it has too little air for clouds (AstralClient). */
+		private static Place placeOf(Level level) {
+			ResourceKey<Level> world = level.dimension();
+			if (world.equals(ModDimensions.NETHERWORLD)) return Place.NETHERWORLD;
+			if (world.equals(ModDimensions.UPPER_REALM)) return Place.JADE;
+			if (world.equals(ModDimensions.ASTRAL_VOID) || world.equals(ModDimensions.GREAT_VOID) || world.equals(ModDimensions.VOID_BREACH)) return Place.STARS;
+			if (world.equals(ModDimensions.ASTRAL_SURFACES) && level instanceof net.minecraft.client.multiplayer.ClientLevel client
+					&& Float.isNaN(client.effects().getCloudHeight())) {
+				return Place.STARS;
+			}
+			return Place.EARTH;
+		}
+
+		/** Whether the player sits in water or on it: their feet's block or the one under them holds water. */
+		private static boolean inWater(Level level, Vec3 at) {
+			net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(at);
+			return level.getFluidState(feet).is(net.minecraft.tags.FluidTags.WATER) || level.getFluidState(feet.below()).is(net.minecraft.tags.FluidTags.WATER);
 		}
 	}
 
@@ -132,18 +250,40 @@ public final class CinematicClient {
 			float facing = buf.readFloat();
 			long start = buf.readLong();
 			int length = buf.readVarInt();
-			client.execute(() -> safely(() -> begin(entityId, player, realm, stage, path, version, seed, at, facing, start, length)));
+			int obsession = buf.readVarInt();
+			double shaftTop = buf.readDouble(); // under a roof, the top of the shaft its pillar carves to the sky; NaN: none
+			client.execute(() -> safely(() -> begin(entityId, player, realm, stage, path, version, seed, at, facing, start, length, obsession,
+					shaftTop)));
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ModPackets.CINEMATIC_END, (client, handler, buf, sender) -> {
 			UUID id = buf.readUUID();
 			client.execute(() -> end(id));
 		});
+		// A new stage within a realm with a cinematic: its stage flourish, no camera taken (step B4, StageFlourish).
+		ClientPlayNetworking.registerGlobalReceiver(ModPackets.CINEMATIC_FLOURISH, (client, handler, buf, sender) -> {
+			int entityId = buf.readVarInt();
+			UUID player = buf.readUUID();
+			Realm realm = Realm.values()[buf.readVarInt()];
+			Stage stage = Stage.values()[buf.readVarInt()];
+			TwoPaths.Path path = TwoPaths.Path.values()[buf.readVarInt()];
+			long seed = buf.readLong();
+			Vec3 at = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+			float facing = buf.readFloat();
+			long start = buf.readLong();
+			client.execute(() -> safely(() -> StageFlourish.begin(entityId, player, realm, stage, path, at, facing, start, seed)));
+		});
 		ClientTickEvents.START_CLIENT_TICK.register(client -> safely(CinematicClient::swallowKeys));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> safely(CinematicClient::tick));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> safely(StageFlourish::tick));
+		// The films' light (step L): after both, from what plays now; a film or flourish dropped on a failure goes out with the next tick,
+		// the land built again without it.
+		ClientTickEvents.END_CLIENT_TICK.register(client -> safely(FilmLight::tick));
+		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(StageFlourish::hud);
 		// What is drawn in the world: the effects into their own layer (client/fx; the grey box's stand-ins, for what isn't built yet, with
 		// them), the torn-up ground's blocks into the world itself. The layer goes over the frame from GameRendererMixin (FxPost).
 		com.example.defyingtheheavens.client.fx.Fx.register();
 		com.example.defyingtheheavens.client.fx.FxLayer.painter(HeroFx::wants, HeroFx::paint);
+		com.example.defyingtheheavens.client.fx.FxLayer.painter(StageFlourish::wants, StageFlourish::paint);
 		WorldRenderEvents.END.register(com.example.defyingtheheavens.client.fx.FxLayer::onWorldEnd);
 		WorldRenderEvents.AFTER_ENTITIES.register(HeroFx::renderWorld);
 		// The effects' layer or the post chain failing part-way (logged there): every cinematic ended and everything put back, as here.
@@ -154,12 +294,11 @@ public final class CinematicClient {
 			if (mine) sendSkip();
 		});
 		// Their textures, layer and post chain made ready on joining (over the first ticks, one a tick) and let go on leaving, so the first
-		// cinematic seen never waits on them. While the films are a development feature (Cinematics: -Ddth.dev=true), only a development
-		// game makes them ready: no one else holds the targets for a film that can't come.
+		// cinematic seen never waits on them (one's own, or another player's seen from where one stands).
 		ClientTickEvents.END_CLIENT_TICK.register(client -> com.example.defyingtheheavens.client.fx.FxLayer.warmTick());
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			sendPref();
-			if (com.example.defyingtheheavens.DevTools.ENABLED) com.example.defyingtheheavens.client.fx.FxLayer.warmUp();
+			com.example.defyingtheheavens.client.fx.FxLayer.warmUp();
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			clear();
@@ -180,7 +319,7 @@ public final class CinematicClient {
 				com.example.defyingtheheavens.client.fx.FxTextures.reloaded();
 				com.example.defyingtheheavens.client.fx.FxPost.reloaded();
 				com.example.defyingtheheavens.client.fx.FxLayer.close();
-				if (com.example.defyingtheheavens.DevTools.ENABLED) com.example.defyingtheheavens.client.fx.FxLayer.warmUp();
+				com.example.defyingtheheavens.client.fx.FxLayer.warmUp();
 			}
 		});
 	}
@@ -193,7 +332,7 @@ public final class CinematicClient {
 	}
 
 	private static void begin(int entityId, UUID player, Realm realm, Stage stage, TwoPaths.Path path, Cinematics.Version version, long seed,
-							  Vec3 at, float facing, long start, int length) {
+							  Vec3 at, float facing, long start, int length, int obsession, double shaftTop) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		if (PLAYING.containsKey(player)) end(player); // a second one for the same player: it replaces the first
@@ -204,8 +343,9 @@ public final class CinematicClient {
 			if (local) sendSkip();
 			return;
 		}
-		Playing p = new Playing(entityId, player, realm, stage, path, version, seed, at, facing, start, length, seq, Probe.of(mc.level, at),
+		Playing p = new Playing(entityId, player, realm, stage, path, version, seed, at, facing, start, length, seq, Probe.of(mc.level, at, shaftTop),
 				local && version != Cinematics.Version.OBSERVER, mc.level.dimension());
+		p.obsession = obsession;
 		PLAYING.put(player, p);
 		lastBegun = p;
 		if (p.own) {
@@ -224,6 +364,7 @@ public final class CinematicClient {
 	/** The cinematic of {@code player} ends here (its length up, the server's word, a skip, a failure). */
 	public static void end(UUID player) {
 		Playing p = PLAYING.remove(player);
+		CinematicSound.stop(player); // its sounds silenced at once, whatever ended it (step B3)
 		if (p != null) HeroFx.forget(p);
 		if (p != null && p == own) handBack();
 	}
@@ -237,9 +378,11 @@ public final class CinematicClient {
 		cameraBefore = null;
 	}
 
-	/** Every cinematic dropped (the world left, a failure): everything back. */
+	/** Every cinematic dropped (the world left, a failure): everything back. Every stage flourish too. */
 	public static void clear() {
 		PLAYING.clear();
+		StageFlourish.clear();
+		CinematicSound.stopAll();
 		if (own != null) handBack();
 	}
 
@@ -252,8 +395,17 @@ public final class CinematicClient {
 		if (!PLAYING.isEmpty()) {
 			// Its length up, or seen in a world this client has since left (the server tells only those in the player's world it ended).
 			for (Playing p : new ArrayList<>(PLAYING.values())) {
-				if (p.elapsed(0) >= p.length || p.world != mc.level.dimension()) end(p.player);
+				boolean ran = p.elapsed(0) >= p.length;
+				if (!ran && p.world == mc.level.dimension()) continue;
+				// This client's own player's film run out and handed back: the server is told, so it lets them go only now (step B3: it waited
+				// for its own clock alone, and a client behind it was let go before its screen handed back). Not for a watcher's film.
+				if (ran && mc.player != null && p.player.equals(mc.player.getUUID()) && ClientPlayNetworking.canSend(ModPackets.CINEMATIC_DONE)) {
+					ClientPlayNetworking.send(ModPackets.CINEMATIC_DONE, PacketByteBufs.create());
+				}
+				end(p.player);
 			}
+			// Their sounds, on each film's own clock (step B3): every cue for this client's own film, the outside ones for a watcher.
+			for (Playing p : PLAYING.values()) CinematicSound.tick(p, p == own);
 		}
 		Playing mine = mc.player == null ? null : PLAYING.get(mc.player.getUUID());
 		if (mine != null) { // held where they sat, facing as they did (their own client, so the server never has to pull them back)
@@ -270,7 +422,7 @@ public final class CinematicClient {
 		if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		// The music kept silent through the sound engine: the music manager's own stop adds to its wait for the next song at every call.
 		mc.getSoundManager().stop(null, SoundSource.MUSIC);
-		float t = own.elapsed(0);
+		float t = own.story(own.elapsed(0)); // the shake is the story's (the short version's that of the full film's moment it shows)
 		float shake = 0;
 		for (Sequence.Shake s : own.seq.shakes) {
 			if (t >= s.from() && t < s.to()) shake = Math.max(shake, s.start() + (s.end() - s.start()) * (t - s.from()) / Math.max(1, s.to() - s.from()));
@@ -338,7 +490,7 @@ public final class CinematicClient {
 	public static CinematicCamera.View view(float partial) {
 		if (own == null) return null;
 		CinematicCamera.View[] out = {null};
-		safely(() -> out[0] = CinematicCamera.view(own, own.elapsed(partial)));
+		safely(() -> out[0] = CinematicCamera.view(own, own.shown(partial)));
 		return own == null ? null : out[0];
 	}
 

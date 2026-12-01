@@ -154,6 +154,9 @@ public final class SoulRenderer {
 				|| com.example.defyingtheheavens.GhostSystem.isGhost(mc.player);
 		for (Player ghost : mc.level.players()) {
 			if (!ClientGhosts.drawnAsLight(ghost) || ghost.isInvisible() || ghost == mc.player && !camera.isDetached()) continue;
+			// Nor one's own while a detached camera stands inside it: a breakthrough film's hand-back carries its camera into one's eyes,
+			// and the body of light was seen from inside for its last ticks, a violet flash (step L's final set, the short in the Netherworld).
+			if (ghost == mc.player && ghost.getBoundingBox().inflate(0.3).contains(camera.getPosition())) continue;
 			boolean dead = com.example.defyingtheheavens.GhostSystem.isGhost(ghost);
 			// Its soul out of its form (the dead's too, SoulProjection): drawn as a soul above, its form sitting where it left it (below).
 			if (com.example.defyingtheheavens.SoulProjection.isSoul(ghost)) continue;

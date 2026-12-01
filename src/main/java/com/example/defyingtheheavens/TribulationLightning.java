@@ -58,6 +58,22 @@ public class TribulationLightning extends LightningBolt {
 
     public boolean isDim() { return entityData.get(DIM); }
 
+    /**
+     * How many ticks its first stroke lasts (vanilla's bolt: its life 2, then 1 and 0, the sky lit on each); after them vanilla's bolt may
+     * strike again from one to three times within the second (LightningBolt#tick: its flicker).
+     */
+    public static final int FIRST_LIFE_TICKS = 2;
+
+    /**
+     * Whether it lights the whole sky now (LightningBoltMixin): in its first stroke only, and only if it isn't dim. Its flicker's later
+     * strokes are drawn and heard but never light the sky again: one did within the second in B4's review, round 3, 2026-11-23 (four
+     * swings of the frame's brightness over 0.20 in one second, in first person, past the three a second the films keep to; the user:
+     * "Yes, fix both"). So a storm's sky flashes at most once a second (TribulationManager#FLASH_EVERY).
+     */
+    public boolean flashesSky() {
+        return !isDim() && tickCount <= FIRST_LIFE_TICKS;
+    }
+
     /** Call after positioning the strike, before spawning it on the server. */
     public void setCloudBaseY(double cloudY) {
         entityData.set(HEIGHT, (float) Math.max(1.0, cloudY - getY()));

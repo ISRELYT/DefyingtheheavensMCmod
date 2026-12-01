@@ -127,6 +127,38 @@ public class VestigeRenderer extends EntityRenderer<VoidVestige> {
 		poseStack.pushPose();
 		Matrix4f pose = poseStack.last().pose();
 		Matrix3f normals = poseStack.last().normal();
+		// A corpse realm's risen Vestige (CorpseUnrest, at 100): its fore-body its fragment's own bone (#fragment), the void's starry tail
+		// trailing from it.
+		com.example.defyingtheheavens.AstralPlanets.Corpse fragment = null;
+		if (entity.kind() == VoidVestige.RISEN) {
+			com.example.defyingtheheavens.AstralPlanets planets = com.example.defyingtheheavens.AstralPlanets.get();
+			fragment = planets == null ? null : planets.corpse(entity.corpse());
+		}
+		if (fragment != null) {
+			fragment(entity, fragment, poseStack, buffers, origin, head, f, u, rt, length * FRAGMENT, time, fade, packedLight, overlay, eye);
+			// Its tail from under its fragment's wrist (round 2b's takes: begun past it, the tail hung apart from the hand), shaped as the limb
+			// it was (#limb), its fin only at its tail's end (round 3's visual review: a plain straight tube, fins along its top).
+			int from = Math.min(RINGS - 2, (int) Math.ceil(FRAGMENT * 0.45 * RINGS));
+			for (int i = from; i <= RINGS; i++) radius[i] = limb((i - from) / (double) (RINGS - from)) * r0;
+			// Faded where the eye is in it or nearly so (#nearEye), so it never fills one's view.
+			float[] near = nearEye(spine, radius, eye);
+			List<double[]> fins = fins(spine, side, up, radius);
+			fins.removeIf(fin -> fin[0] < RINGS - 4);
+			VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(skin));
+			tube(vc, pose, normals, origin, spine, side, up, radius, 1.0, 0.05f, 0.05f, 0.07f, fade, packedLight, overlay, eye, false, from, near);
+			finSheets(vc, pose, normals, origin, fins, 0.07f, 0.05f, 0.12f, 0.75f * fade, packedLight, overlay);
+			vc = buffers.getBuffer(SpellRender.glow(glints));
+			tube(vc, pose, normals, origin, spine, side, up, radius, 1.002, 0.8f, 0.75f, 1f, 0.55f * fade, LightTexture.FULL_BRIGHT, overlay, eye, false, from, near);
+			vc = buffers.getBuffer(SpellRender.glow(white));
+			tube(vc, pose, normals, origin, spine, side, up, radius, 1.05, 0.55f, 0.2f, 1f, 0.45f * fade, LightTexture.FULL_BRIGHT, overlay, eye, true, from, near);
+			limbEdges(vc, pose, normals, origin, spine, tangent, radius, from, eye, fade, overlay, near);
+			finEdges(vc, pose, normals, origin, fins, fade, overlay, eye);
+			// (A buffer of its own after: never one held across another's.)
+			joints(buffers.getBuffer(SpellRender.glow(PlanetTextures.glow())), pose, normals, origin, spine, radius, from, time, eye, fade, overlay, near);
+			poseStack.popPose();
+			super.render(entity, yaw, partialTick, poseStack, buffers, packedLight);
+			return;
+		}
 		List<Vec3[]> skull = skull(head, f, u, rt, hr);
 		List<Vec3[]> jawLoft = jawLoft(head, f, u, rt, hr, jawOpen);
 		List<double[]> fins = fins(spine, side, up, radius);
@@ -160,12 +192,273 @@ public class VestigeRenderer extends EntityRenderer<VoidVestige> {
 		super.render(entity, yaw, partialTick, poseStack, buffers, packedLight);
 	}
 
+	// --- A risen Vestige's fragment ---
+
+	/** A risen Vestige's fore-body, its fragment, as a share of its length. */
+	private static final double FRAGMENT = 0.5;
+	/** Steps round a part of the fragment. */
+	private static final int AROUND = 12;
+
+	/** The fragment's frame: its middle, its length's way forward, its land's face up, its right; {@code size} its length. */
+	private record Frag(Vec3 centre, Vec3 x, Vec3 y, Vec3 z, double size) {
+		Vec3 at(double bx, double by, double bz) {
+			return centre.add(x.scale(bx * size)).add(y.scale(by * size)).add(z.scale(bz * size));
+		}
+	}
+
+	/**
+	 * A risen Vestige's fore-body: its corpse's fragment (CorpseShape, the body its realm's land lies on: a hand, a rib cage's hull, a horn),
+	 * in bone, {@code size} long, its length forward and its land's face up, writhing slowly; old ivory faintly lit by its own corpse-light,
+	 * its edges caught in the void's violet, cold teal seeping from its joints. Round 1's review of Part F: the eel's head, black on the black
+	 * of the night, read on a hand's realm as an eel's.
+	 */
+	private static void fragment(VoidVestige entity, com.example.defyingtheheavens.AstralPlanets.Corpse c, PoseStack poseStack, MultiBufferSource buffers,
+			Vec3 origin, Vec3 head, Vec3 f, Vec3 u, Vec3 rt, double size, float time, float fade, int packedLight, int overlay, Vec3 eye) {
+		double roll = 0.12 * Math.sin(time * 0.03), pitch = 0.08 * Math.sin(time * 0.021);
+		Vec3 up0 = u.scale(Math.cos(roll)).add(rt.scale(Math.sin(roll))), fz = rt.scale(Math.cos(roll)).subtract(u.scale(Math.sin(roll)));
+		Vec3 fx = f.scale(Math.cos(pitch)).add(up0.scale(Math.sin(pitch))), fy = up0.scale(Math.cos(pitch)).subtract(f.scale(Math.sin(pitch)));
+		Frag fr = new Frag(head.subtract(fx.scale(0.2 * size)), fx, fy, fz, size);
+		Matrix4f pose = poseStack.last().pose();
+		Matrix3f normals = poseStack.last().normal();
+		com.example.defyingtheheavens.CorpseShape.Body body = com.example.defyingtheheavens.CorpseShape.of(c);
+		List<com.example.defyingtheheavens.CorpseShape.Ellipsoid> floors = com.example.defyingtheheavens.CorpseShape.floors(c);
+		// Its bone in bone's own colours by day and night: lit by the day's light as the sky gives it, never under some half of it, never by
+		// a lamp's warm light (round 3's visual review: lit by a floor of block light by night, its ivory turned a flesh pink).
+		Minecraft mc = Minecraft.getInstance();
+		float daylight = mc.level == null ? 1 : Mth.clamp((mc.level.getSkyDarken(mc.getFrameTime()) - 0.2f) / 0.8f, 0, 1);
+		float bone = 0.52f + 0.48f * daylight;
+		// Wearing the realm's own weathered bone (BoneFace#bone: cracked, fibred; round 6's visual review: smooth and clean, an inflated
+		// glove), its mipmaps made before it's laid on (its render type keeps them, the flank's filter).
+		BoneFace.prepare(BoneFace.bone());
+		VertexConsumer vc = buffers.getBuffer(SpellRender.bone(BoneFace.bone()));
+		parts(vc, pose, normals, origin, fr, body, floors, 1.0, 0.9f * bone, 0.88f * bone, 0.84f * bone * (1.08f - 0.08f * daylight), fade,
+				LightTexture.FULL_BRIGHT, overlay, eye, false);
+		vc = buffers.getBuffer(SpellRender.glow(white));
+		// Its edges in its own cold teal corpse-light (round 2's review: the void's violet over ivory read as a flesh-pink hand).
+		parts(vc, pose, normals, origin, fr, body, floors, 1.035, 0.32f, 0.86f, 0.78f, 0.75f * fade, LightTexture.FULL_BRIGHT, overlay, eye, true);
+		// Its corpse-light seeping from its joints, pulsing slowly: soft lights (round 3's takes: flat squares, glints), in a buffer of their own.
+		vc = buffers.getBuffer(SpellRender.glow(PlanetTextures.glow()));
+		int n = 0;
+		for (com.example.defyingtheheavens.CorpseShape.Part p : body.body()) {
+			if (!(p instanceof com.example.defyingtheheavens.CorpseShape.Capsule k) || n++ % 3 != 0) continue;
+			float pulse = 0.6f + 0.4f * Mth.sin(time * 0.08f + n * 1.7f);
+			Vec3 at = fr.at(k.bx(), k.by(), k.bz()).add(fy.scale(k.rb() * size * 0.9));
+			softLight(vc, pose, normals, origin, at, eye, Math.max(0.8, k.rb() * size * 3.2), 0.32f * pulse, 0.86f * pulse, 0.78f * pulse, 0.8f * fade, overlay);
+		}
+	}
+
+	/** The fragment's bones' shafts at this share of their thickness, its joints whole: knobbly (round 6's visual review: a puffy glove). */
+	private static final double SHAFT = 0.68;
+	/** A flat part of it (a palm: its height under half its width) at this share of its height. */
+	private static final double FLAT_PART = 0.6;
+	/** Its bone's face a tile every this share of its length. */
+	private static final double BONE_TILE = 0.22;
+
+	/**
+	 * Each of the fragment's parts as a smooth piece (its membranes as sheets, not for the rim), {@code inflate}d: its shafts thinned
+	 * ({@link #SHAFT}), its joints whole, a flat part thinned ({@link #FLAT_PART}); its bone's face tiling by its own size.
+	 */
+	private static void parts(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Frag fr, com.example.defyingtheheavens.CorpseShape.Body body,
+			List<com.example.defyingtheheavens.CorpseShape.Ellipsoid> floors, double inflate, float r, float g, float b, float a, int light, int overlay, Vec3 eye,
+			boolean rim) {
+		double s = fr.size() * inflate, tile = fr.size() * BONE_TILE;
+		for (com.example.defyingtheheavens.CorpseShape.Part p : body.body()) {
+			if (p instanceof com.example.defyingtheheavens.CorpseShape.Capsule k) {
+				capsule(vc, pose, normals, origin, fr.at(k.ax(), k.ay(), k.az()), fr.at(k.bx(), k.by(), k.bz()), k.ra() * s * SHAFT, k.rb() * s * SHAFT, r, g, b, a, light,
+						overlay, eye, rim, tile);
+			} else if (p instanceof com.example.defyingtheheavens.CorpseShape.Ellipsoid e) {
+				double high = e.ry() < 0.5f * Math.min(e.rx(), e.rz()) ? FLAT_PART : 1;
+				ellipsoid(vc, pose, normals, origin, fr.at(e.cx(), e.cy(), e.cz()), fr, e.rx() * s, e.ry() * s * high, e.rz() * s, r, g, b, a, light, overlay, eye,
+						rim, tile);
+			} else if (p instanceof com.example.defyingtheheavens.CorpseShape.Membrane m && !rim) {
+				Vec3 root = fr.at(m.rx(), m.ry(), m.rz());
+				float[] one = m.one(), two = m.two();
+				Vec3 t1 = fr.at(one[0], one[1], one[2]), j1 = fr.at(one[3], one[4], one[5]), t2 = fr.at(two[0], two[1], two[2]), j2 = fr.at(two[3], two[4], two[5]);
+				sheet(vc, pose, normals, origin, fr, tile, root, j1, j2, j2, r * 0.8f, g * 0.78f, b * 0.74f, a, light, overlay);
+				sheet(vc, pose, normals, origin, fr, tile, j1, t1, t2, j2, r * 0.8f, g * 0.78f, b * 0.74f, a, light, overlay);
+			}
+		}
+		for (com.example.defyingtheheavens.CorpseShape.Ellipsoid e : floors) {
+			ellipsoid(vc, pose, normals, origin, fr.at(e.cx(), e.cy(), e.cz()), fr, e.rx() * s, e.ry() * s, e.rz() * s, r * 0.7f, g * 0.7f, b * 0.7f, a, light, overlay, eye, rim,
+					tile);
+		}
+	}
+
+	/**
+	 * A tapered capsule from {@code pa} (radius {@code ra}) to {@code pb} ({@code rb}), its ends rounded; its face's texels along it and round
+	 * it by its own size, a tile every {@code tile}.
+	 */
+	private static void capsule(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3 pa, Vec3 pb, double ra, double rb, float r, float g,
+			float b, float a, int light, int overlay, Vec3 eye, boolean rim, double tile) {
+		Vec3 d = pb.subtract(pa);
+		double len = d.length();
+		Vec3 w = len < 1e-6 ? new Vec3(1, 0, 0) : d.scale(1 / len);
+		Vec3 u0 = Math.abs(w.y) < 0.9 ? w.cross(new Vec3(0, 1, 0)).normalize() : w.cross(new Vec3(1, 0, 0)).normalize(), v0 = w.cross(u0);
+		// Its rings: round its back end, along it, round its front end ({middle, radius, the normal's share along it}).
+		List<double[]> rings = new ArrayList<>();
+		for (int k = 0; k <= 3; k++) {
+			double phi = -Math.PI / 2 + k * Math.PI / 6;
+			rings.add(new double[] {0, ra * Math.sin(phi), ra * Math.cos(phi), Math.sin(phi)});
+		}
+		for (int k = 0; k <= 3; k++) {
+			double phi = k * Math.PI / 6;
+			rings.add(new double[] {1, rb * Math.sin(phi), rb * Math.cos(phi), Math.sin(phi)});
+		}
+		// Its face's texels: round it by its girth, along it by the way's length (each ring's place along it from its back end).
+		double girth = Math.PI * 2 * Math.max(ra, rb) / tile;
+		for (int i = 0; i + 1 < rings.size(); i++) {
+			double[] r0 = rings.get(i), r1 = rings.get(i + 1);
+			Vec3 c0 = (r0[0] == 0 ? pa : pb).add(w.scale(r0[1])), c1 = (r1[0] == 0 ? pa : pb).add(w.scale(r1[1]));
+			float v0t = (float) (((r0[0] == 0 ? 0 : len) + r0[1]) / tile), v1t = (float) (((r1[0] == 0 ? 0 : len) + r1[1]) / tile);
+			for (int k = 0; k < AROUND; k++) {
+				double a0 = k * Math.PI * 2 / AROUND, a1 = (k + 1) * Math.PI * 2 / AROUND;
+				Vec3 n0 = u0.scale(Math.cos(a0)).add(v0.scale(Math.sin(a0))), n1 = u0.scale(Math.cos(a1)).add(v0.scale(Math.sin(a1)));
+				double s0 = Math.sqrt(Math.max(0, 1 - r0[3] * r0[3])), s1 = Math.sqrt(Math.max(0, 1 - r1[3] * r1[3]));
+				float u0t = (float) (girth * k / AROUND), u1t = (float) (girth * (k + 1) / AROUND);
+				vertex(vc, pose, normals, origin, c0.add(n0.scale(r0[2])), n0.scale(s0).add(w.scale(r0[3])), u0t, v0t, r, g, b, a, light, overlay, eye, rim);
+				vertex(vc, pose, normals, origin, c0.add(n1.scale(r0[2])), n1.scale(s0).add(w.scale(r0[3])), u1t, v0t, r, g, b, a, light, overlay, eye, rim);
+				vertex(vc, pose, normals, origin, c1.add(n1.scale(r1[2])), n1.scale(s1).add(w.scale(r1[3])), u1t, v1t, r, g, b, a, light, overlay, eye, rim);
+				vertex(vc, pose, normals, origin, c1.add(n0.scale(r1[2])), n0.scale(s1).add(w.scale(r1[3])), u0t, v1t, r, g, b, a, light, overlay, eye, rim);
+			}
+		}
+	}
+
+	/** An ellipsoid at {@code c}, its half-widths along the fragment's frame; its face's texels by its size, a tile every {@code tile}. */
+	private static void ellipsoid(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3 c, Frag fr, double rx, double ry, double rz, float r,
+			float g, float b, float a, int light, int overlay, Vec3 eye, boolean rim, double tile) {
+		int rows = AROUND / 2;
+		double round = Math.PI * 2 * Math.max(rx, rz) / tile, up = Math.PI * Math.max(ry, 0.5 * Math.max(rx, rz)) / tile;
+		for (int j = 0; j < rows; j++) {
+			for (int i = 0; i < AROUND; i++) {
+				double[][] corners = {{j, i}, {j + 1, i}, {j + 1, i + 1}, {j, i + 1}};
+				for (double[] q : corners) {
+					double lat = Math.PI * (q[0] / rows - 0.5), lon = Math.PI * 2 * q[1] / AROUND, cl = Math.cos(lat), sl = Math.sin(lat);
+					Vec3 at = c.add(fr.x().scale(rx * cl * Math.cos(lon))).add(fr.y().scale(ry * sl)).add(fr.z().scale(rz * cl * Math.sin(lon)));
+					Vec3 n = fr.x().scale(cl * Math.cos(lon) / Math.max(1e-6, rx)).add(fr.y().scale(sl / Math.max(1e-6, ry)))
+							.add(fr.z().scale(cl * Math.sin(lon) / Math.max(1e-6, rz))).normalize();
+					vertex(vc, pose, normals, origin, at, n, (float) (round * q[1] / AROUND), (float) (up * q[0] / rows), r, g, b, a, light, overlay, eye, rim);
+				}
+			}
+		}
+	}
+
+	/** A two-sided sheet (a wing's membrane) through four points. */
+	/**
+	 * A two-sided sheet (a wing's membrane) through four points, its bone's face laid on by where each lies across the fragment's frame, a
+	 * tile every {@code tile} (round 7's technical review, S21: every corner at one texel, on a crack, the membranes a flat dark tan).
+	 */
+	private static void sheet(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Frag fr, double tile, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
+			float r, float g, float b, float a, int light, int overlay) {
+		Vec3 n = p1.subtract(p0).cross(p2.subtract(p0));
+		n = n.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : n.normalize();
+		for (int side = 0; side < 2; side++) {
+			Vec3 nn = side == 0 ? n : n.scale(-1);
+			Vec3[] q = side == 0 ? new Vec3[] {p0, p1, p2, p3} : new Vec3[] {p3, p2, p1, p0};
+			for (Vec3 p : q) {
+				Vec3 rel = p.subtract(fr.centre());
+				float u = (float) (rel.dot(fr.x()) / tile), v = (float) (rel.dot(fr.z()) / tile);
+				Vec3 at = p.subtract(origin);
+				vc.vertex(pose, (float) at.x, (float) at.y, (float) at.z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light)
+						.normal(normals, (float) nn.x, (float) nn.y, (float) nn.z).endVertex();
+			}
+		}
+	}
+
 	// --- Its shape ---
 
 	/** Its girth along it (0 the head, 1 the tail), as a share of the girth behind the head. */
 	private static double girth(double t) {
 		if (t < 0.08) return 0.9 + t * 1.25;
 		return Math.max(0.06, 1.0 - 0.94 * Math.pow((t - 0.08) / 0.92, 1.35));
+	}
+
+	/**
+	 * A risen Vestige's tail behind its fragment, shaped as the limb it was (round 3's visual review of Part F: "an enormous straight black
+	 * tube"): narrow at the wrist where it leaves the bone, a forearm's swell, knobs at the elbow and the shoulder with the limb narrower
+	 * between them, then thinning into the void's starry tail. {@code a}: 0 at the fragment to 1 at the tail's tip; a share of the girth.
+	 */
+	private static double limb(double a) {
+		double base = a < LIMB_ENDS ? 0.78 - 0.2 * a / LIMB_ENDS : Mth.lerp(smooth((a - LIMB_ENDS) / (1 - LIMB_ENDS)), 0.58, 0.05);
+		return base * (1 - 0.38 * bump(a, WRIST, 0.05) + 0.12 * bump(a, 0.18, 0.1) + 0.24 * bump(a, ELBOW, 0.055) + 0.2 * bump(a, SHOULDER, 0.06));
+	}
+
+	/** Along a risen Vestige's limb (#limb): its wrist, elbow and shoulder, and where the limb gives way to the void's tail. */
+	private static final double WRIST = 0.04, ELBOW = 0.36, SHOULDER = 0.66, LIMB_ENDS = 0.76;
+
+	private static double bump(double a, double at, double width) {
+		double d = (a - at) / width;
+		return Math.exp(-d * d);
+	}
+
+	private static double smooth(double t) {
+		t = Mth.clamp(t, 0, 1);
+		return t * t * (3 - 2 * t);
+	}
+
+	/**
+	 * A risen Vestige's limb's outline in the void's violet, as its lesser kin's edges (round 3's visual review: by night the black limb was
+	 * lost against the stars but for two dashed violet lines; round 6's: in the corpse-light's teal over the violet sheen its rim read cyan,
+	 * where the lesser Vestiges' are violet; its bone keeps the teal, its own light): along both its edges as the eye sees them (each ring's
+	 * two points square to the eye's line and the limb's), a band laid outward from the skin, brightest at it and fading out, thinning away
+	 * down the void's tail.
+	 */
+	private static void limbEdges(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3[] spine, Vec3[] tangent, double[] radius, int from,
+			Vec3 eye, float fade, int overlay, float[] near) {
+		for (int sideSign = -1; sideSign <= 1; sideSign += 2) {
+			Vec3 lastIn = null, lastOut = null;
+			float lastA = 0;
+			for (int i = from; i <= RINGS; i++) {
+				Vec3 across = spine[i].subtract(eye).cross(tangent[i]);
+				if (across.lengthSqr() < 1e-9) continue;
+				across = across.normalize().scale(sideSign);
+				double r = radius[i], width = Math.max(0.15, r * 0.3);
+				Vec3 in = spine[i].add(across.scale(r)), out = spine[i].add(across.scale(r + width));
+				float a = (float) (fade * 0.8 * near[i] * (1 - smooth(((i - from) / (double) (RINGS - from) - 0.8) / 0.2)));
+				if (lastIn != null) {
+					Vec3 n = eye.subtract(spine[i]).normalize();
+					plain(vc, pose, normals, origin, lastIn, n, 0.6f * lastA, 0.3f * lastA, 1f * lastA, lastA, LightTexture.FULL_BRIGHT, overlay);
+					plain(vc, pose, normals, origin, in, n, 0.6f * a, 0.3f * a, 1f * a, a, LightTexture.FULL_BRIGHT, overlay);
+					plain(vc, pose, normals, origin, out, n, 0, 0, 0, 0, LightTexture.FULL_BRIGHT, overlay);
+					plain(vc, pose, normals, origin, lastOut, n, 0, 0, 0, 0, LightTexture.FULL_BRIGHT, overlay);
+				}
+				lastIn = in;
+				lastOut = out;
+				lastA = a;
+			}
+		}
+	}
+
+	/**
+	 * Its corpse-light at a risen Vestige's limb's wrist, elbow and shoulder (#limb), pulsing slowly, as at its fragment's joints; faded as
+	 * the limb is where the eye is in it or nearly so ({@code near}: #nearEye; round 6's technical review, N48: with the eye in one, its
+	 * light filled the view teal).
+	 */
+	private static void joints(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3[] spine, double[] radius, int from, float time,
+			Vec3 eye, float fade, int overlay, float[] near) {
+		double[] at = {WRIST, ELBOW, SHOULDER};
+		for (int k = 0; k < at.length; k++) {
+			int i = Mth.clamp((int) Math.round(from + at[k] * (RINGS - from)), from, RINGS);
+			if (near[i] <= 0) continue;
+			float pulse = 0.55f + 0.35f * Mth.sin(time * 0.07f + k * 2.1f);
+			softLight(vc, pose, normals, origin, spine[i], eye, radius[i] * 3.2, 0.32f * pulse, 0.86f * pulse, 0.78f * pulse, 0.7f * fade * near[i], overlay);
+		}
+	}
+
+	/** A soft round light facing the eye: a glow texture's whole face (#billboard's is a flat square). */
+	private static void softLight(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3 at, Vec3 eye, double size,
+			float r, float g, float b, float a, int overlay) {
+		Vec3 view = at.subtract(eye).normalize();
+		Vec3 right = view.cross(new Vec3(0, 1, 0));
+		if (right.lengthSqr() < 1e-6) right = view.cross(new Vec3(1, 0, 0));
+		right = right.normalize().scale(size / 2);
+		Vec3 upv = right.cross(view).normalize().scale(size / 2), n = view.scale(-1);
+		Vec3[] corners = {at.subtract(right).subtract(upv), at.add(right).subtract(upv), at.add(right).add(upv), at.subtract(right).add(upv)};
+		float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+		for (int k = 0; k < 4; k++) {
+			Vec3 p = corners[k].subtract(origin);
+			vc.vertex(pose, (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a).uv(uv[k][0], uv[k][1]).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT)
+					.normal(normals, (float) n.x, (float) n.y, (float) n.z).endVertex();
+		}
 	}
 
 	/** How wide its jaw gapes (radians): wide open, snapping shut as it bites and opening again; a slow working of the jaw otherwise. */
@@ -279,7 +572,21 @@ public class VestigeRenderer extends EntityRenderer<VoidVestige> {
 	/** The body's tube: rings of {@code radius} (times {@code inflate}) round the spine; with {@code rim}, coloured only where seen edge-on. */
 	private static void tube(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3[] spine, Vec3[] side, Vec3[] up, double[] radius,
 			double inflate, float r, float g, float b, float a, int light, int overlay, Vec3 eye, boolean rim) {
-		for (int i = 0; i < RINGS; i++) {
+		tube(vc, pose, normals, origin, spine, side, up, radius, inflate, r, g, b, a, light, overlay, eye, rim, 0);
+	}
+
+	/** As above, from ring {@code from} back (a risen Vestige's fore-body is its fragment's bone: #fragment). */
+	private static void tube(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3[] spine, Vec3[] side, Vec3[] up, double[] radius,
+			double inflate, float r, float g, float b, float a, int light, int overlay, Vec3 eye, boolean rim, int from) {
+		tube(vc, pose, normals, origin, spine, side, up, radius, inflate, r, g, b, a, light, overlay, eye, rim, from, null);
+	}
+
+	/** As above, each ring's alpha times {@code ringFade}'s (null: whole). */
+	private static void tube(VertexConsumer vc, Matrix4f pose, Matrix3f normals, Vec3 origin, Vec3[] spine, Vec3[] side, Vec3[] up, double[] radius,
+			double inflate, float r, float g, float b, float alpha, int light, int overlay, Vec3 eye, boolean rim, int from, float[] ringFade) {
+		for (int i = from; i < RINGS; i++) {
+			float a = ringFade == null ? alpha : alpha * ringFade[i], aNext = ringFade == null ? alpha : alpha * ringFade[i + 1];
+			if (a <= 0.004f && aNext <= 0.004f) continue;
 			for (int k = 0; k < SIDES; k++) {
 				double a0 = k / (double) SIDES * Math.PI * 2, a1 = (k + 1) / (double) SIDES * Math.PI * 2;
 				Vec3 n00 = side[i].scale(Math.cos(a0)).add(up[i].scale(Math.sin(a0)));
@@ -291,10 +598,20 @@ public class VestigeRenderer extends EntityRenderer<VoidVestige> {
 				// Round first, then down the body: counter-clockwise seen from outside, so it faces out.
 				vertex(vc, pose, normals, origin, spine[i].add(n00.scale(radius[i] * inflate)), n00, u0, v0, r, g, b, a, light, overlay, eye, rim);
 				vertex(vc, pose, normals, origin, spine[i].add(n01.scale(radius[i] * inflate)), n01, u1, v0, r, g, b, a, light, overlay, eye, rim);
-				vertex(vc, pose, normals, origin, spine[i + 1].add(n11.scale(radius[i + 1] * inflate)), n11, u1, v1, r, g, b, a, light, overlay, eye, rim);
-				vertex(vc, pose, normals, origin, spine[i + 1].add(n10.scale(radius[i + 1] * inflate)), n10, u0, v1, r, g, b, a, light, overlay, eye, rim);
+				vertex(vc, pose, normals, origin, spine[i + 1].add(n11.scale(radius[i + 1] * inflate)), n11, u1, v1, r, g, b, aNext, light, overlay, eye, rim);
+				vertex(vc, pose, normals, origin, spine[i + 1].add(n10.scale(radius[i + 1] * inflate)), n10, u0, v1, r, g, b, aNext, light, overlay, eye, rim);
 			}
 		}
+	}
+
+	/**
+	 * Each ring of a body's tube by how near the eye is to it: none where the eye is inside it or nearly so, whole from some three of its
+	 * radii off (round 5's visual review: the risen Vestige's limb, passing through the eye, filled the view black).
+	 */
+	private static float[] nearEye(Vec3[] spine, double[] radius, Vec3 eye) {
+		float[] out = new float[RINGS + 1];
+		for (int i = 0; i <= RINGS; i++) out[i] = (float) smooth((spine[i].distanceTo(eye) / Math.max(1e-3, radius[i]) - 1.2) / 2.0);
+		return out;
 	}
 
 	/** A shape lofted through elliptical rings ([centre, side half-axis, up half-axis]), its ends closed by the rings narrowing. */

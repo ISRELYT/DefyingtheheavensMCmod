@@ -199,16 +199,18 @@ public final class ModPlacedFeatures {
 	public static final ResourceKey<PlacedFeature> NW_BASALT_BLOBS = key("netherworld/basalt_blobs");
 	/** Once in every chunk the Yellow Springs reach: its riverlands flooded up to YellowSpringsPoolFeature#POOL_LEVEL, banked in. */
 	public static final ResourceKey<PlacedFeature> NW_SPRINGS_POOL = key("netherworld/springs_pool");
-	/** A Method Stele in one chunk in {@link #NW_STELE_CHUNKS}, anywhere in the Netherworld. */
+	/** A Method Stele in one chunk in {@link #NW_STELE_CHUNKS}, anywhere in the Netherworld (one in 24 until 2026-11-23: see {@link #DAO_STELE}). */
 	public static final ResourceKey<PlacedFeature> NW_METHOD_STELE = key("netherworld/method_stele");
-	public static final int NW_STELE_CHUNKS = 24;
+	public static final int NW_STELE_CHUNKS = 96;
 	/**
 	 * A Dao Stele (a heaven method, see DaoSteleFeature) in one chunk in {@link #DAO_STELE_CHUNKS} across the Overworld, and in
-	 * {@link #DAO_STELE_CHUNKS_UPPER_REALM} in the Upper Realm. Not in {@link #ORDER}: ModFeatures#register appends them.
+	 * {@link #DAO_STELE_CHUNKS_UPPER_REALM} in the Upper Realm and the Great Void. Not in {@link #ORDER}: ModFeatures#register appends them.
+	 * Every stele a quarter as common as before (one in 60, 32 and the Netherworld's 24) since the user's ask of 2026-11-23: "Increase the
+	 * rarity of steles they are way too common" (their New World (14) stood one in every 84 chunks of its Overworld, 41 of its Upper Realm).
 	 */
 	public static final ResourceKey<PlacedFeature> DAO_STELE = key("dao_stele");
 	public static final ResourceKey<PlacedFeature> DAO_STELE_UPPER_REALM = key("dao_stele_upper_realm");
-	public static final int DAO_STELE_CHUNKS = 60, DAO_STELE_CHUNKS_UPPER_REALM = 32;
+	public static final int DAO_STELE_CHUNKS = 240, DAO_STELE_CHUNKS_UPPER_REALM = 128;
 	/**
 	 * The Great Void's (2026-10-25): a Sacred Vessel's altar tried in one chunk in {@link #SACRED_RELIC_CHUNKS} of its steppes and Dao
 	 * fields (only on level land, so some one in a thousand by a thousand blocks), a battlefield's ruin in one in

@@ -284,6 +284,17 @@ public final class ModBlocks {
 	public static final Block RANKING_STELE = registerWithItem("ranking_stele", new RankingSteleBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.STONE).strength(2.5f, 9.0f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.STONE)
 			.pushReaction(PushReaction.BLOCK)));
+	/**
+	 * A corpse realm's Seat (SacredSeatBlock, the Astral brief's Part G: MasterHall sets it on its dais): white jade and pale gold, a faint
+	 * light while the realm is kept. As hard as bedrock; no item.
+	 */
+	public static final Block SACRED_SEAT = register("sacred_seat", new SacredSeatBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ).strength(-1.0f, 3_600_000.0f).noLootTable().noOcclusion().sound(SoundType.STONE)
+			.pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(SacredSeatBlock.LIT) ? 7 : 0)));
+	/** A Master's Hall's true-name stele (TrueNameSteleBlock): the realm's true name in gold on its face, once known. As hard as bedrock; no item. */
+	public static final Block TRUE_NAME_STELE = register("true_name_stele", new TrueNameSteleBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ).strength(-1.0f, 3_600_000.0f).noLootTable().noOcclusion().sound(SoundType.STONE)
+			.pushReaction(PushReaction.BLOCK)));
 	/** A Sect Plaque (SectPlaqueBlock, PlayerSects): a lacquered board hung on a wall by a player's sect's gate. */
 	public static final Block SECT_PLAQUE = registerWithItem("sect_plaque", new SectPlaqueBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_RED).strength(1.0f).noCollission().noOcclusion().sound(SoundType.WOOD).ignitedByLava()

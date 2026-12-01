@@ -373,18 +373,35 @@ final class SpellMasses {
 			Quaternionf facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
 			VertexConsumer glow = spell.getBuffer(SpellRender.glow(SpellRender.GLOW));
 			SpellRender.billboard(glow, pose, facing, 0, 0, 0, radius * 5, 0, new float[] {1.0f, 0.5f, 0.15f}, 0.6f, 0, 0, 1, 1, SpellRender.FULL_BRIGHT);
-			VertexConsumer flames = spell.getBuffer(SpellRender.glow(SpellRender.FLAME));
+			// A tapered trail, fire into smoke (Checkpoint G's third visual review: the old one's added flames washed pale pink on a day
+			// sky, its smoke a column of the same disc at even spacing): each puff on its own spacing, size and drift; near the rock a
+			// tight fire, yellow to deep orange, laid over the sky rather than added to it; then dark smoke, brown to grey, swelling and
+			// spreading as it falls behind.
+			VertexConsumer core = spell.getBuffer(SpellRender.glow(SpellRender.FLAME));
+			VertexConsumer flames = spell.getBuffer(SpellRender.clear(SpellRender.FLAME));
 			VertexConsumer smoke = spell.getBuffer(SpellRender.clear(SpellRender.SMOKE));
-			for (int i = 0; i < 18; i++) {
-				float t = (age * 0.12f + i / 18f) % 1;
-				Vec3 p = back.scale(radius * (0.6 + t * 7)).add((SpellRender.hash(i * 7L) - 0.5) * radius * t, (SpellRender.hash(i * 9L) - 0.5) * radius * t,
-						(SpellRender.hash(i * 11L) - 0.5) * radius * t);
-				float s = radius * (1.6f - t);
-				SpellRender.billboard(flames, pose, facing, (float) p.x, (float) p.y, (float) p.z, s, i, new float[] {1.0f, 0.55f + 0.3f * (1 - t), 0.2f}, 0.9f * (1 - t),
-						0, (i % 8) / 8f, 1, (i % 8 + 1) / 8f, SpellRender.FULL_BRIGHT);
-				Vec3 q = back.scale(radius * (2 + t * 10));
-				SpellRender.billboard(smoke, pose, facing, (float) q.x, (float) q.y, (float) q.z, radius * (1.2f + 2 * t), i, new float[] {0.15f, 0.12f, 0.12f},
-						0.5f * (1 - t), 0, 0, 1, 1, SpellRender.FULL_BRIGHT);
+			for (int i = 0; i < 26; i++) {
+				float h1 = (float) SpellRender.hash(i * 7L), h2 = (float) SpellRender.hash(i * 9L), h3 = (float) SpellRender.hash(i * 11L),
+						h4 = (float) SpellRender.hash(i * 13L);
+				float t = (age * (0.09f + 0.05f * h4) + i / 26f + h1 * 0.07f) % 1;
+				float spread = radius * (0.15f + 1.4f * t * t);
+				Vec3 p = back.scale(radius * (0.5 + 9 * t * t + h2 * 0.8)).add((h1 - 0.5) * spread, (h2 - 0.5) * spread, (h3 - 0.5) * spread);
+				float vary = 0.75f + 0.5f * h3;
+				if (t < 0.4f) {
+					float f = t / 0.4f;
+					float[] fire = {1.0f, 0.85f - 0.5f * f, 0.35f - 0.25f * f};
+					SpellRender.billboard(flames, pose, facing, (float) p.x, (float) p.y, (float) p.z, radius * (1.5f - 1.4f * f) * vary, i * 37 + age * 3,
+							fire, 0.95f * (1 - 0.6f * f), 0, (i % 8) / 8f, 1, (i % 8 + 1) / 8f, SpellRender.FULL_BRIGHT);
+					if (t < 0.15f) SpellRender.billboard(core, pose, facing, (float) p.x, (float) p.y, (float) p.z, radius * 0.9f * vary, i, new float[] {1.0f, 0.7f, 0.3f},
+							0.7f * (1 - t / 0.15f), 0, (i % 8) / 8f, 1, (i % 8 + 1) / 8f, SpellRender.FULL_BRIGHT);
+				}
+				if (t > 0.22f) {
+					float f = (t - 0.22f) / 0.78f;
+					float in = Math.min(1, (t - 0.22f) / 0.12f);
+					float[] ash = {0.32f - 0.08f * f, 0.2f + 0.02f * f, 0.13f + 0.08f * f};
+					SpellRender.billboard(smoke, pose, facing, (float) p.x, (float) p.y, (float) p.z, radius * (0.9f + 3.2f * f) * vary, i * 53 + age,
+							ash, 0.6f * in * (1 - f), 0, 0, 1, 1, SpellRender.FULL_BRIGHT);
+				}
 			}
 		} finally {
 			SpellBuffers.end();

@@ -102,6 +102,14 @@ public final class SpellRender {
 		return RenderType.entityTranslucent(texture);
 	}
 
+	/**
+	 * As {@link #clearLit} (vanilla's entityTranslucent), its texture filtered and mipmapped: a great texture laid on a great body, seen
+	 * from afar (a risen Vestige's bone: BoneFace#bone, its mipmaps made by BoneFace#prepare, the same filter as there).
+	 */
+	public static RenderType bone(ResourceLocation texture) {
+		return Types.bone(texture);
+	}
+
 	/** Solid, lit by the world, both faces: stakes, swords, podao, bamboo, vines. */
 	public static RenderType solid(ResourceLocation texture) {
 		return RenderType.entityCutoutNoCull(texture);
@@ -119,7 +127,21 @@ public final class SpellRender {
 
 	/** The render types of our own, made the way vanilla's are (extends RenderType only to reach its parts). */
 	private static final class Types extends RenderType {
-		private static final java.util.Map<ResourceLocation, RenderType> GLOWS = new java.util.HashMap<>(), CORES = new java.util.HashMap<>();
+		private static final java.util.Map<ResourceLocation, RenderType> GLOWS = new java.util.HashMap<>(), CORES = new java.util.HashMap<>(),
+				BONES = new java.util.HashMap<>();
+
+		/** {@link SpellRender#bone}: vanilla's entityTranslucent's parts, its texture blurred and mipmapped. */
+		static RenderType bone(ResourceLocation texture) {
+			return BONES.computeIfAbsent(texture, t -> create("defying_the_heavens_bone", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256,
+					true, true, CompositeState.builder()
+							.setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+							.setTextureState(new TextureStateShard(t, true, true))
+							.setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+							.setCullState(NO_CULL)
+							.setLightmapState(LIGHTMAP)
+							.setOverlayState(OVERLAY)
+							.createCompositeState(true)));
+		}
 
 		/** {@link SpellRender#core}: SpellBuffers knows it by its name's start, as solid. */
 		static RenderType core(ResourceLocation texture) {

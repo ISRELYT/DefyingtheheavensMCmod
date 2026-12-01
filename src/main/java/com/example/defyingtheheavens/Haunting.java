@@ -100,8 +100,9 @@ public final class Haunting {
 		if (Lingering.lingers(p)) return; // one lingering after its death is held up by its own pull, not driven down by the dawn (Lingering)
 		ServerLevel level = p.serverLevel();
 		if (!livingWorld(level)) return;
-		if (!level.isNight()) {
-			// Dawn: the light drives the dead back down (none of the common dead stays among the living by day).
+		if (!PlanetDay.isNight(level, p.getX(), p.getZ())) {
+			// Dawn (on a planet's land, by its hour where the ghost is: PlanetDay): the light drives the dead back down (none of the common
+			// dead stays among the living by day).
 			ServerLevel netherworld = p.server.getLevel(ModDimensions.NETHERWORLD);
 			if (netherworld == null) return;
 			BlockPos gate = GhostGate.at(netherworld, GhostGate.ARRIVAL);

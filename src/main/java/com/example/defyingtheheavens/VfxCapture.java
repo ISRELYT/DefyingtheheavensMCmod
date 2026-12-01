@@ -70,7 +70,14 @@ import java.util.function.IntSupplier;
  * meditation view's, 6), {@code after=<ticks>} (recorded after a breakthrough, 160), {@code others=keep} (the subject's other paths left
  * where they stand; by default they go back to their first stage, setPath), {@code pitch=<degrees>} (where the subject looks while it
  * plays, up negative: a cinematic must blend from wherever that is), {@code obshud} (the observer recorded with their own HUD, in creative
- * mode, so their frames show it kept). {@code /vfxcapture stop} ends a run and puts things
+ * mode, so their frames show it kept), {@code senses} (the subject's Qi Sense and Consciousness Domain switched on for the run, as a player
+ * may have them, instead of off: a breakthrough film must play clear of their marks), {@code roof} (breakthrough: a roof of stone over the
+ * subject for its pillar to carve through, BreakthroughShaft: built anew for each view and taken down after; {@code roof=deep}: 40 thick,
+ * not 4, for the cost of a deep shaft), {@code place=water|netherworld|
+ * upper|space} (the run staged there first, everything put back after: a pool where the subject stands, or a floor in that world),
+ * {@code frontwall} (breakthrough: a wall of stone bricks 5 blocks before the subject, a cliff they sit facing, for shots that must pick
+ * another angle: every shot of the Heavenly Being film is made from in front of them).
+ * {@code /vfxcapture stop} ends a run and puts things
  * back. Runs go to {@code -Ddth.vfx.dir} (else vfx-captures beside the game), a folder each. It sets its subject's cultivation as
  * /cultivation set does, so it is for test worlds; and it is a developer's alone (DevTools): without -Ddth.dev it doesn't exist.
  */
@@ -94,7 +101,10 @@ public final class VfxCapture {
 
 	private record Spec(String text, String kind, boolean perf, Realm realm, Stage stage, TwoPaths.Path path, boolean byRealm, long seed,
 			boolean full, String modifier, List<String> views, String observer, String label, String time, String weather, int seconds, int after,
-			boolean keepOthers, Float pitch, boolean observerHud) {}
+			boolean keepOthers, Float pitch, boolean observerHud, boolean senses, int roof, String place, boolean frontWall) {}
+
+	/** The places a run may be staged in (place=): over water, in the Netherworld, in the Upper Realm, in space (B3's places). */
+	private static final List<String> PLACES = List.of("water", "netherworld", "upper", "space");
 
 	/** One step of a run: it returns the ticks to wait before the next, or -1 to be asked again next tick (at most {@code limit} times). */
 	private record Step(String name, IntSupplier action, int limit) {}
@@ -129,8 +139,8 @@ public final class VfxCapture {
 		/** The seed every view's cinematic plays with (the spec's, else one drawn as the run begins); whether this view's breakthrough played one. */
 		long seed;
 		boolean cinematic;
-		/** The wall's blocks (wall), to be put back as they were. */
-		final List<BlockPos> wall = new ArrayList<>();
+		/** The wall's blocks (wall), and the roof's (roof), to be put back as they were. */
+		final List<BlockPos> wall = new ArrayList<>(), roof = new ArrayList<>();
 		boolean observerMoved;
 
 		Run(Spec spec, String id, Path dir, MinecraftServer server, CommandSourceStack source, ServerPlayer subject) {
@@ -175,9 +185,14 @@ public final class VfxCapture {
 
 	public static void register() {
 		if (!DevTools.ENABLED) return;
+		AstralCapture.register(); // the Astral Realm's runs (astral:...), handed over in start (the Astral brief §10)
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(Commands.literal("vfxcapture")
 				.requires(src -> src.hasPermission(2))
 				.then(Commands.literal("stop").executes(ctx -> {
+					if (AstralCapture.busy()) {
+						AstralCapture.stop();
+						return 1;
+					}
 					if (run == null) {
 						ctx.getSource().sendFailure(Component.literal("No capture is running."));
 						return 0;
@@ -198,9 +213,9 @@ public final class VfxCapture {
 		DefyingTheHeavens.LOGGER.info("[DTH-VFX] /vfxcapture is on (dev flag {})", DevTools.FLAG);
 	}
 
-	/** Whether a capture is running (the harness waits on it). */
+	/** Whether a capture is running (the harness waits on it), the Astral Realm's (AstralCapture) too. */
 	public static boolean busy() {
-		return run != null;
+		return run != null || AstralCapture.busy();
 	}
 
 	// --- Starting a run ---
@@ -208,6 +223,11 @@ public final class VfxCapture {
 	private static int start(CommandSourceStack source, String text) {
 		if (run != null) {
 			source.sendFailure(Component.literal("A capture is running already: " + run.id + " (/vfxcapture stop ends it)."));
+			return 0;
+		}
+		if (AstralCapture.handles(text)) return AstralCapture.start(source, text);
+		if (AstralCapture.busy()) {
+			source.sendFailure(Component.literal("An Astral capture is running already (/vfxcapture stop ends it)."));
 			return 0;
 		}
 		ServerPlayer subject;
@@ -230,12 +250,26 @@ public final class VfxCapture {
 		}
 		Run r = new Run(spec, id, dir, source.getServer(), source, subject);
 		r.seed = spec.seed() != 0 ? spec.seed() : subject.getRandom().nextLong();
+		if (!spec.place().isEmpty()) {
+			String why = stage(r, subject);
+			if (why != null) {
+				for (int i = r.restores.size() - 1; i >= 0; i--) r.restores.get(i).run();
+				source.sendFailure(Component.literal("vfxcapture: " + why));
+				try {
+					Files.deleteIfExists(dir); // nothing left behind by a run that never began
+				} catch (IOException ignored) {
+					// not empty after all: kept
+				}
+				return 0;
+			}
+		}
 		r.stand = subject.position();
 		r.facing = subject.getYRot();
 		r.world = subject.level().dimension();
 		describe(r, subject);
 		String problem = plan(r, subject);
 		if (problem != null) {
+			for (int i = r.restores.size() - 1; i >= 0; i--) r.restores.get(i).run(); // a staged place put back
 			source.sendFailure(Component.literal("vfxcapture: " + problem));
 			try {
 				Files.deleteIfExists(dir); // the run's folder, still empty: nothing left behind by a run that never began
@@ -368,7 +402,9 @@ public final class VfxCapture {
 			default -> List.of("observer");
 		});
 		int seconds = 6, after = 160;
-		boolean keepOthers = false, observerHud = false;
+		boolean keepOthers = false, observerHud = false, senses = false, frontWall = false;
+		int roof = 0; // its thickness: none
+		String place = "";
 		Float pitch = null;
 		for (int i = 1; i < tokens.length; i++) {
 			String t = tokens[i];
@@ -386,6 +422,11 @@ public final class VfxCapture {
 			else if (lower.equals("others=keep") || lower.equals("others=low")) keepOthers = lower.equals("others=keep");
 			else if (lower.startsWith("pitch=")) pitch = Math.max(-90f, Math.min(90f, Float.parseFloat(lower.substring(6))));
 			else if (lower.equals("obshud")) observerHud = true;
+			else if (lower.equals("senses")) senses = true;
+			else if (lower.equals("roof")) roof = 4;
+			else if (lower.equals("roof=deep")) roof = 40;
+			else if (lower.equals("frontwall")) frontWall = true;
+			else if (lower.startsWith("place=") && PLACES.contains(lower.substring(6))) place = lower.substring(6);
 			else throw new IllegalArgumentException("what is '" + t + "'?");
 		}
 		for (String v : views) {
@@ -393,7 +434,7 @@ public final class VfxCapture {
 		}
 		if (kind.equals("breakthrough") && !full && !Cinematics.SHORT_READY) throw new IllegalArgumentException("the short versions come in step B4");
 		return new Spec(text.trim(), kind, perf, realm, stage, path, byRealm, seed, full, modifier, views, observer, label, time, weather, seconds, after,
-				keepOthers, pitch, observerHud);
+				keepOthers, pitch, observerHud, senses, roof, place, frontWall);
 	}
 
 	private static void need(String[] parts, int count, String form) {
@@ -451,16 +492,20 @@ public final class VfxCapture {
 		return null;
 	}
 
-	/** The nearest other player in the subject's world, or the one named. */
+	/**
+	 * The nearest other player in the subject's world, or the one named; for a run staged in another world (place=), another player
+	 * wherever they are (placeObserver brings them to it).
+	 */
 	private static ServerPlayer findObserver(Run r, ServerPlayer subject) {
 		ServerPlayer best = null;
-		for (ServerPlayer p : subject.serverLevel().players()) {
+		for (ServerPlayer p : r.spec.place().isEmpty() ? subject.serverLevel().players() : r.server.getPlayerList().getPlayers()) {
 			if (p == subject) continue;
 			if (!r.spec.observer().isEmpty()) {
 				if (p.getGameProfile().getName().equalsIgnoreCase(r.spec.observer())) return p;
 				continue;
 			}
-			if (best == null || p.distanceToSqr(subject) < best.distanceToSqr(subject)) best = p;
+			boolean near = p.level() == subject.level() && (best == null || best.level() != subject.level() || p.distanceToSqr(subject) < best.distanceToSqr(subject));
+			if (best == null || near) best = p;
 		}
 		return best;
 	}
@@ -531,9 +576,10 @@ public final class VfxCapture {
 				+ ") was set to the ordinary Five-Element Spiritual Roots for the run, and put back after");
 		boolean sense = c.isAbilityEnabled(Ability.QI_SENSE), inner = c.isAbilityEnabled(Ability.INNER_REALM),
 				domain = c.isAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN);
-		c.setAbilityEnabled(Ability.QI_SENSE, false); // its grey would colour every frame
+		// Off (or, with "senses", on: the film must play clear of them, as a player may have them on).
+		c.setAbilityEnabled(Ability.QI_SENSE, r.spec.senses()); // its grey would colour every frame
 		c.setAbilityEnabled(Ability.INNER_REALM, false); // a long sitting would carry the soul off to its island
-		c.setAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN, false); // its lattice of lines round the player would cross every frame
+		c.setAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN, r.spec.senses()); // its lattice of lines round the player would cross every frame
 		r.restores.add(() -> {
 			c.setAbilityEnabled(Ability.QI_SENSE, sense);
 			c.setAbilityEnabled(Ability.INNER_REALM, inner);
@@ -541,6 +587,25 @@ public final class VfxCapture {
 			ServerPlayer p = r.subject();
 			if (p != null) CultivationManager.refresh(p);
 		});
+		// The observer's own senses off for the run too, and put back after (B4's round 2: a test player whose physique, rolled as it first
+		// joined, opens Qi Sense from its first day watched a whole session in its grey).
+		ServerPlayer watcher = r.observer();
+		if (watcher != null) {
+			PlayerCultivation oc = CultivationManager.own(watcher);
+			boolean oSense = oc.isAbilityEnabled(Ability.QI_SENSE), oDomain = oc.isAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN);
+			if (oSense || oDomain) {
+				oc.setAbilityEnabled(Ability.QI_SENSE, false);
+				oc.setAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN, false);
+				CultivationManager.refresh(watcher);
+				note(r, "the observer's own Qi Sense and Consciousness Domain were off for the run, and put back after");
+				r.restores.add(() -> {
+					oc.setAbilityEnabled(Ability.QI_SENSE, oSense);
+					oc.setAbilityEnabled(Ability.CONSCIOUSNESS_DOMAIN, oDomain);
+					ServerPlayer p = r.observer();
+					if (p != null) CultivationManager.refresh(p);
+				});
+			}
+		}
 		Bloodlines.Entry blood = Bloodlines.entry(r.server, r.subject);
 		r.restores.add(() -> {
 			Bloodlines.Entry now = Bloodlines.entry(r.server, r.subject);
@@ -575,7 +640,7 @@ public final class VfxCapture {
 	private static void planBreakthrough(Run r) {
 		Spec spec = r.spec;
 		CinematicTimes.Entry entry = CinematicTimes.of(spec.realm());
-		int cinematicWait = entry == null ? 1 : entry.of(spec.full()).length() + 200;
+		int cinematicWait = entry == null ? 1 : CinematicTimes.ticks(entry.of(spec.full()).length()) + 200;
 		r.restores.add(() -> { // a run ended part-way: no choice of its left for the subject's next breakthrough, nor a cinematic playing on
 			Cinematics.forceNext(r.subject, null, 0);
 			Cinematics.end(r.server, r.subject, "the capture ended");
@@ -588,6 +653,8 @@ public final class VfxCapture {
 			});
 			r.add("camera (" + v + ")", () -> {
 				ServerPlayer s = r.subject();
+				if (spec.roof() > 0) buildRoof(r, spec.roof()); // anew for each view: the last one's pillar carved it
+				if (spec.frontWall()) buildFrontWall(r);
 				switch (v) {
 					case "observer" -> {
 						if (!placeObserver(r, OBSERVER, 30, -10)) throw new IllegalStateException("no clear place 24 blocks off to watch from");
@@ -632,6 +699,7 @@ public final class VfxCapture {
 				r.cinematic = Cinematics.isPlaying(s);
 				mark(r, "breakthrough");
 				if (r.cinematic) cinematicBeats(r, Cinematics.startedAt(s));
+				else if (spec.stage() != Stage.EARLY && CinematicTimes.of(spec.realm()) != null) flourishBeats(r);
 				else beats(r);
 				return r.cinematic ? 0 : spec.after();
 			});
@@ -647,6 +715,38 @@ public final class VfxCapture {
 				return 10;
 			});
 		}
+	}
+
+	/**
+	 * A stage flourish's acts and beats (step B4: a new stage within a realm with a film; Cinematics#flourish), the world's ticks from the
+	 * breakthrough: its 80 film ticks at the pace, the threads to the strike at 30 (45 of the world's), the ring, the pillar and the chord,
+	 * then the realm's motif and the title fading.
+	 */
+	private static void flourishBeats(Run r) {
+		JsonObject v = r.view;
+		if (v == null) return;
+		int strike = CinematicTimes.ticks(30), end = CinematicTimes.ticks(80);
+		JsonArray acts = new JsonArray();
+		acts.add(act("The last of the tribulation", -60, 0));
+		acts.add(act("Threads converge", 0, strike));
+		acts.add(act("The strike: the ring, the pillar, the chord", strike, strike + 30));
+		acts.add(act("The motif and the title", strike + 30, end));
+		acts.add(act("After", end, r.spec.after()));
+		v.add("acts", acts);
+		JsonArray beats = new JsonArray();
+		beats.add(beat("Last strikes", -24));
+		beats.add(beat("Breakthrough", 0));
+		beats.add(beat("Threads", strike / 2));
+		beats.add(beat("Strike", strike + 2));
+		beats.add(beat("Pillar", strike + 8));
+		beats.add(beat("Ring out", strike + 20));
+		beats.add(beat("Strands", strike + 35));
+		beats.add(beat("Title", strike + 50));
+		beats.add(beat("Fading", end - 8));
+		beats.add(beat("Settled", r.spec.after() - 2));
+		v.add("beats", beats);
+		v.addProperty("tick0", r.tick0);
+		v.addProperty("flourish", true);
 	}
 
 	/** The breakthrough's acts and beats as today's game has them (ticks from the breakthrough), for the sheets. */
@@ -674,9 +774,10 @@ public final class VfxCapture {
 	}
 
 	/**
-	 * A cinematic's acts (CinematicTimes) and beats, ticks from the breakthrough, for the sheets; and where the reference's white-out is
-	 * lined up ({@code refAlign}: ours). The cinematic begins in the very tick the tribulation is won (TribulationManager ticks before the
-	 * run), so {@code start} is t0; it is written down all the same. The recorder adds each shot (its client's record).
+	 * A cinematic's acts (CinematicTimes) and beats, the world's ticks from the breakthrough (its film ticks times CinematicTimes.PACE), for
+	 * the sheets; and where the reference's white-out is lined up ({@code refAlign}: ours), and the pace (VfxCheck stretches the reference by
+	 * it). The cinematic begins in the very tick the tribulation is won (TribulationManager ticks before the run), so {@code start} is t0; it
+	 * is written down all the same. The recorder adds each shot (its client's record, in film ticks).
 	 */
 	private static void cinematicBeats(Run r, long start) {
 		JsonObject v = r.view;
@@ -685,21 +786,25 @@ public final class VfxCapture {
 		long off = start - r.tick0;
 		JsonArray acts = new JsonArray();
 		acts.add(act("The last of the tribulation", -60, 0));
-		for (CinematicTimes.Act a : times.acts()) acts.add(act(a.name(), a.from() + off, a.to() + off));
-		acts.add(act("Handed back", times.length() + off, times.length() + off + AFTER_CINEMATIC));
+		for (CinematicTimes.Act a : times.acts()) acts.add(act(a.name(), CinematicTimes.ticks(a.from()) + off, CinematicTimes.ticks(a.to()) + off));
+		int end = CinematicTimes.ticks(times.length());
+		acts.add(act("Handed back", end + off, end + off + AFTER_CINEMATIC));
 		v.add("acts", acts);
 		JsonArray beats = new JsonArray();
 		beats.add(beat("Last strikes", -24)); // the checker puts it on the last strikes it finds: the cinematic begins only after them
 		beats.add(beat("Breakthrough", 0));
-		for (CinematicTimes.Act a : times.acts()) beats.add(beat(a.name(), (a.from() + a.to()) / 2 + off));
-		beats.add(beat("Blast", times.blast() + off));
-		beats.add(beat("White-out", times.whiteOut() + 8 + off));
-		beats.add(beat("Title", times.length() - 25 + off));
-		beats.add(beat("Handed back", times.length() + 15 + off));
+		for (CinematicTimes.Act a : times.acts()) beats.add(beat(a.name(), CinematicTimes.ticks(a.beat()) + off));
+		beats.add(beat("Blast", CinematicTimes.ticks(times.blast()) + off));
+		beats.add(beat("White-out", CinematicTimes.ticks(times.whiteOut() + 8) + off));
+		// The title: 25 film ticks before the end of the full film; the short's is its last stretch (from 215: the full film's 735, where the
+		// title begins to fade in, at the hero shot's first frame on the grass), so its beat is 12 before its end, before the hand-back's blend.
+		beats.add(beat("Title", CinematicTimes.ticks(times.length() - (r.spec.full() ? 25 : 12)) + off));
+		beats.add(beat("Handed back", end + 15 + off));
 		v.add("beats", beats);
 		v.addProperty("tick0", r.tick0);
 		v.addProperty("cinematicStart", start);
-		v.addProperty("refAlign", times.whiteOut() + off);
+		v.addProperty("refAlign", CinematicTimes.ticks(times.whiteOut()) + off);
+		v.addProperty("pace", CinematicTimes.PACE);
 	}
 
 	/** Meditation from the side at 5 blocks (with its settling in), from the player's eyes, and by an observer at 16 (with its release). */
@@ -1131,6 +1236,154 @@ public final class VfxCapture {
 		r.json.add("wall", wall);
 	}
 
+	/**
+	 * The subject staged where the spec says (place=; B3's places, 2026-11-22), and everything put back after the run:
+	 * <ul>
+	 * <li>water: a pool where they stand, a block deep and 14 round, so they sit in it;</li>
+	 * <li>netherworld: on the Netherworld's ground (a floor of its own block laid there, 21 across), every living body's yin held;</li>
+	 * <li>upper: on a floor 55 across (the observer stands on it too) high in the Upper Realm's sky, over its islands, the open sky over it;</li>
+	 * <li>space: on a floor 55 across in the Astral Realm's void.</li>
+	 * </ul>
+	 * Only air is built on, and what a pool takes is put back as it was. @return why it couldn't be, or null
+	 */
+	private static String stage(Run r, ServerPlayer s) {
+		Vec3 was = s.position();
+		float yaw = s.getYRot(), pitch = s.getXRot();
+		ServerLevel wasLevel = s.serverLevel();
+		if (r.spec.place().equals("water")) {
+			pool(r, wasLevel, BlockPos.containing(was));
+			return null;
+		}
+		ServerLevel level = r.server.getLevel(switch (r.spec.place()) {
+			case "netherworld" -> ModDimensions.NETHERWORLD;
+			case "upper" -> ModDimensions.UPPER_REALM;
+			default -> ModDimensions.ASTRAL_VOID;
+		});
+		if (level == null) return "no world for place=" + r.spec.place();
+		BlockPos floor;
+		BlockState block = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+		switch (r.spec.place()) {
+			case "netherworld" -> {
+				level.getChunk(64 >> 4, 64 >> 4); // loaded (made, if it never was) before its heights are read
+				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(64, 0, 64));
+				if (top.getY() <= level.getMinBuildHeight() + 2) top = new BlockPos(64, 100, 64); // no ground there: the floor in the air
+				BlockState ground = level.getBlockState(top.below());
+				if (ground.isSolidRender(level, top.below())) block = ground;
+				floor = top;
+			}
+			case "upper" -> floor = new BlockPos(0, 430, 0);
+			default -> floor = new BlockPos(0, 6, 0);
+		}
+		// Wide enough in the air for the observer to stand on it 24 blocks off (on the Netherworld's ground they stand on its own).
+		int half = r.spec.place().equals("netherworld") ? 10 : 27;
+		List<BlockPos> laid = new ArrayList<>();
+		for (int dx = -half; dx <= half; dx++) {
+			for (int dz = -half; dz <= half; dz++) {
+				BlockPos pos = floor.offset(dx, 0, dz);
+				if (!level.getBlockState(pos).isAir()) continue;
+				level.setBlock(pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				laid.add(pos.immutable());
+			}
+		}
+		r.restores.add(() -> {
+			ServerPlayer p = r.subject();
+			if (p != null) p.teleportTo(wasLevel, was.x, was.y, was.z, yaw, pitch);
+			for (BlockPos pos : laid) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		});
+		if (r.spec.place().equals("netherworld")) {
+			// Every living body's yin held for the run, as a Yang Preservation Pill holds it (YinCorruption): the capture puts the subject's
+			// other paths back to their first stage, and so weak a body gives way there in a minute (sent down the Soul River, out of the
+			// run); the observer's as well.
+			long until = level.getGameTime() + 20 * 60 * 20;
+			for (ServerPlayer p : r.server.getPlayerList().getPlayers()) {
+				NetherworldState ns = CultivationManager.get(p).netherworld();
+				double yin = ns.yinCorruption();
+				long paused = ns.yinPausedUntil();
+				ns.setYinCorruption(0);
+				ns.setYinPausedUntil(until);
+				r.restores.add(() -> {
+					ns.setYinCorruption(yin);
+					ns.setYinPausedUntil(paused);
+				});
+			}
+		}
+		s.teleportTo(level, floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, yaw, 0);
+		r.json.addProperty("place", r.spec.place() + " at " + floor.toShortString() + " in " + level.dimension().location());
+		return null;
+	}
+
+	/** A pool round {@code feet}, a block deep and 14 round: the block under them and its neighbours made water, put back after. */
+	private static void pool(Run r, ServerLevel level, BlockPos feet) {
+		Map<BlockPos, BlockState> taken = new HashMap<>();
+		for (int dx = -14; dx <= 14; dx++) {
+			for (int dz = -14; dz <= 14; dz++) {
+				if (dx * dx + dz * dz > 14 * 14) continue;
+				BlockPos pos = feet.offset(dx, -1, dz);
+				BlockState state = level.getBlockState(pos);
+				if (state.isAir() || !level.getBlockState(pos.above()).isAir() || state.hasBlockEntity()) continue;
+				taken.put(pos.immutable(), state);
+				level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+		}
+		r.restores.add(() -> taken.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+		r.json.addProperty("place", "water: a pool of " + taken.size() + " blocks round " + feet.toShortString());
+	}
+
+	/**
+	 * A wall of stone bricks before the subject (frontwall; B3, 2026-11-22), a cliff they sit facing: 5 blocks in front of them, 17 wide
+	 * and 10 high, so the film's shots from in front stand in it or behind it and must pick another angle (CinematicCamera#turnOf). Only
+	 * air is built on; it is all taken down at the end.
+	 */
+	private static void buildFrontWall(Run r) {
+		ServerLevel level = r.level();
+		BlockPos feet = BlockPos.containing(r.stand);
+		double yaw = Math.toRadians(r.facing);
+		int fx = (int) Math.round(-Math.sin(yaw)), fz = (int) Math.round(Math.cos(yaw)); // forward, to the nearer axis
+		BlockPos centre = feet.offset(5 * fx, 0, 5 * fz);
+		BlockState bricks = Blocks.STONE_BRICKS.defaultBlockState();
+		List<BlockPos> laid = new ArrayList<>();
+		for (int w = -8; w <= 8; w++) {
+			for (int h = 0; h < 10; h++) {
+				BlockPos pos = centre.offset(fz != 0 ? w : 0, h, fx != 0 ? w : 0);
+				if (!level.getBlockState(pos).isAir()) continue;
+				level.setBlock(pos, bricks, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				laid.add(pos.immutable());
+			}
+		}
+		r.restores.add(() -> {
+			for (BlockPos pos : laid) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		});
+	}
+
+	/**
+	 * A roof of stone over the subject for the pillar to carve through (roof): 15 wide and {@code thick} thick (4; 40 for roof=deep), its
+	 * underside 6 over their feet, its top the land's grass, as over a real cave or overhang (B4's gate, round 1: a bare stone top, it was a
+	 * pale slab no world has in the renewal's shot from above). Only air is built on; it is all taken down at the end.
+	 */
+	private static void buildRoof(Run r, int thick) {
+		ServerLevel level = r.level();
+		BlockPos feet = BlockPos.containing(r.stand);
+		BlockState stone = Blocks.STONE.defaultBlockState(), grass = Blocks.GRASS_BLOCK.defaultBlockState();
+		for (int dx = -7; dx <= 7; dx++) {
+			for (int dz = -7; dz <= 7; dz++) {
+				for (int dy = 6; dy < 6 + thick; dy++) {
+					BlockPos pos = feet.offset(dx, dy, dz);
+					if (!level.getBlockState(pos).isAir()) continue;
+					level.setBlock(pos, dy == 5 + thick ? grass : stone, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+					r.roof.add(pos.immutable());
+				}
+			}
+		}
+		if (r.json.has("roof")) return; // built again for a later view: its taking down is owed already
+		r.restores.add(() -> {
+			for (BlockPos pos : r.roof) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		});
+		JsonObject roof = new JsonObject();
+		roof.add("min", vec(feet.getX() - 7, feet.getY() + 6, feet.getZ() - 7));
+		roof.add("max", vec(feet.getX() + 8, feet.getY() + 6 + thick, feet.getZ() + 8));
+		r.json.add("roof", roof);
+	}
+
 	// --- The world untouched ---
 
 	private static void hashBefore(Run r) {
@@ -1155,18 +1408,29 @@ public final class VfxCapture {
 		int changed = 0;
 		JsonArray first = new JsonArray();
 		int size = 2 * HASH_RADIUS + 1, height = after.length / (size * size);
+		// A run under the tool's own roof (roof): the pillar's shaft carves it by design (the user's change). Each change is told apart: inside
+		// that roof and turned to air (the shaft), or anything else (step B4: the checker then judges a roof run by the world outside its roof).
+		JsonArray roofMin = r.json.has("roof") ? r.json.getAsJsonObject("roof").getAsJsonArray("min") : null;
+		JsonArray roofMax = r.json.has("roof") ? r.json.getAsJsonObject("roof").getAsJsonArray("max") : null;
+		int notShaft = 0;
 		for (int i = 0; i < after.length; i++) {
 			if (after[i] == r.before[i]) continue;
+			int x = i / (size * height) - HASH_RADIUS, z = i / height % size - HASH_RADIUS, y = i % height + r.hashMinY;
+			int wx = r.hashCentre.getX() + x, wz = r.hashCentre.getZ() + z;
+			boolean inRoof = roofMin != null && wx >= roofMin.get(0).getAsDouble() && wx < roofMax.get(0).getAsDouble()
+					&& y >= roofMin.get(1).getAsDouble() && y < roofMax.get(1).getAsDouble()
+					&& wz >= roofMin.get(2).getAsDouble() && wz < roofMax.get(2).getAsDouble();
+			if (!inRoof || !Block.stateById(after[i]).isAir()) notShaft++;
 			if (changed++ < 12) {
-				int x = i / (size * height) - HASH_RADIUS, z = i / height % size - HASH_RADIUS, y = i % height + r.hashMinY;
 				JsonObject o = new JsonObject();
-				o.add("at", vec(r.hashCentre.getX() + x, y, r.hashCentre.getZ() + z));
+				o.add("at", vec(wx, y, wz));
 				o.addProperty("was", Block.stateById(r.before[i]).toString());
 				o.addProperty("now", Block.stateById(after[i]).toString());
 				first.add(o);
 			}
 		}
 		h.addProperty("changed", changed);
+		if (roofMin != null) h.addProperty("changedButTheShaft", notShaft);
 		h.add("firstChanges", first);
 		r.hashes.add(h);
 		r.before = null;

@@ -356,9 +356,44 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
 	 */
 	private void meteor(SpellProjectile missile, PoseStack pose, MultiBufferSource buffers, Quaternionf facing, Vec3 cam, List<Vec3> trail, float age, int light) {
 		float s = missile.scale();
-		streak(buffers, pose, trail, cam, SpellRender.FLAME, FIRE_MID, 4.0f * s, 0.75f, 24, -age * 0.1f);
-		streak(buffers, pose, trail, cam, SpellRender.FLAME, FIRE_CORE, 1.8f * s, 0.6f, 14, -age * 0.15f);
-		smoke(buffers, pose, facing, trail, missile.getId(), age, 3.0f * s, 28, 0.5f);
+		// A short hot core, then its own wake (Checkpoint G's third visual review: the long added ribbon washed pale pink on a day sky, and
+		// the shared smoke hung as a column of the same disc at even spacing).
+		streak(buffers, pose, trail, cam, SpellRender.FLAME, FIRE_CORE, 1.8f * s, 0.6f, 8, -age * 0.15f);
+		meteorWake(buffers, pose, facing, trail, missile.getId(), age, s);
+	}
+
+	/**
+	 * A falling meteor's wake: tapered, fire into smoke. Near the rock a tight fire, yellow to deep orange, laid over the sky (not added to
+	 * it, so it shows by day); then smoke, brown to grey, swelling and spreading as it falls behind; each puff off the path by its own
+	 * amount, its own size and spin, the spacing loosening toward the tail.
+	 */
+	private static void meteorWake(MultiBufferSource buffers, PoseStack pose, Quaternionf facing, List<Vec3> trail, int id, float age, float s) {
+		VertexConsumer fire = buffers.getBuffer(SpellRender.clear(SpellRender.FLAME));
+		VertexConsumer smoke = buffers.getBuffer(SpellRender.clear(SpellRender.SMOKE));
+		List<Vec3> path = back(trail, 34, 22);
+		int n = path.size();
+		for (int i = 1; i < n; i++) {
+			float t = i / (float) n;
+			long seed = id * 31L + i;
+			float h1 = (float) SpellRender.hash(seed), h2 = (float) SpellRender.hash(seed * 3 + 1), h3 = (float) SpellRender.hash(seed * 7 + 2);
+			// Along the path, each a little forward or back of its place (the even spacing broken), and off it more toward the tail.
+			Vec3 here = path.get(i), next = path.get(Math.max(0, i - 1));
+			Vec3 p = here.add(next.subtract(here).scale((h1 - 0.5) * 0.8));
+			float off = s * (0.2f + 2.2f * t * t);
+			float x = (float) p.x + (h2 - 0.5f) * off, y = (float) p.y + (h3 - 0.5f) * off + t * t * 1.5f, z = (float) p.z + (h1 - 0.5f) * off;
+			float vary = 0.7f + 0.6f * h3;
+			float spin = h1 * 6 + age * (0.02f + 0.04f * h2);
+			if (t < 0.35f) {
+				float f = t / 0.35f;
+				SpellRender.billboard(fire, pose, facing, x, y, z, s * (3.2f - 2.4f * f) * vary, spin, new float[]{1.0f, 0.82f - 0.45f * f, 0.32f - 0.22f * f},
+						0.9f * (1 - 0.5f * f), 0, (i % 8) / 8f, 1, (i % 8 + 1) / 8f, SpellRender.FULL_BRIGHT);
+			}
+			if (t > 0.18f) {
+				float f = (t - 0.18f) / 0.82f, in = Math.min(1, (t - 0.18f) / 0.12f);
+				SpellRender.billboard(smoke, pose, facing, x, y, z, s * (2.0f + 4.5f * f) * vary, spin,
+						new float[]{0.3f - 0.06f * f, 0.19f + 0.03f * f, 0.13f + 0.08f * f}, 0.55f * in * (1 - f), 0, 0, 1, 1, SpellRender.FULL_BRIGHT);
+			}
+		}
 	}
 
 	/** Smoke puffs hanging along the trail, growing and thinning as they fall behind. */

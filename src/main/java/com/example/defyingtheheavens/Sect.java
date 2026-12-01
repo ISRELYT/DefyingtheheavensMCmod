@@ -392,7 +392,22 @@ public final class Sect {
 		outer.sort(SENIORITY);
 		int index = outer.indexOf(member);
 		if (night && outer.size() >= 2 * guards.size()) index -= guards.size();
-		return index >= 0 && index < guards.size() ? guards.get(index) : null;
+		return index >= 0 && index < guards.size() ? outsideBarrier(guards.get(index)) : null;
+	}
+
+	/**
+	 * A gate guard's post kept outside the barrier, where those who come to the gate can reach the guard (to buy a pass, say): in the Great
+	 * Void a Holy Land's or Demon Palace's barrier, a circle about its core round every building, runs past its front gate (the palace
+	 * behind the core reaches as far), so its guards' posts before the gate lay inside it (the user, 2026-12-01: "i cant get to the main gate
+	 * to buy a pass"). Moved out along the way from the core to 3 past the barrier; the guard finds the ground there. Elsewhere as laid
+	 * (a sect's gates stand outside its barrier already; an immortal sect's islands leave nowhere farther out to stand).
+	 */
+	private BlockPos outsideBarrier(BlockPos post) {
+		if (barrierRadius <= 0 || !ModDimensions.isGreatVoid(dimension)) return post;
+		double dx = post.getX() - core.getX(), dz = post.getZ() - core.getZ(), d = Math.sqrt(dx * dx + dz * dz);
+		if (d < 0.5 || d >= barrierRadius + 2) return post;
+		double k = (barrierRadius + 3) / d;
+		return new BlockPos(core.getX() + (int) Math.round(dx * k), post.getY(), core.getZ() + (int) Math.round(dz * k));
 	}
 
 	// --- Saving ---

@@ -20,6 +20,13 @@ public final class ModGameRules {
 	public static final GameRules.Key<GameRules.BooleanValue> METEOR_FLIGHT_SMASHES =
 			GameRuleRegistry.register("meteorFlightSmashes", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(true));
 
+	/**
+	 * A breakthrough film's pillar, struck under a roof or in a cave, carves a shaft up through it to the open sky (BreakthroughShaft;
+	 * the user's ask, 2026-11-22). Off, no block is ever touched: the pillar strikes the ceiling.
+	 */
+	public static final GameRules.Key<GameRules.BooleanValue> BREAKTHROUGH_CARVES =
+			GameRuleRegistry.register("breakthroughCarves", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(true));
+
 	/** Wild demon beasts turn up round players (BeastSpawner). Off, none come of themselves (those already out stay). */
 	public static final GameRules.Key<GameRules.BooleanValue> DEMON_BEASTS_SPAWN =
 			GameRuleRegistry.register("demonBeastsSpawn", GameRules.Category.SPAWNING, GameRuleFactory.createBooleanRule(true));

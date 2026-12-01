@@ -74,7 +74,7 @@ public enum QiElement {
 	private static final float[] PLAINS = {3, 1, 1, 3, 1, 0};
 	/**
 	 * The Great Void (2026-10-25): the steppes' qi of all five near alike; a Dao field's almost all its element's (two thirds of the
-	 * qi there, against a seventh to a third anywhere else: the field's methods cultivate the faster, HeavenMethods#elementFactor); the
+	 * qi there, against a seventh to a third anywhere else: roots of the field's element cultivate the faster, HeavenMethods#elementFactor); the
 	 * old battlefields' metal and fire, of the weapons and the war; the Shore of Nirvana's water and wood, calm.
 	 */
 	private static final float[] VOID_STEPPES = {2, 1.5f, 1, 2, 1.5f, 0};
@@ -136,8 +136,8 @@ public enum QiElement {
 
 	/**
 	 * What share of the qi in {@code biome} is {@code element} (0 to 1), as {@link #pick} draws it: the random part shared out
-	 * evenly, the rest by the land's weights. A heaven method of an element cultivates the faster the greater its share where one
-	 * meditates (HeavenMethods#methodFactor).
+	 * evenly, the rest by the land's weights. Qi Circulation cultivates the faster the greater the share of one's roots' elements where
+	 * one meditates, on average over them (HeavenMethods#rootsShare, #methodFactor; since 2026-11-23, a scripture's element before).
 	 */
 	public static double share(Holder<Biome> biome, boolean underground, QiElement element) {
 		boolean netherworld = biome.is(ModTags.IS_NETHERWORLD);

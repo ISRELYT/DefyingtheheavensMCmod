@@ -11,8 +11,11 @@ import java.util.List;
 
 /** The lists as the server last sent them (ModPackets#sendRankings): every world's hundred, and the player's own list and place. */
 public final class ClientRankings {
-	/** One listed: their name, rank (PlayerCultivation#rank), sect and title in it (NpcTitle ordinal, -1 none), path (Alignment.Faction), a player or not. */
-	public record Row(String name, int rank, String sect, int title, int faction, boolean player) {}
+	/**
+	 * One listed: their name, rank (PlayerCultivation#rank), sect and title in it (NpcTitle ordinal, -1 none), path (Alignment.Faction), a player
+	 * or not, and the realm whose Seat they hold ("" none: Part G's G2e).
+	 */
+	public record Row(String name, int rank, String sect, int title, int faction, boolean player, String seat) {}
 
 	/** One sect on a Sect List (SectList): its name, score, people, its strongest's rank (-1 none), path, a player's sect or not, the player's own or not. */
 	public record SectRow(String name, int score, int people, int best, int faction, boolean players, boolean own) {}
@@ -30,7 +33,7 @@ public final class ClientRankings {
 			int count = buf.readVarInt();
 			List<Row> rows = new ArrayList<>(count);
 			for (int i = 0; i < count; i++) {
-				rows.add(new Row(buf.readUtf(64), buf.readVarInt(), buf.readUtf(96), buf.readVarInt() - 1, buf.readVarInt(), buf.readBoolean()));
+				rows.add(new Row(buf.readUtf(64), buf.readVarInt(), buf.readUtf(96), buf.readVarInt() - 1, buf.readVarInt(), buf.readBoolean(), buf.readUtf(128)));
 			}
 			LISTS.add(rows);
 		}

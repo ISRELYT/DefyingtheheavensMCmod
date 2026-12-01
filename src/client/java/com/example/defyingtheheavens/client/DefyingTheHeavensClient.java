@@ -206,6 +206,12 @@ public class DefyingTheHeavensClient implements ClientModInitializer {
 		// Under a shader pack, the realm's own sky laid over the pack's where the sky is all the mod's (space, the dead's).
 		SkyLayer.register();
 		WorldRenderEvents.END.register(SkyLayer::onWorldEnd);
+		// Under a shader pack, a tribulation's storm and bolts drawn as without one, over the pack's frame (the pack drew them pale, see-through).
+		TribulationLayer.register();
+		WorldRenderEvents.START.register(TribulationLayer::onWorldStart);
+		WorldRenderEvents.END.register(TribulationLayer::onWorldEnd);
+		// A tribulation's storm in the breakthrough film's rolling look, drawn into the effects' layer (step B3, the user's ask).
+		TribulationStorm.register();
 		// Qi motes and consciousness domains, on the layer Qi Sense's monochrome leaves in colour.
 		WorldRenderEvents.END.register(SenseOverlay::onWorldEnd);
 		QiSenseTreasures.register();

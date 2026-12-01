@@ -94,14 +94,16 @@ public final class PlanetTerrain {
 		CHERRY_GROVE(Biomes.CHERRY_GROVE, Ground.GRASS, 0xE4A2C4),
 		WINDSWEPT_HILLS(Biomes.WINDSWEPT_HILLS, Ground.GRASS, 0x75836C),
 		WINDSWEPT_FOREST(Biomes.WINDSWEPT_FOREST, Ground.GRASS, 0x486740),
-		GROVE(Biomes.GROVE, Ground.SNOW, 0xD2DDE2),
+		// The snowy forests painted as they look from above, dark spruce under snow, grey-green (Phase 5's review: at near white they made
+		// a taiga world's mountains and cold edge pale sage from orbit).
+		GROVE(Biomes.GROVE, Ground.SNOW, 0x9DB0A8),
 		SNOWY_SLOPES(Biomes.SNOWY_SLOPES, Ground.SNOW, 0xECF1F5),
 		FROZEN_PEAKS(Biomes.FROZEN_PEAKS, Ground.ICE, 0xE2ECF6),
 		JAGGED_PEAKS(Biomes.JAGGED_PEAKS, Ground.SNOW, 0xE7EBEF),
 		STONY_PEAKS(Biomes.STONY_PEAKS, Ground.STONE, 0x898985),
 		SNOWY_PLAINS(Biomes.SNOWY_PLAINS, Ground.GRASS, 0xEEF2F4),
 		ICE_SPIKES(Biomes.ICE_SPIKES, Ground.SNOW, 0xDAE8F4),
-		SNOWY_TAIGA(Biomes.SNOWY_TAIGA, Ground.GRASS, 0xC6D2CC),
+		SNOWY_TAIGA(Biomes.SNOWY_TAIGA, Ground.GRASS, 0x92A698),
 		TAIGA(Biomes.TAIGA, Ground.GRASS, 0x3B6348),
 		OLD_GROWTH_PINE_TAIGA(Biomes.OLD_GROWTH_PINE_TAIGA, Ground.PODZOL, 0x4A5B36),
 		OLD_GROWTH_SPRUCE_TAIGA(Biomes.OLD_GROWTH_SPRUCE_TAIGA, Ground.PODZOL, 0x3A5432),
@@ -177,6 +179,12 @@ public final class PlanetTerrain {
 	}
 
 	/**
+	 * A planet's big shape at a point of its land ({@link #climate}): its land (0 to 1 above the sea, 0 to -1 below), its mountain
+	 * belts (0 to 1), warmth and damp, as the old land's column reads them, without what's too small to see from orbit.
+	 */
+	public record Climate(double land, double belt, double temperature, double humidity) {}
+
+	/**
 	 * One impact basin (or shield volcano) on the sphere: its centre, its angular radius, how deep (or high) it reaches in
 	 * elevation, and the cosine of the angle out to which it reaches (its rim included).
 	 */
@@ -189,7 +197,7 @@ public final class PlanetTerrain {
 	private final AstralPlanets.Planet planet;
 	private final AstralPlanets.Kind kind;
 	private final long seed;
-	private final SimplexNoise continents, ranges, ridges, hills, warmth, damp, variety, rivers, warp;
+	private final SimplexNoise continents, ranges, ridges, hills, warmth, damp, variety, rivers, warp, regions;
 	/** The planet's numbers, within its kind's ranges. */
 	private final double contFreq, gain, landScale, hillAmp, mountainAmp, oceanDepth, tempShift, humidShift, rangeCover;
 	private final Fluid fluid;
@@ -214,6 +222,7 @@ public final class PlanetTerrain {
 		variety = noise(7);
 		rivers = noise(8);
 		warp = noise(9);
+		regions = noise(10);
 
 		RandomSource r = RandomSource.create(seed ^ 0x51A7E7L);
 		boolean moon = planet.parent() >= 0;
@@ -341,6 +350,39 @@ public final class PlanetTerrain {
 			e += m.depth * Math.pow(1 - d, 1.6);
 		}
 		return e;
+	}
+
+	/** The planet's kind. */
+	public AstralPlanets.Kind kind() {
+		return kind;
+	}
+
+	/**
+	 * A new planet's broad regions at land (dx, dz) from its middle, -1 to 1, some kilometres across (PlanetClimate#swap: where a blossom
+	 * world's woods and meadows are cherry groves). Read alike by the server's biomes and the client's painter.
+	 */
+	public double region(double dx, double dz) {
+		return regions.getValue(dx / REGION, dz / REGION) * 0.75 + regions.getValue(dx / (REGION / 3), dz / (REGION / 3) + 517.3) * 0.25;
+	}
+
+	/** The broad regions' scale (blocks). */
+	private static final double REGION = 3200;
+
+	/**
+	 * What vanilla's generator reads on a new planet (PlanetClimate, the Astral brief's Part C): the shape seen from orbit at land
+	 * (dx, dz) from the planet's middle (the painter's octaves: smooth over hundreds of blocks; vanilla's own noise brings the rest).
+	 * The temperature leaves out the old land's fall with height: vanilla's biomes and snow see to that.
+	 */
+	public Climate climate(double dx, double dz) {
+		double lon = lon(dx), lat = Mth.clamp(lat(dz), -Math.PI / 2, Math.PI / 2);
+		double cl = Math.cos(lat);
+		double px = cl * Math.cos(lon), py = Math.sin(lat), pz = cl * Math.sin(lon);
+		double e = rawElevation(px, py, pz, 7) - seaThreshold;
+		double land = e > 0 ? Mth.clamp(e / eTop, 0, 1) : -Mth.clamp(-e / eBottom, 0, 1);
+		double belt = smooth(rangeCover, rangeCover + 0.22, fbm3(ranges, px, py, pz, 6.5, 2, 0.5) * 0.5 + 0.5);
+		double temperature = Math.cos(lat) * 1.6 - 0.75 + tempShift + fbm3(warmth, px, py, pz, 4.0, 3, 0.5) * 0.45;
+		double humidity = humidShift + fbm3(damp, px, py, pz, 5.0, 3, 0.5) * 0.7;
+		return new Climate(land, belt, temperature, humidity);
 	}
 
 	/**
@@ -569,6 +611,16 @@ public final class PlanetTerrain {
 
 	/** A crystal world's spires: [its height here (0: none), its kind]. Thin, tall, tapering, a few to every cell. */
 	private int[] spire(double dx, double dz) {
+		double[] s = spireAt(dx, dz);
+		return s == null ? new int[] {0, 0} : new int[] {(int) s[3], (int) s[4]};
+	}
+
+	/**
+	 * The crystal spire (as {@link #spire}) whose foot takes in land point (dx, dz), whether or not the land there takes spires: [its
+	 * middle's dx, dz, its radius, its height here, its kind], or null where none does (PlanetSurfaceGenerator#inGrounds: a spire touching a
+	 * sect's grounds stands nowhere, Part D).
+	 */
+	double[] spireAt(double dx, double dz) {
 		double size = 64;
 		int cx = Mth.floor(dx / size), cz = Mth.floor(dz / size);
 		for (int ox = -1; ox <= 1; ox++) {
@@ -581,10 +633,10 @@ public final class PlanetTerrain {
 				if (d >= 1) continue;
 				int height = (int) Math.round((14 + unitHash(h, 50) * 50) * Math.pow(1 - d, 0.7));
 				int kindIndex = (int) ((h >>> 58) & 3);
-				return new int[] {Math.max(1, height), kindIndex};
+				return new double[] {x, z, r, Math.max(1, height), kindIndex};
 			}
 		}
-		return new int[] {0, 0};
+		return null;
 	}
 
 	// --- Noise ---

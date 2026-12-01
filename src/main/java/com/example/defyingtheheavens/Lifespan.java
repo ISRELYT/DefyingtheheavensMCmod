@@ -64,7 +64,8 @@ public final class Lifespan {
 	 * (Qi Refining's, of a body's own 84), shared out over its stages by how long each takes (Stage#timeWeight) and paid as it is
 	 * won ({@link #seclude}); divided by one's talent (Physique.Grade#talent) and by what saves years ({@link #saving}): the
 	 * meditation's boost (CultivationBoost: mats, pedestals, height, tranquillity, garments: the user's call, 2026-10-21), and, the
-	 * user's call of 2026-10-22, a method (better than none: its element's share of the qi, by its stele the more), a spirit stone
+	 * user's call of 2026-10-22, a method (its roots' elements' share of the qi since 2026-11-23, a scripture's element's before; by its
+	 * stele the more), a spirit stone
 	 * burning in hand, and dense qi where it is denser than the realm's own place (the Upper Realm's to a Heavenly Being, a rich
 	 * planet's; the Netherworld's Nine Nether Peaks to the ghost path); multiplied by its pace's price ({@link #pacePrice}). Only what
 	 * is won costs anything: a bottleneck waited at costs nothing, nor a reward of so many seconds, a kill, a tribulation's strike.

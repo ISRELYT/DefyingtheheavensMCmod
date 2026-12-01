@@ -121,20 +121,24 @@ public final class PlayerTitles {
 
 	// --- The plates over players' heads ---
 
-	/** A player's plate: their title ("" none) and their sect's title over them (an NpcTitle's ordinal, -1 none; how its sect names it). */
-	public record Plate(String title, int sectTitle, boolean clan, boolean holy, boolean immortal) {
-		static final Plate NONE = new Plate("", -1, false, false, false);
+	/**
+	 * A player's plate: their title ("" none), their sect's title over them (an NpcTitle's ordinal, -1 none; how its sect names it), and the
+	 * Seat they hold, under their name (its realm's name: the client says "Sacred Master of <realm>", Part G's G2e; "" none).
+	 */
+	public record Plate(String title, int sectTitle, boolean clan, boolean holy, boolean immortal, String seat) {
+		static final Plate NONE = new Plate("", -1, false, false, false, "");
 	}
 
 	/** What everyone was last told of each player's plate. */
 	private static final Map<UUID, Plate> TOLD = new HashMap<>();
 
-	/** {@code p}'s plate as it stands: their title, and their own sect's title for them (by strength among its members). */
+	/** {@code p}'s plate as it stands: their title, their own sect's title for them (by strength among its members), their Seat. */
 	public static Plate plateOf(ServerPlayer p) {
 		Sect sect = SectMembership.sectOf(p.server, p.getUUID());
 		NpcTitle title = sect == null || sect.extinct ? null : SectMembership.titleOf(sect, p);
+		String seat = RealmSeat.seatRealm(p.server, p.getUUID()); // the realm's name; the client words it (a dedicated server has no mod lang)
 		return new Plate(shown(p), title == null ? -1 : title.ordinal(), sect != null && sect.isClan(), sect != null && sect.isHoly(),
-				sect != null && sect.isImmortal());
+				sect != null && sect.isImmortal(), seat == null ? "" : seat);
 	}
 
 	/** Each second: everyone told of each plate that has changed (a title taken, a realm reached, a sect joined or a title won in it). */
@@ -144,6 +148,30 @@ public final class PlayerTitles {
 			Plate now = plateOf(p);
 			if (!now.equals(TOLD.get(p.getUUID()))) tell(server, p.getUUID(), now);
 		}
+		// The radiant (the client's Radiance: every Sacred Vessel and above, gilded to those below Void Shattering; the user, 2026-12-01).
+		java.util.Set<UUID> radiant = new java.util.HashSet<>();
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			if (TwoPaths.travelRank(CultivationManager.get(p)) >= RADIANT_FROM) radiant.add(p.getUUID());
+		}
+		if (!radiant.equals(RADIANT_TOLD)) {
+			RADIANT_TOLD.clear();
+			RADIANT_TOLD.addAll(radiant);
+			for (ServerPlayer q : server.getPlayerList().getPlayers()) sendRadiant(q);
+		}
+	}
+
+	/** S2C radiant: the players drawn as the radiance of the great to those below Void Shattering (the client's Radiance). */
+	public static final net.minecraft.resources.ResourceLocation RADIANT = DefyingTheHeavens.id("radiant");
+	/** Radiant from this rank (Sacred Vessel Early). */
+	static final int RADIANT_FROM = PlayerCultivation.rank(Realm.SACRED_VESSEL, Stage.EARLY);
+	/** The radiant as last told. */
+	private static final java.util.Set<UUID> RADIANT_TOLD = new java.util.HashSet<>();
+
+	private static void sendRadiant(ServerPlayer q) {
+		FriendlyByteBuf buf = PacketByteBufs.create();
+		buf.writeVarInt(RADIANT_TOLD.size());
+		for (UUID id : RADIANT_TOLD) buf.writeUUID(id);
+		ServerPlayNetworking.send(q, RADIANT, buf);
 	}
 
 	/** Joining: told every plate there is (theirs is told to everyone at the next second). */
@@ -153,6 +181,7 @@ public final class PlayerTitles {
 		buf.writeVarInt(TOLD.size());
 		TOLD.forEach((id, plate) -> write(buf, id, plate));
 		ServerPlayNetworking.send(p, ModPackets.PLAYER_PLATES, buf);
+		sendRadiant(p);
 	}
 
 	/** Leaving: their plate gone from everyone's view. */
@@ -171,6 +200,7 @@ public final class PlayerTitles {
 	public static void clear() {
 		TOLD.clear();
 		ANNOUNCED.clear();
+		RADIANT_TOLD.clear();
 	}
 
 	private static void tell(MinecraftServer server, UUID id, Plate plate) {
@@ -190,6 +220,7 @@ public final class PlayerTitles {
 		buf.writeBoolean(plate.clan());
 		buf.writeBoolean(plate.holy());
 		buf.writeBoolean(plate.immortal());
+		buf.writeUtf(plate.seat(), 128);
 	}
 
 	private PlayerTitles() {}

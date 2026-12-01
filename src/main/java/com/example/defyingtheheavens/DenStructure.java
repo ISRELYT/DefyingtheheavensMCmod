@@ -7,6 +7,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -165,10 +166,14 @@ public class DenStructure extends SectStructure {
 	/**
 	 * Whether a sect might start within {@link #SECT_CLEARANCE} chunks of {@code chunk} in the Overworld (its structure set's own
 	 * spread, asked of every placement cell round it): a den keeps away from where a sect may stand, whether or not the land there
-	 * takes one.
+	 * takes one. On the planets' lands, from where the planets' own sects may stand (ModStructures#SECTS_PLANETS, Part D); and on the corpse
+	 * realms' lands, which take the planets' sects too (Part F: ChunkGeneratorStructureStateMixin). The user, 2026-12-01: a demon clan and a
+	 * sect stood one in the other there, their barriers overlapping: the den had kept clear of the Overworld's sects' spread instead.
 	 */
 	private static boolean nearSectSite(GenerationContext context, ChunkPos chunk) {
-		StructureSet set = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(DefyingTheHeavens.id("sects"));
+		boolean planetSects = context.chunkGenerator() instanceof PlanetSurfaceGenerator || context.chunkGenerator() instanceof CorpseLandGenerator;
+		ResourceLocation sects = planetSects ? ModStructures.SECTS_PLANETS.location() : DefyingTheHeavens.id("sects");
+		StructureSet set = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(sects);
 		if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) return false;
 		int step = spread.spacing();
 		for (int dx = -1; dx <= 1; dx++) {

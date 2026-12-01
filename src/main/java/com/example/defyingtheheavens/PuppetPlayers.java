@@ -434,7 +434,15 @@ public final class PuppetPlayers {
 
 	/** Playing it: riding inside it, unseen, its own client steering it. */
 	private static void keepPlaying(ServerPlayer p, PuppetEntity puppet) {
-		if (p.getVehicle() == puppet && PILOTS.containsKey(p.getUUID())) return;
+		if (p.getVehicle() == puppet && PILOTS.containsKey(p.getUUID())) {
+			// Unseen still, each tick: vanilla sets the flag anew whenever the player's effects change (LivingEntity#updateInvisibilityStatus:
+			// a Tiger's night vision from RaceGifts every few seconds, any potion), and so drew the player sitting in its puppet, and its own
+			// hand in first person, to its own eyes (the user, 2026-11-22).
+			if (!p.isInvisible()) p.setInvisible(true);
+			// What it holds, shown in the puppet's hands for all who see it: the puppet is its body to the world (the user, 2026-11-22).
+			puppet.showHeld(held(p, net.minecraft.world.entity.HumanoidArm.RIGHT), held(p, net.minecraft.world.entity.HumanoidArm.LEFT));
+			return;
+		}
 		boolean first = !PILOTS.containsKey(p.getUUID());
 		moving = true;
 		try {
@@ -460,6 +468,11 @@ public final class PuppetPlayers {
 			// Its board open before it (struggled free while it looked on): its own body's now, painted with its own qi.
 			PuppetBoards.refresh(p);
 		}
+	}
+
+	/** What {@code p} holds in its {@code arm}'s hand: its main hand's on its main arm's side, its other hand's on the other. */
+	private static net.minecraft.world.item.ItemStack held(ServerPlayer p, net.minecraft.world.entity.HumanoidArm arm) {
+		return p.getMainArm() == arm ? p.getMainHandItem() : p.getOffhandItem();
 	}
 
 	/** No longer playing it: off it, seen again (by those who may). */

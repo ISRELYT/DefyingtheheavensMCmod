@@ -59,6 +59,7 @@ public class CultivatorNpcRenderer extends HumanoidMobRenderer<CultivatorNpc, Pl
 		super(context, model, 0.5f);
 		addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
 				new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+		addLayer(new KeeperLookLayer(this)); // a corpse realm's keeper as it's seen: the Withered's illusion, the Two-Faced's faces (Part G, G2c)
 	}
 
 	@Override

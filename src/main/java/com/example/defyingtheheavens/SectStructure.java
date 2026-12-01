@@ -184,6 +184,10 @@ public class SectStructure extends Structure {
 		}
 		if (!isUpperRealm(context, new BlockPos(x, 64, z))) {
 			Frame frame = new Frame(facing, x, z, rolled.w, rolled.d);
+			// On the planets' lands, the biome at its middle first, on its ground: a site whose land won't take one is passed over before its
+			// ground is sampled (some 46 columns), so a search of a world's sites (/locate, /astral life) asks little of each where none can
+			// stand (Part D's technical review, round 1). Not in the Overworld, whose sites are as they were.
+			if (context.chunkGenerator() instanceof PlanetSurfaceGenerator && !biomeTakes(context, x, z)) return Optional.empty();
 			int platformY = groundLevel(context, rolled, frame, false);
 			return platformY == NO_SITE ? Optional.empty() : Optional.of(stub(context, random, rolled, frame, platformY, false));
 		}
@@ -322,6 +326,13 @@ public class SectStructure extends Structure {
 		if (sorted[sorted.length - 1] - sorted[0] > (upper ? MAX_RELIEF_UPPER : MAX_RELIEF) || water > MAX_WET) return NO_SITE;
 		if (platformY + 70 > heights.getMaxBuildHeight()) return NO_SITE;
 		return platformY;
+	}
+
+	/** Whether the biome at block (x, z), on the ground there, is one the structure being placed may stand in (its context's test). */
+	private static boolean biomeTakes(GenerationContext context, int x, int z) {
+		int y = context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+		return context.validBiome().test(context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z),
+				context.randomState().sampler()));
 	}
 
 	/** The largest grounds' half-width, from the plaza to the edge (for SectGameTests). */

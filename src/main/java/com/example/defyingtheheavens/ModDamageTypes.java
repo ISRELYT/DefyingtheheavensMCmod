@@ -84,6 +84,11 @@ public final class ModDamageTypes {
 	 * strength, not a blow of the hand (no blade's or blood's touch follows it), nor qi.
 	 */
 	public static final ResourceKey<DamageType> BODY_ART = ResourceKey.create(Registries.DAMAGE_TYPE, DefyingTheHeavens.id("body_art"));
+	/**
+	 * The Seating rite's test (RealmSeat, the Astral brief's Part G): a strike from a corpse realm's lid on the one kneeling at its Seat, as hard
+	 * as a Sacred Vessel Grand Perfection's blow. Untagged: armour turns it as it turns a blow.
+	 */
+	public static final ResourceKey<DamageType> SEAT_TEST = ResourceKey.create(Registries.DAMAGE_TYPE, DefyingTheHeavens.id("seat_test"));
 
 	private static ResourceKey<DamageType> qiKey(QiElement element) {
 		return ResourceKey.create(Registries.DAMAGE_TYPE, DefyingTheHeavens.id("qi_" + element.name().toLowerCase(java.util.Locale.ROOT)));
@@ -123,11 +128,17 @@ public final class ModDamageTypes {
 		context.register(SPATIAL_STORM, new DamageType(DefyingTheHeavens.MOD_ID + ".spatial_storm", DamageScaling.NEVER, 0.1f));
 		context.register(SWORD_INTENT, new DamageType(DefyingTheHeavens.MOD_ID + ".sword_intent", DamageScaling.NEVER, 0.1f));
 		context.register(BODY_ART, new DamageType(DefyingTheHeavens.MOD_ID + ".body_art", DamageScaling.NEVER, 0.1f));
+		context.register(SEAT_TEST, new DamageType(DefyingTheHeavens.MOD_ID + ".seat_test", DamageScaling.NEVER, 0.1f));
 	}
 
 	/** A body technique of {@code attacker}'s (BodyTechniques). */
 	public static DamageSource bodyArt(Level level, net.minecraft.world.entity.Entity attacker) {
 		return new ModDamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BODY_ART), attacker);
+	}
+
+	/** The Seating rite's test strike from a corpse realm's lid (RealmSeat: no one's hand). */
+	public static DamageSource seatTest(Level level) {
+		return new ModDamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SEAT_TEST));
 	}
 
 	/** The Sunken Sword Tomb's lingering sword intent (no one's hand). */

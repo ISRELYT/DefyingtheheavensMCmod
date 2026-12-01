@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.function.Predicate;
 
 /**
- * Under a shader pack, the realm's own sky laid over the pack's (SkyLayer); then Qi Sense's monochrome and the senses' overlay,
+ * Under a shader pack, the realm's own sky laid over the pack's (SkyLayer) and a tribulation's storm and bolts over its frame
+ * (TribulationLayer); then Qi Sense's monochrome and the senses' overlay,
  * once the world and hand are drawn: just before vanilla lays the entity outlines over the frame, so the Consciousness Domain's
  * outlines keep their colour. And the view warped by the Chief Judge's gaze on the Soul River (ClientJudgeGaze).
  */
@@ -27,6 +28,8 @@ public abstract class GameRendererMixin {
 	@Inject(method = "render(FJZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V"))
 	private void dth$senses(float partialTicks, long nanoTime, boolean renderLevel, CallbackInfo ci) {
 		com.example.defyingtheheavens.client.SkyLayer.composite();
+		// Under a shader pack, a tribulation's storm and bolts (and the overcast near it), drawn as without one (TribulationLayer).
+		com.example.defyingtheheavens.client.TribulationLayer.composite();
 		SenseOverlay.beforeEntityOutline(partialTicks);
 		// A breakthrough cinematic's frame: the world graded for its player, its effects' layer and their bloom laid over (FxPost).
 		com.example.defyingtheheavens.client.fx.FxPost.apply(partialTicks);

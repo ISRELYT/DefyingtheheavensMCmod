@@ -25,6 +25,8 @@ public final class ModKeybinds {
 	public static KeyMapping CODEX;
 	/** Riding one's bound beast: it strikes what one looks at with its own move (SaddleStrikes). */
 	public static KeyMapping SADDLE_STRIKE;
+	/** In space, sets the star or planet under the crosshair as one's course, or clears it (StarSight; the Astral brief's Part B). */
+	public static KeyMapping COURSE;
 
 	public static void register() {
 		OPEN_MENU = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -49,6 +51,9 @@ public final class ModKeybinds {
 				ModLang.KEY_CODEX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, ModLang.KEY_CATEGORY));
 		SADDLE_STRIKE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				ModLang.KEY_SADDLE_STRIKE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, ModLang.KEY_CATEGORY));
+		// N: free in vanilla, and in the user's own pack (Iris has K, O and R; JEI's keys work only in its screens; Essential has I).
+		COURSE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				ModLang.KEY_COURSE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, ModLang.KEY_CATEGORY));
 	}
 
 	private static final java.util.List<KeyMapping> ALL = new java.util.ArrayList<>();
@@ -60,6 +65,7 @@ public final class ModKeybinds {
 			ALL.addAll(java.util.Arrays.asList(ABILITY_SLOTS));
 			ALL.add(CODEX);
 			ALL.add(SADDLE_STRIKE);
+			ALL.add(COURSE);
 		}
 		return ALL;
 	}

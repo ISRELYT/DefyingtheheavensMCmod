@@ -24,6 +24,10 @@
       "environment": "client"
     },
     {
+      "config": "defying-the-heavens.sodium.mixins.json",
+      "environment": "client"
+    },
+    {
       "config": "defying-the-heavens.jei.mixins.json",
       "environment": "client"
     },

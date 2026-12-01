@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {"structure": "defying-the-heavens:demon_clan_planet", "weight": 1}
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1426957461,
+    "spacing": 28,
+    "separation": 14,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  }
+}

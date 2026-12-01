@@ -42,6 +42,7 @@ public class PuppetRenderer extends GeoEntityRenderer<PuppetEntity> {
 		this.shadowRadius = bee ? 0.4f : 0.45f;
 		addRenderLayer(new AutoGlowingGeoLayer<>(this));
 		addRenderLayer(new Circuits(this, bee));
+		if (!bee) addRenderLayer(new HeldItems(this));
 		flesh = new net.minecraft.client.model.PlayerModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER), false);
 	}
 
@@ -91,6 +92,11 @@ public class PuppetRenderer extends GeoEntityRenderer<PuppetEntity> {
 		flesh.riding = false;
 		flesh.young = false;
 		flesh.crouching = false;
+		// An arm holding something (what the soul playing it holds: PuppetEntity#shownHeld) carried a little forward, as a player's is.
+		flesh.rightArmPose = puppet.shownHeld(net.minecraft.world.entity.HumanoidArm.RIGHT).isEmpty()
+				? net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
+		flesh.leftArmPose = puppet.shownHeld(net.minecraft.world.entity.HumanoidArm.LEFT).isEmpty()
+				? net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
 		flesh.prepareMobModel(puppet, swing, amount, partialTick);
 		flesh.setupAnim(puppet, swing, amount, puppet.tickCount + partialTick, Mth.wrapDegrees(headYaw - bodyYaw), pitch);
 		if (puppet.isStill()) {
@@ -109,7 +115,100 @@ public class PuppetRenderer extends GeoEntityRenderer<PuppetEntity> {
 			beast.follow(flesh);
 			beast.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(beast.texture())), light, overlay, 0.86f, 0.86f, 0.9f, 1.0f);
 		}
+		// What the soul playing it holds, in the dead's hands, laid as vanilla lays a player's (ItemInHandLayer).
+		for (net.minecraft.world.entity.HumanoidArm side : net.minecraft.world.entity.HumanoidArm.values()) {
+			net.minecraft.world.item.ItemStack stack = puppet.shownHeld(side);
+			if (stack.isEmpty()) continue;
+			boolean left = side == net.minecraft.world.entity.HumanoidArm.LEFT;
+			pose.pushPose();
+			flesh.translateToHand(side, pose);
+			pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+			pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+			pose.translate((left ? -1 : 1) / 16f, 0.125f, -0.625f);
+			net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(puppet, stack,
+					left ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND : net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+					left, pose, buffers, light);
+			pose.popPose();
+		}
 		pose.popPose();
+	}
+
+	/**
+	 * Its own arm in the first person of the player whose soul plays it (ClientPuppetPilot#drawArm, in place of the player's own; the user,
+	 * 2026-11-22), where vanilla lays a player's arm ({@code arm}, posed by PlayerRenderer#renderHand, so it swings with the player's blows):
+	 * a body of flesh's skin on the player model's arm, pale as the body is drawn ({@link #renderFlesh}); a frame's own arm as it was made
+	 * (upper arm and forearm, its grade's matter and its glow), at rest, none of its walk's swing, turned about the player arm's pivot, its
+	 * hand where a player's hand is. A bee has none to show.
+	 */
+	public void firstPersonArm(PuppetEntity puppet, PoseStack pose, MultiBufferSource buffers, int light,
+			net.minecraft.client.model.geom.ModelPart arm, boolean right) {
+		if (bee) return;
+		com.example.defyingtheheavens.PuppetBodies.Dead look = puppet.bodyLook();
+		java.util.UUID wears = look != null ? null : puppet.soulLook();
+		int overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+		if (look != null || wears != null) {
+			ResourceLocation skin;
+			if (look != null) {
+				com.example.defyingtheheavens.Bloodline race = look.race().isEmpty() ? null : com.example.defyingtheheavens.Bloodline.byId(look.race());
+				skin = race != null ? ClientBloodlines.skinOf(new ClientBloodlines.Look(race, look.raceVariant(), look.tails())) : CultivatorNpcRenderer.skinOf(look.skin());
+			} else {
+				skin = playerSkin(wears);
+			}
+			// The flesh model's own (broad) arm and sleeve, laid as the player's is, straight out as vanilla lays it (xRot 0).
+			net.minecraft.client.model.geom.ModelPart limb = right ? flesh.rightArm : flesh.leftArm, sleeve = right ? flesh.rightSleeve : flesh.leftSleeve;
+			VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(skin));
+			for (net.minecraft.client.model.geom.ModelPart part : new net.minecraft.client.model.geom.ModelPart[] {limb, sleeve}) {
+				part.copyFrom(arm);
+				part.xRot = 0;
+				part.render(pose, buffer, light, overlay, 0.86f, 0.86f, 0.9f, 1.0f);
+			}
+			return;
+		}
+		GeoBone upper = getGeoModel().getBakedModel(getGeoModel().getModelResource(puppet)).getBone(right ? "arm_r" : "arm_l").orElse(null);
+		if (upper == null) return;
+		ResourceLocation texture = getGeoModel().getTextureResource(puppet);
+		pose.pushPose();
+		// Into the player arm's own frame as vanilla turns it (its pivot, its sway; xRot 0 as vanilla lays it), then into this model's (GeckoLib
+		// bakes x mirrored and y up: the player model's frame turned about z), the shoulder's pivot on the player arm's. Its cubes are laid in the
+		// model's own space, so drawing them with no bone's turn draws the arm as it was made.
+		pose.translate(arm.x / 16f, arm.y / 16f, arm.z / 16f);
+		pose.mulPose(new org.joml.Quaternionf().rotationZYX(arm.zRot, arm.yRot, 0));
+		// Its hand where a player's hand is: a frame's arm reaches further below its shoulder than a player's 10 px (14 on the humanoids), so
+		// it is drawn up its own length by the difference (else its hand reached into the middle of the view).
+		pose.translate(0, -Math.max(0, upper.getPivotY() / 16f - lowest(upper) - PLAYER_ARM_REACH), 0);
+		pose.scale(-1, -1, 1);
+		pose.translate(-upper.getPivotX() / 16f, -upper.getPivotY() / 16f, -upper.getPivotZ() / 16f);
+		drawAtRest(pose, upper, buffers.getBuffer(getRenderType(puppet, texture, buffers, 0)), light, overlay);
+		// Its glow as the glow layer draws it on the whole puppet (its `_glowmask`, full bright).
+		drawAtRest(pose, upper, buffers.getBuffer(software.bernie.geckolib.cache.texture.AutoGlowingTexture.getRenderType(texture)),
+				net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay);
+		pose.popPose();
+	}
+
+	/** How far a player's arm reaches below its shoulder's pivot (the player model's arm: 2 px above it to 10 below), in blocks. */
+	private static final float PLAYER_ARM_REACH = 10 / 16f;
+
+	/** The lowest point of {@code bone}'s cubes and its children's as the model was made (blocks, the model's own y up). */
+	private static float lowest(GeoBone bone) {
+		float low = Float.MAX_VALUE;
+		for (software.bernie.geckolib.cache.object.GeoCube cube : bone.getCubes()) {
+			for (software.bernie.geckolib.cache.object.GeoQuad quad : cube.quads()) {
+				if (quad == null) continue;
+				for (software.bernie.geckolib.cache.object.GeoVertex vertex : quad.vertices()) low = Math.min(low, vertex.position().y());
+			}
+		}
+		for (GeoBone child : bone.getChildBones()) low = Math.min(low, lowest(child));
+		return low;
+	}
+
+	/** {@code bone}'s cubes and its children's, as the model was made (no bone turned, moved or hidden by its animations). */
+	private void drawAtRest(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay) {
+		for (software.bernie.geckolib.cache.object.GeoCube cube : bone.getCubes()) {
+			pose.pushPose();
+			renderCube(pose, cube, buffer, light, overlay, 1, 1, 1, 1);
+			pose.popPose();
+		}
+		for (GeoBone child : bone.getChildBones()) drawAtRest(pose, child, buffer, light, overlay);
 	}
 
 	@Override
@@ -183,6 +282,41 @@ public class PuppetRenderer extends GeoEntityRenderer<PuppetEntity> {
 			looked = head;
 			lookX = x;
 			lookY = y;
+		}
+	}
+
+	/**
+	 * What the player's soul playing it holds, in its hands (PuppetEntity#shownHeld; the user, 2026-11-22): at the end of each forearm, turning
+	 * with it, laid as vanilla lays a thing in a player's hand (ItemInHandLayer), the forearm's elbow standing for the player arm's shoulder.
+	 */
+	static final class HeldItems extends GeoRenderLayer<PuppetEntity> {
+		HeldItems(PuppetRenderer renderer) {
+			super(renderer);
+		}
+
+		@Override
+		public void renderForBone(PoseStack pose, PuppetEntity puppet, GeoBone bone, RenderType type, MultiBufferSource buffers, VertexConsumer buffer,
+				float partialTick, int light, int overlay) {
+			boolean right = bone.getName().equals("arm_r_low");
+			if (!right && !bone.getName().equals("arm_l_low")) return;
+			net.minecraft.world.item.ItemStack stack = puppet.shownHeld(right ? net.minecraft.world.entity.HumanoidArm.RIGHT : net.minecraft.world.entity.HumanoidArm.LEFT);
+			if (stack.isEmpty()) return;
+			pose.pushPose();
+			// At the elbow as the forearm is turned (the pose here is the model's with this bone's turn on it), in a player arm's own frame (the
+			// player model's is this model's turned half about z: y down the arm), then as vanilla lays a thing in a hand, its grip at the
+			// forearm's end.
+			pose.translate(bone.getPivotX() / 16f, bone.getPivotY() / 16f, bone.getPivotZ() / 16f);
+			pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+			pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+			pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+			pose.translate((right ? 1 : -1) / 16f, 0.125f, -(bone.getPivotY() / 16f - lowest(bone)));
+			net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(puppet, stack,
+					right ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+					!right, pose, buffers, light);
+			pose.popPose();
+			// The model's own batch begun again for the bones drawn after this one (as GeckoLib's own BlockAndItemGeoLayer does): fetching the
+			// item's buffers ended it.
+			buffers.getBuffer(type);
 		}
 	}
 

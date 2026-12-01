@@ -105,7 +105,8 @@ public final class SectList {
 		for (int i = 0; i < Math.min(STRONGEST, ranks.size()); i++) score += ranks.get(i) + 1;
 		List<Rankings.Entry> listed = rankings.top(board);
 		for (int i = 0; i < listed.size(); i++) if (people.contains(listed.get(i).id)) score += placeWorth(i + 1);
-		return new Standing(sect.id, sect.name, score, people.size(), ranks.isEmpty() ? -1 : ranks.get(0), Alignment.factionOf(sect.alignment).ordinal(),
+		// A planet's sect "of" its planet (the Astral brief's Part D), so the list says where it stands.
+		return new Standing(sect.id, PlanetLife.named(sect), score, people.size(), ranks.isEmpty() ? -1 : ranks.get(0), Alignment.factionOf(sect.alignment).ordinal(),
 				sect.isPlayers());
 	}
 

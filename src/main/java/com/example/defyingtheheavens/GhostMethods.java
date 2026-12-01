@@ -293,6 +293,7 @@ public final class GhostMethods {
 	 */
 	public static int addCultivation(NetherworldState s, double amount) {
 		int rank = ghostRank(s);
+		amount = s.seatShare(rank, amount); // a keeper's: half toward Entering Nirvana, none where barred (RealmSeat)
 		if (rank < 0 || amount <= 0) return 0;
 		double cultivation = s.pathCultivation() + amount;
 		int gained = 0;

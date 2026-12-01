@@ -62,10 +62,11 @@ public final class HeavenPassives {
 
 	/**
 	 * What {@code c}'s passive of {@code element} comes to now: its layers as far as its cultivation has come (the deepest layer
-	 * standing for its realm and stage); nothing for a mortal or one of the dead.
+	 * standing for its realm and stage); nothing for a mortal or one of the dead, nor of an element one's roots don't hold (the user's
+	 * rule, 2026-11-23: an art not aligned with one's roots is not used).
 	 */
 	public static double amount(PlayerCultivation c, QiElement element) {
-		if (c.isMortal() || c.netherworld().ghost() || !c.heaven().knowsAny()) return 0;
+		if (c.isMortal() || c.netherworld().ghost() || !c.heaven().knowsAny() || !c.rootsAllow(element)) return 0;
 		return amount(c.heaven(), element, MethodLayers.deepestAt(PlayerCultivation.rank(c.getRealm(), c.getStage())));
 	}
 
@@ -110,9 +111,12 @@ public final class HeavenPassives {
 	 */
 	public static final int MASTERY_LAYER = 19;
 
-	/** Whether {@code c} has mastered {@code element}: its deepest method understood to {@link #MASTERY_LAYER} or past. The living's only. */
+	/**
+	 * Whether {@code c} has mastered {@code element}: its deepest method understood to {@link #MASTERY_LAYER} or past. The living's only, and
+	 * of an element its roots hold (since 2026-11-23, as {@link #amount}).
+	 */
 	public static boolean masters(PlayerCultivation c, QiElement element) {
-		if (c == null || c.isMortal() || c.netherworld().ghost() || !c.heaven().knowsAny()) return false;
+		if (c == null || c.isMortal() || c.netherworld().ghost() || !c.heaven().knowsAny() || !c.rootsAllow(element)) return false;
 		int understood = Math.min(HeavenMethods.depth(c.heaven(), element), MethodLayers.deepestAt(PlayerCultivation.rank(c.getRealm(), c.getStage())));
 		return understood >= MASTERY_LAYER;
 	}

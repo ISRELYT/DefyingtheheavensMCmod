@@ -46,6 +46,24 @@ public final class TribulationManager {
 	/** All a tribulation's strikes drunk in by a Heavenly Thunder Body (Physique): this share of the new stage's cultivation. */
 	public static final double THUNDER_SHARE = 0.6;
 	/**
+	 * A survived tribulation's storm with a film to follow (step B3): it holds 90 ticks into the film's stillness, then thins away over 150,
+	 * gone 240 ticks in (12 seconds: the film's own storm is whole by then, and the pillar, at 360, finds a clear sky).
+	 */
+	public static final int STORM_HOLDS_INTO_FILM = 90, STORM_CLEARS_IN_FILM = 150;
+	/**
+	 * The same with the short version to follow (step B4): it opens on the full film's 55th film tick, where that storm still holds, and
+	 * cuts at its 15th to the full film's 125th, where it has mostly thinned. So it holds 15 ticks and thins away over 45, gone 60 ticks in,
+	 * well before the short's pillar at its 120th (B4's gate, round 1: thinning on the full film's times, it hung on to the short's blast).
+	 */
+	public static final int STORM_HOLDS_INTO_SHORT = 15, STORM_CLEARS_IN_SHORT = 45;
+
+	/** How long a survived tribulation's storm holds and then thins (world ticks) with {@code film} to follow, or none (null): two seconds' thinning. */
+	static int[] stormRelease(Cinematics.Version film) {
+		if (film == Cinematics.Version.FULL) return new int[] {STORM_HOLDS_INTO_FILM, STORM_CLEARS_IN_FILM};
+		if (film == Cinematics.Version.SHORT) return new int[] {STORM_HOLDS_INTO_SHORT, STORM_CLEARS_IN_SHORT};
+		return new int[] {0, 40};
+	}
+	/**
 	 * The armour one of the common dead (no hands for armour: Incorporeal#isRuledGhost) turns the Netherworld's tribulation's bolt with
 	 * at least: a full iron set's, as the balance table asks of the living at Core Formation, the last tribulation one of them meets
 	 * (a ghost path of Core Formation is a Ghost King's, whose hands are its own).
@@ -92,6 +110,19 @@ public final class TribulationManager {
 
 		void removeCloud() {
 			if (cloud != null) cloud.discard();
+			cloud = null;
+		}
+
+		/**
+		 * The tribulation survived: its storm let go to clear rather than taken away at once. With a film to follow it lingers into the
+		 * film's opening (its stillness) and thins away as the film's own storm forms above it, gone well before the pillar (step B3, the
+		 * user, 2026-11-22: the storm's rolling clouds carried over); with none, it thins away in two seconds.
+		 */
+		void releaseCloud(Cinematics.Version film) {
+			if (cloud != null) {
+				int[] release = stormRelease(film);
+				cloud.clear(release[0], release[1]);
+			}
 			cloud = null;
 		}
 
@@ -757,7 +788,9 @@ public final class TribulationManager {
 		Trial t = ACTIVE.remove(p.getUUID());
 		if (t == null) return;
 
-		t.removeCloud();
+		// Its storm let go to clear, lingering into the breakthrough's film where one will play (step B3).
+		TwoPaths.Path path = t.ghost ? TwoPaths.Path.GHOST : t.demon ? TwoPaths.Path.DEMON : t.body ? TwoPaths.Path.BODY : TwoPaths.Path.HEAVEN;
+		t.releaseCloud(Cinematics.filmFor(p, t.targetRealm, t.targetStage, path));
 		ModPackets.sendTribulation(p, false, 0, t.targetRealm, t.targetStage, t.ghost);
 
 		PlayerCultivation c = CultivationManager.get(p);

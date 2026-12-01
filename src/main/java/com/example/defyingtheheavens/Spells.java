@@ -92,6 +92,7 @@ public final class Spells {
 
 	/** Casts {@code spell} (null: the readied one). */
 	public static void cast(ServerPlayer p, Spell spell) {
+		if (SeatSummons.isSummoned(p)) return; // a soul summoned to a Master's Hall casts nothing (Part G's review)
 		NetherworldState s = CultivationManager.get(p).netherworld();
 		if (spell == null) spell = s.readiedSpell();
 		if (spell == null) {
@@ -261,7 +262,8 @@ public final class Spells {
 		else if (caster instanceof CultivatorNpc npc) rank = npc.sustainedRank();
 		else if (caster instanceof PuppetEntity puppet) rank = puppet.rank(); // a cultivator's soul's arts, cast at the puppet's own realm
 		else return 1;
-		return (float) spell.harmFor(rank);
+		// A corpse realm's keeper at home strikes with four times its might (RealmSeat#harmFactor; half while drawn-in's weakness lasts).
+		return (float) (spell.harmFor(rank) * RealmSeat.harmFactor(caster));
 	}
 
 	/** Takes {@code ticks} off every cooldown {@code p} has running (a heaven spell's rain: HeavenSpells). */

@@ -21,7 +21,8 @@ public abstract class MinecraftMixin {
 
 	@Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
 	private void dth$consciousnessOutline(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		if (ConsciousnessRenderer.isHighlighted(entity)) cir.setReturnValue(true);
+		// Not while this client's own breakthrough film plays: no outlines across it (they come back with the camera).
+		if (com.example.defyingtheheavens.client.cinematic.CinematicClient.own() == null && ConsciousnessRenderer.isHighlighted(entity)) cir.setReturnValue(true);
 	}
 
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)

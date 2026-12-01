@@ -2,6 +2,19 @@ package com.example.defyingtheheavens;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -24,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The settlements of the lower realms' people on the Astral Realm's worlds (the user's ask, 2026-10-19): where Four Axis cultivators
@@ -130,10 +144,134 @@ public final class Settlements {
 			if (!planet.equals(planets.planetAt(x + d[0], z + d[1]))) return null;
 		}
 		// On dry ground (worked out from the land's own numbers, nothing loaded): a site in the sea or on a lava lake would only ever
-		// be left empty, and its smoke would have called people to nothing.
-		if (PlanetTerrain.of(planet).column(x - planet.landX(), z - planet.landZ(), false).underFluid()) return null;
+		// be left empty, and its smoke would have called people to nothing. A new planet's by vanilla's noise (PlanetNoise#dry), kept.
+		if (PlanetNoise.isNew(planet)) {
+			long key = h; // the seed's and the square's: the same answer in any world of the seed
+			Boolean dry;
+			synchronized (DRY) {
+				dry = DRY.get(key);
+			}
+			if (dry == null) {
+				dry = PlanetNoise.dry(planet, x, z);
+				synchronized (DRY) {
+					DRY.put(key, dry);
+				}
+			}
+			if (!dry) return null;
+		} else if (PlanetTerrain.of(planet).column(x - planet.landX(), z - planet.landZ(), false).underFluid()) {
+			return null;
+		}
 		return new Site(cellKey(cx, cz), x, z, planet);
 	}
+
+	/** How far (chunks, each way) a settlement keeps from where a village or a planet's own sect may stand: as the sects keep from villages. */
+	static final int CLEAR_CHUNKS = 10;
+	/** The structures a settlement keeps clear of (the Astral brief's Part D): the villages, the planets' own sects. */
+	private static final List<ResourceKey<StructureSet>> PEOPLED = List.of(
+			ResourceKey.create(Registries.STRUCTURE_SET, new ResourceLocation("villages")), ModStructures.SECTS_PLANETS);
+
+	/**
+	 * {@link #site} on the planets' lands {@code surfaces} as they are now: none within {@link #CLEAR_CHUNKS} chunks of where a village or one
+	 * of the planets' sects may start ({@link #clearOfPeople}; the Astral brief's Part D).
+	 */
+	static Site site(ServerLevel surfaces, AstralPlanets planets, int cx, int cz) {
+		Site site = site(planets, cx, cz);
+		if (site == null) return null;
+		// Kept by its square (the world's, till the server stops: clear). Worked out off the server thread, as SectSites asks of a sect's site:
+		// each answer asks worldgen whether a village or a sect starts at a start or two (tens of milliseconds each). Until it's known, no site.
+		Object known = CLEAR.get(site.cell());
+		if (known instanceof Boolean clear) return clear ? site : null;
+		if (known instanceof CompletableFuture<?> asking) {
+			if (!asking.isDone()) return null;
+			boolean clear;
+			try {
+				clear = Boolean.TRUE.equals(asking.join());
+			} catch (RuntimeException e) {
+				DefyingTheHeavens.LOGGER.warn("Couldn't tell whether the settlement site at {}, {} is clear of villages and sects", site.x(), site.z(), e);
+				clear = false;
+			}
+			CLEAR.put(site.cell(), clear);
+			return clear ? site : null;
+		}
+		CLEAR.put(site.cell(), CompletableFuture.supplyAsync(() -> clearOfPeople(surfaces, site.x(), site.z()), net.minecraft.Util.backgroundExecutor()));
+		return null;
+	}
+
+	/**
+	 * Whether each site asked of lately is clear of villages and the planets' sects ({@link #clearOfPeople}), by its square: true, false, or
+	 * the answer being worked out. Server thread only.
+	 */
+	private static final Map<Long, Object> CLEAR = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Long, Object> eldest) {
+			return size() > 1024;
+		}
+	};
+
+	/**
+	 * Whether no village and none of the planets' sects starts within {@link #CLEAR_CHUNKS} chunks of (x, z): at each start its structure
+	 * set's placement offers that near (vanilla's own roll), asked as worldgen asks whether one starts there (Structure#findValidGenerationPoint:
+	 * where one may stand at all, PlanetLife#mayStand, its ground and its biome; nothing generated), as /locate does. Any thread.
+	 */
+	static boolean clearOfPeople(ServerLevel surfaces, int x, int z) {
+		ChunkGeneratorStructureState state = surfaces.getChunkSource().getGeneratorState();
+		Registry<StructureSet> sets = surfaces.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+		int cx = x >> 4, cz = z >> 4;
+		for (ResourceKey<StructureSet> key : PEOPLED) {
+			StructureSet set = sets.get(key);
+			if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) continue;
+			int spacing = spread.spacing();
+			for (int rx = Math.floorDiv(cx - CLEAR_CHUNKS, spacing); rx <= Math.floorDiv(cx + CLEAR_CHUNKS, spacing); rx++) {
+				for (int rz = Math.floorDiv(cz - CLEAR_CHUNKS, spacing); rz <= Math.floorDiv(cz + CLEAR_CHUNKS, spacing); rz++) {
+					ChunkPos start = spread.getPotentialStructureChunk(state.getLevelSeed(), rx * spacing, rz * spacing);
+					if (Math.abs(start.x - cx) > CLEAR_CHUNKS || Math.abs(start.z - cz) > CLEAR_CHUNKS) continue;
+					if (startsAt(surfaces, state, set, start)) return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Whether one of {@code set}'s structures starts in chunk {@code start} of {@code surfaces}, as worldgen and /locate ask it (nothing generated). */
+	static boolean startsAt(ServerLevel surfaces, ChunkGeneratorStructureState state, StructureSet set, ChunkPos start) {
+		if (!set.placement().isStructureChunk(state, start.x, start.z)) return false;
+		ChunkGenerator generator = surfaces.getChunkSource().getGenerator();
+		for (StructureSet.StructureSelectionEntry entry : set.structures()) {
+			Structure structure = entry.structure().value();
+			Structure.GenerationContext context = new Structure.GenerationContext(surfaces.registryAccess(), generator, generator.getBiomeSource(),
+					surfaces.getChunkSource().randomState(), surfaces.getStructureManager(), state.getLevelSeed(), start, surfaces, structure.biomes()::contains);
+			if (structure.findValidGenerationPoint(context).isPresent()) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a piece of any structure stands on the ground a settlement round (x, z) would take (its well, its huts and their yards: the
+	 * ground {@link #loaded} has made sure of, from a little under its ground up): one there already (Part D) leaves the site empty. Pieces
+	 * deep under it (a mineshaft's) don't count.
+	 */
+	static boolean overStructure(ServerLevel level, int x, int z) {
+		int r = REACH, ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+		BoundingBox foot = new BoundingBox(x - r, ground - 8, z - r, x + r, ground + 24, z + r);
+		for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+			for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+				for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(cx, cz), structure -> true)) {
+					for (StructurePiece piece : start.getPieces()) {
+						if (piece.getBoundingBox().intersects(foot)) return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Whether each new planet's site asked of lately stands on dry ground (a column of vanilla's noise each: some milliseconds). */
+	private static final Map<Long, Boolean> DRY = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Long, Boolean> eldest) {
+			return size() > 512;
+		}
+	};
 
 	// --- Coming near ---
 
@@ -154,7 +292,7 @@ public final class Settlements {
 		java.util.Set<Long> counted = new java.util.HashSet<>();
 		for (ServerPlayer p : surfaces.players()) {
 			if (!p.isAlive() || p.isSpectator()) continue;
-			showSmoke(p, planets, server.getTickCount());
+			showSmoke(p, surfaces, planets, server.getTickCount());
 			int x0 = Mth.floor((p.getX() - TRIGGER) / CELL), x1 = Mth.floor((p.getX() + TRIGGER) / CELL);
 			int z0 = Mth.floor((p.getZ() - TRIGGER) / CELL), z1 = Mth.floor((p.getZ() + TRIGGER) / CELL);
 			for (int cx = x0; cx <= x1; cx++) {
@@ -171,8 +309,13 @@ public final class Settlements {
 						}
 						continue;
 					}
-					Site site = site(planets, cx, cz);
+					Site site = site(surfaces, planets, cx, cz);
 					if (site == null || Math.hypot(site.x() + 0.5 - p.getX(), site.z() + 0.5 - p.getZ()) > TRIGGER || !loaded(surfaces, site.x(), site.z())) continue;
+					// Never over a structure already standing there (Part D): the site left empty.
+					if (overStructure(surfaces, site.x(), site.z())) {
+						data.put(key, Settlement.empty(site.x(), site.z()));
+						continue;
+					}
 					RandomSource random = RandomSource.create(mix(planets.seed() + key));
 					Built built = build(surfaces, site.x(), site.z(), palette(site.planet().kind()), random);
 					data.put(key, built == null ? Settlement.empty(site.x(), site.z()) : Settlement.of(built));
@@ -267,14 +410,14 @@ public final class Settlements {
 	 * Smoke on the horizon: one seeking virtue for an axis, out of sight of any settlement, is told now and then which way the nearest
 	 * one lies and how far (built or not yet: it is built as they come).
 	 */
-	private static void showSmoke(ServerPlayer p, AstralPlanets planets, int now) {
+	private static void showSmoke(ServerPlayer p, ServerLevel surfaces, AstralPlanets planets, int now) {
 		if (now - SMOKE.getOrDefault(p.getUUID(), -SMOKE_TICKS) < SMOKE_TICKS || FourAxis.current(CultivationManager.own(p)) == null) return;
 		int pcx = Mth.floor(p.getX() / CELL), pcz = Mth.floor(p.getZ() / CELL);
 		Site nearest = null;
 		double best = Double.MAX_VALUE;
 		for (int cx = pcx - SMOKE_CELLS; cx <= pcx + SMOKE_CELLS; cx++) {
 			for (int cz = pcz - SMOKE_CELLS; cz <= pcz + SMOKE_CELLS; cz++) {
-				Site site = site(planets, cx, cz);
+				Site site = site(surfaces, planets, cx, cz);
 				if (site == null) continue;
 				double d = Math.hypot(site.x() + 0.5 - p.getX(), site.z() + 0.5 - p.getZ());
 				if (d < best) {
@@ -529,6 +672,7 @@ public final class Settlements {
 		SMOKE.clear();
 		ALARMS.clear();
 		HUTS_FOUND.clear();
+		CLEAR.clear(); // another world's squares (Part D)
 	}
 
 	// --- Saved ---

@@ -78,13 +78,21 @@ public final class CultivationStats {
 		// A clone (Clones) has half its maker's strength: its health (the whole of it), blows, armour, toughness and footing; not its speed.
 		double clone = Clones.strength(c);
 		double race = RaceGifts.healthFactor(c); // a true dragon's health the more (the whole of it)
-		set(player, Attributes.MAX_HEALTH, HEALTH_ID, "Cultivation max health", bodyHealth(body) * holy * race * clone - BASE_HEALTH);
-		set(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, "Cultivation attack damage", attackDamage(r, s) * scale * holy * clone);
+		// A corpse realm's keeper at home: four times its might; drawn into its corpse, half for a while (RealmSeat, the Astral brief's Part G).
+		// As that changes (going home or out: every change of world applies these again), the health keeps its share of the whole (the bug
+		// sweep of G1: in at full health had been a quarter of it, out at half health whole).
+		double seat = RealmSeat.mightFactor(player);
+		double was = RealmSeat.appliedMight(player, seat);
+		float healthShare = was != seat && player.isAlive() && player.getMaxHealth() > 0
+				? Math.min(1, Math.max(0, player.getHealth() / player.getMaxHealth())) : -1;
+		set(player, Attributes.MAX_HEALTH, HEALTH_ID, "Cultivation max health", bodyHealth(body) * holy * race * clone * seat - BASE_HEALTH);
+		set(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, "Cultivation attack damage", attackDamage(r, s) * scale * holy * clone * seat);
 		set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, "Cultivation speed", moveSpeed(r, s) * scale);
 		set(player, Attributes.ARMOR, ARMOR_ID, "Cultivation armor", armor(r, s) * scale * clone);
 		set(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_ID, "Cultivation toughness", toughness(r, s) * scale * clone);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, "Cultivation knockback resistance", knockbackResistance(r, s) * scale * clone);
 		StatPoints.apply(player, c); // and what the player has put into their stats on top
+		if (healthShare > 0) player.setHealth(healthShare * player.getMaxHealth());
 	}
 
 	/**
@@ -130,10 +138,11 @@ public final class CultivationStats {
 	/**
 	 * How many times vanilla's natural regeneration {@code p}'s body heals at (FoodDataMixin; the dead's in the Netherworld too,
 	 * GhostSystem): its realm's body ({@link #bodyHealth}: the higher path, as wielded) over {@link #VANILLA_MENDS}, never less than
-	 * once. Four Axis Grand Perfection about 4, Void Shattering's some 30, a True Immortal's over 1,000.
+	 * once. Four Axis Grand Perfection about 4, Void Shattering's some 30, a True Immortal's over 1,000. A corpse realm's keeper at home
+	 * mends its fourfold body the faster with it (RealmSeat#mightFactor: still whole in about {@link #MEND_SECONDS}).
 	 */
 	public static double mendFactor(ServerPlayer p) {
-		return Math.max(1, bodyHealth(TwoPaths.body(CultivationManager.get(p), true)) / VANILLA_MENDS);
+		return Math.max(1, bodyHealth(TwoPaths.body(CultivationManager.get(p), true)) * RealmSeat.mightFactor(p) / VANILLA_MENDS);
 	}
 
 	/**

@@ -180,12 +180,24 @@ public final class NpcSpawner {
 
 	/**
 	 * Whether living rogues and mortal wanderers turn up in this dimension: never in a passage, the Inner Realm or the Netherworld,
-	 * nor (for now) in the Astral Realm, whose worlds are wild, nor in an immortal's own small world (SmallWorlds: its owner's and its
-	 * guests'; the wild beasts keep out by this too, BeastSpawner).
+	 * nor in the Astral Realm's open space, nor in an immortal's own small world (SmallWorlds: its owner's and its guests'; the wild beasts
+	 * keep out by this too, BeastSpawner). On the planets' lands (the Astral brief's Part D) only on the worlds people live on
+	 * ({@link #spawnsLivingAt}).
 	 */
 	public static boolean spawnsLiving(ResourceKey<Level> dimension) {
 		return !ModDimensions.isPassage(dimension) && !ModDimensions.isInnerRealm(dimension) && !ModDimensions.isNetherworld(dimension)
-				&& !ModDimensions.isAstral(dimension) && !ModDimensions.isSmallWorld(dimension);
+				&& dimension != ModDimensions.ASTRAL_VOID && !ModDimensions.isSmallWorld(dimension);
+	}
+
+	/** {@link #spawnsLiving} at {@code pos}: on the planets' lands, a world people live on (PlanetLife#habitable), not a barren, ashen or volcanic one. */
+	public static boolean spawnsLivingAt(ResourceKey<Level> dimension, BlockPos pos) {
+		if (!spawnsLiving(dimension)) return false;
+		// A corpse realm's land (Part F): only one with a sun (the brief: nobody lives on those adrift), on its land.
+		if (ModDimensions.isCorpseRealm(dimension)) {
+			AstralPlanets.Corpse c = CorpseLand.at(pos.getX(), pos.getZ());
+			return c != null && !c.adrift() && CorpseLand.depth(c, pos.getX(), pos.getZ()) > 16;
+		}
+		return dimension != ModDimensions.ASTRAL_SURFACES || PlanetLife.habitable(PlanetLife.planetAt(dimension, pos));
 	}
 
 	/**
@@ -195,7 +207,7 @@ public final class NpcSpawner {
 	 */
 	static void trySpawnNear(ServerLevel level, ServerPlayer player, Vec3 heading) {
 		boolean dead = ModDimensions.isNetherworld(level.dimension());
-		if (!spawnsLiving(level.dimension()) && !dead) return;
+		if (!spawnsLivingAt(level.dimension(), player.blockPosition()) && !dead) return;
 		RandomSource random = level.getRandom();
 		if (CultivatorNpc.countWanderers(level) >= LEVEL_CAP) return;
 		boolean greatVoid = ModDimensions.isGreatVoid(level.dimension()), immortal = ModDimensions.isImmortalRealm(level.dimension());
@@ -203,6 +215,8 @@ public final class NpcSpawner {
 		int rank = immortal ? rollImmortalRank(random, false) : greatVoid ? rollGreatVoidRank(random, false) : rollRank(random, upper, false);
 		if (rank == Integer.MIN_VALUE) return;
 		boolean mortal = rank < 0;
+		// A planet's wanderers lifted by its qi as its sects are (PlanetLife#lift, Part D), within the lower realms' cap; a mortal stays one.
+		rank = PlanetLife.lifted(rank, PlanetLife.lift(level.dimension(), player.blockPosition()), PlanetLife.wanderCap());
 		if (RogueIndex.anyWithin(level, player.getX(), player.getZ(), CROWD_RADIUS, mortal)) return;
 		BlockPos spot = heading == null ? findSpot(level, player, random, mortal) : findSpotAhead(level, player, heading, random, mortal);
 		if (spot == null || dead && GhostGate.protects(level, spot)) return;
@@ -249,7 +263,8 @@ public final class NpcSpawner {
 	public static boolean rollsBody(CultivatorNpc npc, RandomSource random) {
 		ResourceKey<Level> dimension = npc.level().dimension();
 		if (npc.isMortal() || npc.isDemon() || npc.isGhost()) return false;
-		if (!ModDimensions.isLowerRealm(dimension) && !ModDimensions.isUpperRealm(dimension)) return false;
+		// (And on the planets' lands, walked as the Overworld's are: Part D.)
+		if (!ModDimensions.isLowerRealm(dimension) && !ModDimensions.isUpperRealm(dimension) && dimension != ModDimensions.ASTRAL_SURFACES) return false;
 		return random.nextInt(BODY_IN) == 0;
 	}
 

@@ -55,7 +55,7 @@ import java.util.function.Predicate;
  *   flowers in the Netherworld. The Tribulation Spear has none: mad Lei Zhen carries it about the Immortal Realm under his storm, its
  *   site where he is and its way where he goes (LeiZhen). Phase 3b's: the Xuanyuan Sword's jade shrine on the Jade Firmament's highest
  *   peak (drawn by the righteous alone, Chiyou's shade rising against whoever draws it: {@link #chiyou}); the dead sun's crater on the
- *   barren world nearest the Overworld, the Sun-Shooting Bow in its cinder and the Golden Crow keeping it ({@link #crowCrater}); the
+ *   barren world near the Overworld (LegendSites#deadStarWorld), the Sun-Shooting Bow in its cinder and the Golden Crow keeping it ({@link #crowCrater}); the
  *   Sea-Fixing Needle standing as a pillar over the Immortal Realm's sea of clouds, pulled free by one of Entering Nirvana, the sea
  *   heaving and Ao Guang rising for it ({@link #pull}). The guards a legend calls up hunt their one prey (LegendGuards). Phase 3c's:
  *   Pangu's Axe in the heart of the Primordial Chaos, falling out of it when it is slain ({@link #fromTheChaos}); the five Venerables'

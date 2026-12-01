@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
@@ -53,6 +54,19 @@ public final class ModStructures {
 	 */
 	public static final ResourceKey<Structure> DEMON_CLAN = ResourceKey.create(Registries.STRUCTURE, DefyingTheHeavens.id("demon_clan"));
 	public static final ResourceKey<Structure> DEMON_CLAN_UPPER_REALM = ResourceKey.create(Registries.STRUCTURE, DefyingTheHeavens.id("demon_clan_upper_realm"));
+
+	/**
+	 * The habitable planets' sects and dens (the Astral brief's Part D, PlanetLife): {@code worldgen/structure/sect_planet.json} and
+	 * {@code demon_clan_planet.json}, the same structures as the Overworld's, biomes {@code #has_structure/sect_planet} and
+	 * {@code #has_structure/demon_clan_planet} (the Overworld's lists and the crystal worlds' land: the user's answer, the mod's things only
+	 * there), placed by {@code structure_set/sects_planets.json} (one try per 32 x 32 chunks, 16 apart) and {@code demon_clans_planets.json}
+	 * (28 x 28, 14 apart), salts of their own, 10 chunks clear of villages. Only the planets' lands have them (PlanetSurfaceGenerator#createState;
+	 * every other world's are kept free of them by ChunkGeneratorStructureStateMixin), and the planets none of the Overworld's.
+	 */
+	public static final ResourceKey<Structure> SECT_PLANET = ResourceKey.create(Registries.STRUCTURE, DefyingTheHeavens.id("sect_planet"));
+	public static final ResourceKey<Structure> DEMON_CLAN_PLANET = ResourceKey.create(Registries.STRUCTURE, DefyingTheHeavens.id("demon_clan_planet"));
+	public static final ResourceKey<StructureSet> SECTS_PLANETS = ResourceKey.create(Registries.STRUCTURE_SET, DefyingTheHeavens.id("sects_planets"));
+	public static final ResourceKey<StructureSet> DEMON_CLANS_PLANETS = ResourceKey.create(Registries.STRUCTURE_SET, DefyingTheHeavens.id("demon_clans_planets"));
 	public static final Codec<DenStructure> DEN_CODEC = Structure.simpleCodec(DenStructure::new);
 	public static final StructureType<DenStructure> DEN_TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
 			DefyingTheHeavens.id("den"), () -> DEN_CODEC);
@@ -85,6 +99,7 @@ public final class ModStructures {
 
 	/** Touching this class registers the types. */
 	public static void register() {
+		SectBeard.register(); // the Overworld's generator noted: its land banked under the sects' and dens' buildings (2026-11-28)
 	}
 
 	private ModStructures() {}

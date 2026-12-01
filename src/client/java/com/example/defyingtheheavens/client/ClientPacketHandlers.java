@@ -225,15 +225,36 @@ public final class ClientPacketHandlers {
 				String title = buf.readUtf(com.example.defyingtheheavens.PlayerTitles.MAX_LENGTH * 4);
 				int sectTitle = buf.readVarInt();
 				boolean clan = buf.readBoolean(), holy = buf.readBoolean(), immortal = buf.readBoolean();
-				plates.put(id, new ClientPlates.Plate(title, sectTitle, clan, holy, immortal));
+				String seat = buf.readUtf(128); // the realm whose Seat they hold ("": none; Part G's G2e)
+				plates.put(id, new ClientPlates.Plate(title, sectTitle, clan, holy, immortal, seat));
 			}
 			client.execute(() -> ClientPlates.put(plates));
 		});
 
-		// The Astral Realm's seed: the same stars and planets as the server's (AstralPlanets).
+		// The Astral Realm's seed: the same stars and planets as the server's (AstralPlanets); then the planets whose land stays old
+		// (PlanetGenerations), so the painter paints each as its land is made.
 		ClientPlayNetworking.registerGlobalReceiver(ModPackets.ASTRAL_SEED, (client, handler, buf, sender) -> {
 			long seed = buf.readLong();
-			client.execute(() -> com.example.defyingtheheavens.AstralPlanets.forSeed(seed));
+			java.util.Set<Integer> old = new java.util.HashSet<>();
+			if (buf.isReadable()) {
+				int count = buf.readVarInt();
+				for (int i = 0; i < count; i++) old.add(buf.readVarInt());
+			}
+			client.execute(() -> {
+				com.example.defyingtheheavens.PlanetGenerations.setFromServer(old);
+				com.example.defyingtheheavens.AstralPlanets.forSeed(seed);
+			});
+		});
+
+		// Every planet's nights slept away (PlanetSleep): its hour, sky and light where one stands, and its face from space, as the
+		// server's. In one's own world the server's are already the game's (PlanetDay#sleptAhead is one map for both): left as they are.
+		ClientPlayNetworking.registerGlobalReceiver(ModPackets.PLANET_NIGHTS, (client, handler, buf, sender) -> {
+			int count = buf.readVarInt();
+			it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap ahead = new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap(count);
+			for (int i = 0; i < count; i++) ahead.put(buf.readLong(), buf.readVarLong());
+			client.execute(() -> {
+				if (!client.hasSingleplayerServer()) com.example.defyingtheheavens.PlanetDay.setSleptAhead(ahead);
+			});
 		});
 
 		// "Name Your Obsession" before the tribulation into Heavenly Being (Obsession).

@@ -1,0 +1,30 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "srcalpha",
+        "dstrgb": "1-srcalpha"
+    },
+    "vertex": "defying-the-heavens:star_surface",
+    "fragment": "defying-the-heavens:star_surface",
+    "attributes": [
+        "Position",
+        "Color",
+        "Normal"
+    ],
+    "samplers": [],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "StarCentre", "type": "float", "count": 3, "values": [ 0.0, 0.0, 80.0 ] },
+        { "name": "StarTime", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "StarSeed", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "StarCells", "type": "float", "count": 1, "values": [ 40.0 ] },
+        { "name": "StarCellPx", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "StarHot", "type": "float", "count": 3, "values": [ 1.0, 0.98, 0.93 ] },
+        { "name": "StarLimb", "type": "float", "count": 3, "values": [ 1.0, 0.7, 0.4 ] },
+        { "name": "StarGrain", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "StarCurve", "type": "float", "count": 1, "values": [ 0.8 ] },
+        { "name": "StarGain", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "StarAlpha", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}

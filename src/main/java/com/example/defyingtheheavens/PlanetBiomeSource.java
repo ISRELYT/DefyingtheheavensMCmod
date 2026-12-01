@@ -1,14 +1,17 @@
 package com.example.defyingtheheavens;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
@@ -28,6 +31,8 @@ public class PlanetBiomeSource extends BiomeSource {
 
 	private final Map<PlanetTerrain.Zone, Holder<Biome>> biomes = new EnumMap<>(PlanetTerrain.Zone.class);
 	private final Holder<Biome> space;
+	/** Every biome of vanilla's Overworld (the new planets' lands have them all, the cave biomes too: PlanetNoise). */
+	private final Set<Holder<Biome>> overworld = new LinkedHashSet<>();
 	/** The last zone worked out for each quart column, by thread (a chunk asks the same 16 columns at every height). */
 	private final ThreadLocal<long[]> cacheKeys = ThreadLocal.withInitial(() -> {
 		long[] keys = new long[256];
@@ -44,6 +49,10 @@ public class PlanetBiomeSource extends BiomeSource {
 	public PlanetBiomeSource(HolderGetter<Biome> lookup) {
 		for (PlanetTerrain.Zone zone : PlanetTerrain.Zone.values()) biomes.put(zone, lookup.getOrThrow(zone.biome));
 		space = lookup.getOrThrow(ModBiomes.ASTRAL_VOID);
+		for (Pair<Climate.ParameterPoint, ResourceKey<Biome>> entry : MultiNoiseBiomeSourceParameterList.knownPresets()
+				.get(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD).values()) {
+			overworld.add(lookup.getOrThrow(entry.getSecond()));
+		}
 	}
 
 	@Override
@@ -54,13 +63,20 @@ public class PlanetBiomeSource extends BiomeSource {
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
 		Set<Holder<Biome>> all = new LinkedHashSet<>(biomes.values());
+		all.addAll(overworld);
 		all.add(space);
 		return all.stream();
 	}
 
-	/** By quart (4 blocks): the zone at the quart column's middle, the same at every height. */
+	/**
+	 * By quart (4 blocks): the zone at the quart column's middle, the same at every height. On a new planet (PlanetNoise), vanilla's
+	 * biome there, as its generator chooses it (asked only of what's not yet made: a chunk's own biomes are kept).
+	 */
 	@Override
 	public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
+		AstralPlanets planets = AstralPlanets.get();
+		AstralPlanets.Planet planet = planets == null ? null : planets.planetAt((qx << 2) + 2, (qz << 2) + 2);
+		if (PlanetNoise.isNew(planet)) return PlanetNoise.biome(planet, qx, qy, qz);
 		long key = ((long) qx << 32) | (qz & 0xFFFFFFFFL);
 		int slot = (qx & 15) | (qz & 15) << 4;
 		long[] keys = cacheKeys.get();

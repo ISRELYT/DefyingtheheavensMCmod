@@ -94,6 +94,14 @@ public final class PlayerSects {
 		return dimension == Level.OVERWORLD || ModDimensions.isUpperRealm(dimension) || HolyLands.isHolyLand(dimension) || ImmortalSects.isImmortalSect(dimension);
 	}
 
+	/**
+	 * {@link #sectWorld} where {@code pos} is: a world with sects of its own, or a planet people live on (the Astral brief's Part D: its own
+	 * sects and aspirants, PlanetLife#habitable).
+	 */
+	public static boolean sectWorld(ResourceKey<Level> dimension, BlockPos pos) {
+		return sectWorld(dimension) || PlanetLife.habitable(PlanetLife.planetAt(dimension, pos));
+	}
+
 	// --- Founding ---
 
 	/**
@@ -109,7 +117,7 @@ public final class PlayerSects {
 		if (own != null) return Component.translatable(ModLang.MSG_PSECT_IN_SECT, own.name);
 		if (founderRank(CultivationManager.own(player)) < FOUNDER_RANK) return Component.translatable(ModLang.MSG_PSECT_WEAK);
 		ServerLevel level = player.serverLevel();
-		if (!sectWorld(level.dimension())) return Component.translatable(ModLang.MSG_PSECT_NO_SECTS);
+		if (!sectWorld(level.dimension(), core.getBlockPos())) return Component.translatable(ModLang.MSG_PSECT_NO_SECTS);
 		Sect land = landOf(level, core.getBlockPos(), core.getRadius());
 		if (land != null) return Component.translatable(ModLang.MSG_PSECT_TERRITORY, land.name);
 		if (!core.isRaised()) return Component.translatable(ModLang.MSG_PSECT_BARRIER);
@@ -400,7 +408,7 @@ public final class PlayerSects {
 		sect.nextArrival = now + HeavenRitual.DAY * 3 / 4 + random.nextInt((int) (HeavenRitual.DAY / 2));
 		SectManager.dirty(level.getServer());
 		if (sect.members.size() >= sect.capacity) return;
-		int floor = SectManager.floorRank(sect.dimension);
+		int floor = SectManager.floorRank(sect);
 		int top = Math.max(floor, founderRank(level.getServer(), sect) - 1);
 		int rank = floor;
 		if (top > floor && random.nextInt(STRONGER_ONE_IN) == 0) rank = Math.min(top, floor + 1 + random.nextInt(Math.max(1, (top - floor + 1) / 2)));

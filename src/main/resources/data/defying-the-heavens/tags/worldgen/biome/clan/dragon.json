@@ -7,6 +7,7 @@
     "minecraft:windswept_gravelly_hills",
     "minecraft:windswept_savanna",
     "minecraft:grove",
+    "defying-the-heavens:astral_crystal",
     {"id": "terralith:alpine_grove", "required": false},
     {"id": "terralith:alpine_highlands", "required": false},
     {"id": "terralith:blooming_plateau", "required": false},

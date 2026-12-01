@@ -1,0 +1,9 @@
+{
+  "type": "defying-the-heavens:corpse_realms",
+  "generator": {
+    "type": "defying-the-heavens:corpse_land",
+    "biome_source": {
+      "type": "defying-the-heavens:corpses"
+    }
+  }
+}

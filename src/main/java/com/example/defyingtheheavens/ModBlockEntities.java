@@ -31,6 +31,11 @@ public final class ModBlockEntities {
 			DefyingTheHeavens.id("shrine"),
 			BlockEntityType.Builder.of(ShrineBlockEntity::new, ModBlocks.SHRINE).build(null));
 
+	/** A true-name stele's realm (TrueNameSteleBlock: the Astral brief's Part G). */
+	public static final BlockEntityType<TrueNameSteleBlockEntity> TRUE_NAME_STELE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			DefyingTheHeavens.id("true_name_stele"),
+			BlockEntityType.Builder.of(TrueNameSteleBlockEntity::new, ModBlocks.TRUE_NAME_STELE).build(null));
+
 	/** The gathering formations' fuel (GatheringFormations). */
 	public static final BlockEntityType<GatheringFormationBlockEntity> GATHERING_FORMATION = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			DefyingTheHeavens.id("gathering_formation"),

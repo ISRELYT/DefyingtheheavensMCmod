@@ -66,14 +66,19 @@ public class InnerBodyEntity extends LivingEntity {
 		if (level().isClientSide) return;
 		if (anchor == null) anchor = position();
 		ServerPlayer owner = owner();
+		// Its soul away in a Master's Hall, summoned by a corpse realm's keeper (SeatSummons, Part G's G2c): the same body, the same ways.
+		boolean summoned = owner != null && SeatSummons.holds(owner, getUUID());
 		CompoundTag back = owner == null ? null : CultivationManager.get(owner).getInnerReturn();
-		boolean occupied = owner != null && InnerRealm.isInside(owner) && back != null && back.hasUUID("Body")
+		boolean occupied = summoned || owner != null && InnerRealm.isInside(owner) && back != null && back.hasUUID("Body")
 				&& back.getUUID("Body").equals(getUUID());
 		if (!occupied) {
 			discard(); // its soul has gone back (or it was left over from a crash)
 			return;
 		}
-		if (position().distanceToSqr(anchor) > 0.25) InnerRealm.onBodyDisturbed(owner);
+		if (position().distanceToSqr(anchor) > 0.25) {
+			if (summoned) SeatSummons.onBodyDisturbed(owner);
+			else InnerRealm.onBodyDisturbed(owner);
+		}
 	}
 
 	private ServerPlayer owner() {
@@ -85,7 +90,8 @@ public class InnerBodyEntity extends LivingEntity {
 	public boolean hurt(DamageSource source, float amount) {
 		if (level().isClientSide || isRemoved() || amount <= 0) return false;
 		ServerPlayer owner = owner();
-		if (owner != null && InnerRealm.isInside(owner)) InnerRealm.onBodyHurt(this, owner, source, amount);
+		if (owner != null && SeatSummons.holds(owner, getUUID())) SeatSummons.onBodyHurt(owner, source, amount);
+		else if (owner != null && InnerRealm.isInside(owner)) InnerRealm.onBodyHurt(this, owner, source, amount);
 		else discard();
 		return false;
 	}

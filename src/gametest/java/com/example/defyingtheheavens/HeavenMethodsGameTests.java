@@ -169,19 +169,88 @@ public class HeavenMethodsGameTests implements FabricGameTest {
 		helper.assertTrue(near(HeavenMethods.elementFactor(0.2), 1.0) && near(HeavenMethods.elementFactor(0), 0.75) && near(HeavenMethods.elementFactor(0.4), 1.25)
 				&& near(HeavenMethods.elementFactor(0.6), 1.5) && near(HeavenMethods.elementFactor(1), 1.5),
 				"An even fifth: the base pace; none of it: three quarters; thick: up to half again, no more");
+		// Since 2026-11-23 the roots' elements set the pace, on average over them (the user's rule and pick, "Average them"): a body holding all
+		// five has an even fifth anywhere in the living worlds, the base pace.
 		PlayerCultivation c = new PlayerCultivation();
 		c.setState(Realm.NASCENT_SOUL, Stage.EARLY, 0);
-		helper.assertTrue(HeavenMethods.methodFactor(c, woodInForest, false) > HeavenMethods.methodFactor(c, woodInDesert, false) * 1.3,
-				"Wood cultivates a third faster or more in a forest than in a desert");
-		// No scripture practised: Qi Circulation's plain pace (whether it gathers at all is its volume's: since 2026-11-16 the scriptures
-		// are arts, and its volumes its own manuals').
-		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, null, 0.6, false), 1) && near(HeavenMethods.cultivationFactor(c, null, 0.6, true), HeavenMethods.STELE_BONUS),
-				"With no scripture, the plain pace wherever one sits; by a stele of the method x1.25");
+		for (Holder<Biome> land : java.util.List.of(forest, desert, ocean)) {
+			double five = HeavenMethods.rootsShare(c, element -> QiElement.share(land, false, element));
+			helper.assertTrue(near(five, 0.2) && near(HeavenMethods.cultivationFactor(c, five, false), 1),
+					"All five roots: an even fifth of the qi anywhere, the base pace (" + five + ")");
+		}
+		c.setPhysique(Physique.TRUE_ELEMENT_ROOT);
+		c.setRootElements(java.util.List.of(QiElement.WOOD));
+		double forestWood = HeavenMethods.rootsShare(c, element -> QiElement.share(forest, false, element));
+		double desertWood = HeavenMethods.rootsShare(c, element -> QiElement.share(desert, false, element));
+		helper.assertTrue(near(forestWood, woodInForest) && near(desertWood, woodInDesert)
+				&& HeavenMethods.cultivationFactor(c, forestWood, false) > HeavenMethods.cultivationFactor(c, desertWood, false) * 1.3,
+				"A True Element Root of wood: its own element's share, a third faster or more in a forest than in a desert");
+		c.setPhysique(Physique.THREE_ELEMENT_ROOTS);
+		c.setRootElements(java.util.List.of(QiElement.WOOD, QiElement.FIRE, QiElement.EARTH));
+		double three = HeavenMethods.rootsShare(c, element -> QiElement.share(forest, false, element));
+		helper.assertTrue(near(three, (woodInForest + QiElement.share(forest, false, QiElement.FIRE) + QiElement.share(forest, false, QiElement.EARTH)) / 3)
+				&& three > 0.2 && three < woodInForest, "Three roots: their three on average, between an even fifth and the one root's own (" + three + ")");
+		// No scripture sets it (the user's rule: "Arts or spells shouldn't govern cultivation speed at all"): one of fire practised by a wood root
+		// changes nothing (whether it gathers at all is Qi Circulation's volume's).
+		c.setPhysique(Physique.TRUE_ELEMENT_ROOT);
+		c.setRootElements(java.util.List.of(QiElement.WOOD));
+		HeavenMethod fire = HeavenMethod.of(QiElement.FIRE, Realm.QI_REFINING);
+		c.heaven().setMethod(fire, 9, 0);
+		c.heaven().setActiveMethod(fire);
+		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, forestWood, false), HeavenMethods.elementFactor(woodInForest))
+				&& near(HeavenMethods.cultivationFactor(c, forestWood, true), HeavenMethods.elementFactor(woodInForest) * HeavenMethods.STELE_BONUS),
+				"The scripture practised sets nothing of it; by a stele of the method x1.25");
 		c.setQiBoost(0.5);
 		c.setGearQiBonus(0.6);
 		helper.assertTrue(near(HeavenMethods.methodFactor(c, 0.2, true), 1.25 * 1.5 * 1.6),
 				"By its stele x1.25, a Qi Gathering Pill's +50% and clothing's +60% on top (" + HeavenMethods.methodFactor(c, 0.2, true) + ")");
-		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, null, 0, false), 1.5 * 1.6), "...and with no scripture, the boosts on the plain pace");
+		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, 0.2, false), 1.5 * 1.6), "...and at an even fifth, the boosts on the base pace");
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void artsAndMethodsTheRootsDontHoldAreSealed(GameTestHelper helper) {
+		// The user's rules of 2026-11-23: "different methods cannot be accessed if one doesn't have the correct element in their root" (their
+		// pick: the elemental ways get an element) and "You also shouldn't be able to use arts that aren't aligned with your elemental root".
+		PlayerCultivation c = new PlayerCultivation();
+		c.setState(Realm.FOUNDATION_BUILDING, Stage.EARLY, 0);
+		HeavenMethod fire = HeavenMethod.of(QiElement.FIRE, Realm.QI_REFINING), wood = HeavenMethod.of(QiElement.WOOD, Realm.QI_REFINING);
+		c.heaven().setMethod(fire, 9, 0);
+		c.heaven().setMethod(wood, 9, 0);
+		helper.assertTrue(Spell.FLAME_BOLT.isKnown(c) && Spell.WOOD_BULLET.isKnown(c) && HeavenPassives.amount(c, QiElement.FIRE) > 0
+				&& HeavenPassives.amount(c, QiElement.WOOD) > 0, "All five roots: both scriptures' arts and passives");
+		c.setPhysique(Physique.TRUE_ELEMENT_ROOT);
+		c.setRootElements(java.util.List.of(QiElement.WOOD));
+		helper.assertTrue(!Spell.FLAME_BOLT.isKnown(c) && HeavenPassives.amount(c, QiElement.FIRE) == 0 && !HeavenPassives.masters(c, QiElement.FIRE)
+				&& Spell.WOOD_BULLET.isKnown(c) && HeavenPassives.amount(c, QiElement.WOOD) > 0,
+				"A wood root: the fire scripture known from before, its arts and passive sealed; the wood one's whole");
+		helper.assertTrue(HeavenMethods.refusal(c, fire) != null && HeavenMethods.refusal(c, wood) == null, "...nor is one of fire learned");
+		helper.assertTrue(CultivationMethod.SPIRIT_HERB_REFINING.element() == QiElement.WOOD && CultivationMethod.TURTLE_BREATH.element() == QiElement.WATER
+				&& CultivationMethod.NIRVANA_REBIRTH.element() == QiElement.FIRE && CultivationMethod.VESSEL_NURTURING.element() == QiElement.METAL
+				&& CultivationMethod.QI_CIRCULATION.element() == null && !CultivationMethod.QI_CIRCULATION.wantsAllFive()
+				&& CultivationMethod.DAO_FIELD_ATTUNEMENT.wantsAllFive() && CultivationMethod.FIVE_ELEMENTS.wantsAllFive(), "The ways' elements");
+		helper.assertTrue(CultivationMethods.barredBy(c, CultivationMethod.SPIRIT_HERB_REFINING) == null
+				&& CultivationMethods.barredBy(c, CultivationMethod.TURTLE_BREATH) == Physique.TRUE_ELEMENT_ROOT
+				&& CultivationMethods.barredBy(c, CultivationMethod.NIRVANA_REBIRTH) == Physique.TRUE_ELEMENT_ROOT
+				&& CultivationMethods.barredBy(c, CultivationMethod.VESSEL_NURTURING) == Physique.TRUE_ELEMENT_ROOT
+				&& CultivationMethods.barredBy(c, CultivationMethod.DAO_FIELD_ATTUNEMENT) == Physique.TRUE_ELEMENT_ROOT
+				&& CultivationMethods.barredBy(c, CultivationMethod.QI_CIRCULATION) == null && CultivationMethods.refusal(c, CultivationMethod.TURTLE_BREATH) != null,
+				"A wood root: Spirit Herb Refining, but not Turtle Breath, Nirvana Rebirth, Vessel Nurturing nor Dao Field Attunement; Qi Circulation as ever");
+		// Practised from before, a way the roots bar takes no offering (and wins nothing: CultivationMethods#whyNoGain, #grant); one they hold does.
+		c.raiseReach(CultivationMethod.FIVE_ELEMENTS, Realm.FOUNDATION_BUILDING);
+		c.setPractising(TwoPaths.Path.HEAVEN, CultivationMethod.FIVE_ELEMENTS);
+		helper.assertTrue(CultivationMethods.practised(c, TwoPaths.Path.HEAVEN) == CultivationMethod.FIVE_ELEMENTS && !FiveElementsCycling.practises(c)
+				&& CultivationMethods.barring(c, CultivationMethod.FIVE_ELEMENTS) != null, "Five Elements Cycling practised from before by one root: barred, no offering taken");
+		c.raiseReach(CultivationMethod.SPIRIT_HERB_REFINING, Realm.FOUNDATION_BUILDING);
+		c.setPractising(TwoPaths.Path.HEAVEN, CultivationMethod.SPIRIT_HERB_REFINING);
+		helper.assertTrue(SpiritHerbRefining.practises(c), "...and Spirit Herb Refining, of wood, eats its herbs");
+		// Three roots hold their three ways, no way of all five.
+		c.setPhysique(Physique.THREE_ELEMENT_ROOTS);
+		c.setRootElements(java.util.List.of(QiElement.WOOD, QiElement.WATER, QiElement.METAL));
+		helper.assertTrue(CultivationMethods.barredBy(c, CultivationMethod.TURTLE_BREATH) == null && CultivationMethods.barredBy(c, CultivationMethod.VESSEL_NURTURING) == null
+				&& CultivationMethods.barredBy(c, CultivationMethod.NIRVANA_REBIRTH) == Physique.THREE_ELEMENT_ROOTS
+				&& CultivationMethods.barredBy(c, CultivationMethod.DAO_FIELD_ATTUNEMENT) == Physique.THREE_ELEMENT_ROOTS
+				&& !Spell.FLAME_BOLT.isKnown(c) && Spell.WOOD_BULLET.isKnown(c), "Wood, water and metal roots: those ways, not fire's nor all five's; the fire arts sealed");
 		helper.succeed();
 	}
 
@@ -270,7 +339,7 @@ public class HeavenMethodsGameTests implements FabricGameTest {
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE)
-	public void theMethodPractisedSetsThePace(GameTestHelper helper) {
+	public void theScripturePractisedNoLongerSetsThePace(GameTestHelper helper) {
 		PlayerCultivation c = new PlayerCultivation();
 		c.setState(Realm.QI_REFINING, Stage.EARLY, 0);
 		HeavenState s = c.heaven();
@@ -282,8 +351,9 @@ public class HeavenMethodsGameTests implements FabricGameTest {
 		helper.assertTrue(HeavenMethods.practised(s) == woodFb, "None chosen: the one going furthest");
 		s.setActiveMethod(fire);
 		helper.assertTrue(HeavenMethods.practised(s) == fire, "Chosen: that one");
-		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, fire, 0.6, true), 1.5 * HeavenMethods.STELE_BONUS)
-				&& near(HeavenMethods.cultivationFactor(c, fire, 0, false), 0.75), "Its element thick and its stele near: x1.875; none of it: x0.75");
+		// Since 2026-11-23 (the user's rule) the pace is the roots' elements' and the land's alone, whichever scripture is chosen.
+		helper.assertTrue(near(HeavenMethods.cultivationFactor(c, 0.6, true), 1.5 * HeavenMethods.STELE_BONUS)
+				&& near(HeavenMethods.cultivationFactor(c, 0, false), 0.75), "The roots' elements thick and its stele near: x1.875; none of them: x0.75");
 		helper.succeed();
 	}
 

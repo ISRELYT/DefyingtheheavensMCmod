@@ -75,6 +75,31 @@ public final class ClientPuppetPilot {
 		return piloting && mc.player != null && entity == mc.player.getVehicle() && mc.options.getCameraType().isFirstPerson();
 	}
 
+	/**
+	 * Whether {@code entity} is this client's own player while it plays a puppet: never drawn, in any view (the user, 2026-11-22: "I can see
+	 * myself sitting down inside the puppet in third person"): no body, no armour, nothing in its hands, no shadow; the puppet is its body,
+	 * as it is to everyone else (no one else is sent the player at all: SoulProjection#broadcastsTo).
+	 */
+	public static boolean hidesSelf(net.minecraft.world.entity.Entity entity) {
+		return piloting && entity == Minecraft.getInstance().player;
+	}
+
+	/**
+	 * The first-person arm of this client's player while it plays a puppet: the puppet's own (PuppetRenderer#firstPersonArm), never the
+	 * player's own skin's (the user, 2026-11-22: "in first person I see my own skin's hand"); a bee's, none. Drawn where vanilla lays the
+	 * player's ({@code arm}, posed by PlayerRenderer#renderHand). False when this client plays no puppet (the player's own arm, as ever).
+	 */
+	public static boolean drawArm(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+			net.minecraft.world.entity.player.Player player, net.minecraft.client.model.geom.ModelPart arm, boolean right) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!piloting || player != mc.player) return false;
+		if (player.getVehicle() instanceof com.example.defyingtheheavens.PuppetEntity puppet
+				&& mc.getEntityRenderDispatcher().getRenderer(puppet) instanceof PuppetRenderer renderer) {
+			renderer.firstPersonArm(puppet, pose, buffers, light, arm, right);
+		}
+		return true;
+	}
+
 	public static void register() {
 		PuppetPlayers.clientPilot = player -> piloting && player == Minecraft.getInstance().player;
 		ClientPlayNetworking.registerGlobalReceiver(ModPackets.PUPPET_PILOT, (client, handler, buf, sender) -> {
